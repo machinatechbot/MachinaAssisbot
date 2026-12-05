@@ -1,0 +1,30 @@
+AVATAR 3D DO MACHINA
+====================
+
+O que tem aqui
+  public\machina.glb                    modelo otimizado (645 KB, era 17,5 MB)
+  src\lib\machinaAvatar.ts              o avatar (three.js): gira, acompanha o mouse, brilha
+  src\components\MachinaAvatar.tsx       componente React para usar nas telas
+  machina-preview.html + src\machina-preview.ts   pagina de teste, sem mexer em nada existente
+  instalar.ps1                          copia tudo para o frontend e instala o three.js
+
+Instalar
+  1. Extraia o zip numa pasta qualquer.
+  2. PowerShell, dentro dessa pasta:
+       powershell -ExecutionPolicy Bypass -File .\instalar.ps1
+  3. Suba a interface:  cd C:\OpenJarvis-main ; uv run jarvis gui
+  4. No navegador, no endereco que abriu, troque o final por /machina-preview.html
+
+Usar o avatar numa tela (depois de encaixar)
+  import { MachinaAvatar } from '../components/MachinaAvatar';
+
+  <div style={{ width: 280, height: 320 }}>
+    <MachinaAvatar active={estaRespondendo} />
+  </div>
+
+Desfazer
+  O script so ADICIONA arquivos novos (e faz .bak se algum ja existir).
+  Para remover: apague os 5 arquivos acima e rode  npm uninstall three @types/three  na pasta frontend.
+
+Licenca do modelo
+  Gerado no plano gratuito do Tripo AI: uso pessoal/nao comercial.
