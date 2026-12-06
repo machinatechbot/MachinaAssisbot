@@ -3,6 +3,16 @@ import { transcribeAudio, fetchSpeechHealth } from '../lib/api';
 
 export type SpeechState = 'idle' | 'recording' | 'transcribing';
 
+// Defer the speech health probe to idle time so it doesn't block the main
+// thread during initial load (LCP-critical path).
+function deferIdle(fn: () => void): void {
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(() => fn());
+  } else {
+    setTimeout(fn, 1000);
+  }
+}
+
 export function useSpeech() {
   const [state, setState] = useState<SpeechState>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -11,11 +21,21 @@ export function useSpeech() {
   const chunksRef = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
 
-  // Check if speech backend is available on mount
+  // Check if speech backend is available on mount (deferred to idle)
   useEffect(() => {
-    fetchSpeechHealth()
-      .then((health) => setAvailable(health.available))
-      .catch(() => setAvailable(false));
+    let cancelled = false;
+    deferIdle(() => {
+      fetchSpeechHealth()
+        .then((health) => {
+          if (!cancelled) setAvailable(health.available);
+        })
+        .catch(() => {
+          if (!cancelled) setAvailable(false);
+        });
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const startRecording = useCallback(async (): Promise<void> => {
@@ -37,7 +57,9 @@ export function useSpeech() {
         if (e.data.size > 0) chunksRef.current.push(e.data);
       };
 
-      recorder.start();
+      // 1s timeslice keeps chunks draining to memory during long recordings
+      // instead of one giant blob on stop.
+      recorder.start(1000);
       mediaRecorderRef.current = recorder;
       setState('recording');
     } catch (err) {

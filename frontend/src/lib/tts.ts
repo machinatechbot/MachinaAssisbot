@@ -154,6 +154,21 @@ export const useTtsStore = create<TtsStore>((set, get) => ({
   },
 }));
 
+/**
+ * Defers health probe to idle callback to avoid blocking main thread during load.
+ */
+export function deferHealthProbe(): void {
+  if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+    window.requestIdleCallback(() => {
+      useTtsStore.getState().ensureHealth();
+    });
+  } else {
+    setTimeout(() => {
+      useTtsStore.getState().ensureHealth();
+    }, 1000);
+  }
+}
+
 /** Test seam: reset module-level playback handles between cases. */
 export function __resetTtsForTests(): void {
   teardown();

@@ -5,7 +5,7 @@ import { InputArea } from './InputArea';
 import { StreamingDots } from './StreamingDots';
 import { MachinaAvatar } from '../MachinaAvatar';
 import { useAppStore } from '../../lib/store';
-import { shouldAutoplayFinishedReply, useTtsStore } from '../../lib/tts';
+import { shouldAutoplayFinishedReply, useTtsStore, deferHealthProbe } from '../../lib/tts';
 import { stripThinkTags } from '../../lib/message-text';
 import { PanelRightOpen, PanelRightClose, Database, MessageSquare, X } from 'lucide-react';
 import { listConnectors } from '../../lib/connectors-api';
@@ -45,7 +45,7 @@ export function ChatArea() {
   // that button does not exist until a reply is already on screen.
   useEffect(() => {
     if (!voiceOutputEnabled) return;
-    useTtsStore.getState().ensureHealth();
+    deferHealthProbe();
   }, [voiceOutputEnabled]);
 
   // Speak on the falling edge of a stream -- the moment a reply finishes -- and

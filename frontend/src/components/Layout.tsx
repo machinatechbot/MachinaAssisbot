@@ -5,18 +5,26 @@ import { Sidebar } from './Sidebar/Sidebar';
 import { SystemPulse } from './SystemPulse';
 import { useAppStore } from '../lib/store';
 import { checkHealth } from '../lib/api';
+import { FloatingMachinaAvatar } from './FloatingMachinaAvatar';
 
 export function Layout() {
   const sidebarOpen = useAppStore((s) => s.sidebarOpen);
   const [apiReachable, setApiReachable] = useState<boolean | null>(null);
 
   useEffect(() => {
-    const check = () => checkHealth().then(setApiReachable);
+    let cancelled = false;
+    const check = () => {
+      if (cancelled) return;
+      checkHealth().then((reachable) => {
+        if (!cancelled) setApiReachable(reachable);
+      });
+    };
     check();
     const interval = setInterval(check, 30000);
     const onFocus = () => check();
     window.addEventListener('focus', onFocus);
     return () => {
+      cancelled = true;
       clearInterval(interval);
       window.removeEventListener('focus', onFocus);
     };
@@ -69,6 +77,7 @@ export function Layout() {
           </div>
         </main>
       </div>
+      <FloatingMachinaAvatar />
     </div>
   );
 }
