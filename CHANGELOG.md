@@ -8,7 +8,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+**Ollama GPU offload default** — `OllamaEngine` now sends `num_gpu=1` by
+default, keeping the projector buffer on the GPU for consumer NVIDIA cards
+(RTX 3060 12GB) and preventing `cudaMalloc` OOM crashes that occurred when
+the buffer fell back to RAM.
+
 ### Added
+
+**Desktop tray icon & voice assistant** — new modules `tray_icon.py`,
+`voice_assistant.py`, and `avatar_state.py` provide a system-tray status
+indicator, hot-key voice toggle, and avatar visibility control for the
+Machina desktop experience.
+
+### Changed
+
+**Project hygiene** — removed 15+ stale `.bak` files and temp artifacts from
+version control; updated `.gitignore` to prevent re-accumulation
+(`*.bak`, `*.backup`, `rustup-init.exe`, `server_refs.txt`, `vozoff.wav`,
+`vozon.wav`, `AUDIT_FALLBACK_REPORT.md`). Refreshed lockfiles
+(`uv.lock`, `Cargo.lock`, `package-lock.json`).
+
+**Windows PATH note** — README now documents `C:\Users\Tiago\.cargo\bin`
+requirement for Rust toolchain access on native Windows.
 
 **Apple Foundation Models (AFM 3)** — a new in-process `afm` engine drives
 Apple's `apple-fm-sdk` directly, with no HTTP hop and no second process whose
