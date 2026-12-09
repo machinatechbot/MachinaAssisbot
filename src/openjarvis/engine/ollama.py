@@ -100,6 +100,9 @@ def _ollama_request_options(
         options["num_ctx"] = _default_num_ctx()
     if kwargs.get("num_gpu") is not None:
         options["num_gpu"] = int(kwargs["num_gpu"])
+    else:
+        # Default to GPU for RTX 3060 (12GB VRAM) - avoids CPU RAM OOM
+        options["num_gpu"] = 1
     return options
 
 

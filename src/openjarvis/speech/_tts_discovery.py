@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any, Optional
 
+from openjarvis.speech.kokoro_tts import _DEFAULT_VOICE_ID as _KOKORA_VOICE_ID
 from openjarvis.speech.elevenlabs_tts import _DEFAULT_VOICE_ID as _ELEVENLABS_VOICE_ID
 
 if TYPE_CHECKING:
@@ -24,7 +25,7 @@ TTS_BACKEND_ORDER = ("kokoro", "openai_tts", "cartesia", "elevenlabs")
 # only to ``speech.tts_backend``; if synthesis falls back to another backend we
 # use that backend's own default rather than passing an unrecognized ID through.
 BACKEND_DEFAULT_VOICE = {
-    "kokoro": "bm_george",  # British male
+    "kokoro": _KOKORA_VOICE_ID,  # American female
     "openai_tts": "onyx",  # deepest OpenAI preset
     "cartesia": "",  # no safe static default; let Cartesia choose
     "elevenlabs": _ELEVENLABS_VOICE_ID,

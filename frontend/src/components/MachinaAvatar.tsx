@@ -7,6 +7,8 @@ interface MachinaAvatarProps {
   style?: CSSProperties;
   /** Brilho ciano pulsante (ligue enquanto o Machina "pensa" ou responde). */
   active?: boolean;
+  /** Indica que está escutando (efeito visual diferente). */
+  listening?: boolean;
   /** O rosto acompanha o mouse. Padrao: true. */
   followMouse?: boolean;
   /** Outro GLB, se quiser trocar o modelo. Padrao: /machina.glb */
@@ -21,13 +23,16 @@ export function MachinaAvatar({
   className,
   style,
   active = false,
+  listening = false,
   followMouse = true,
   modelUrl,
 }: MachinaAvatarProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<MachinaAvatarHandle | null>(null);
   const activeRef = useRef(active);
+  const listeningRef = useRef(listening);
   activeRef.current = active;
+  listeningRef.current = listening;
 
   useEffect(() => {
     const el = containerRef.current;
@@ -36,6 +41,7 @@ export function MachinaAvatar({
       modelUrl,
       followMouse,
       active: activeRef.current,
+      listening: listeningRef.current,
       onError: (error) => console.warn('[Machina] avatar 3D indisponivel:', error),
     });
     handleRef.current = handle;
@@ -47,7 +53,8 @@ export function MachinaAvatar({
 
   useEffect(() => {
     handleRef.current?.setActive(active);
-  }, [active]);
+    handleRef.current?.setListening(listening);
+  }, [active, listening]);
 
   return (
     <div

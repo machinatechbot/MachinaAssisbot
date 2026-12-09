@@ -21,6 +21,23 @@
         "fullscreen": false,
         "decorations": true,
         "transparent": false
+      },
+      {
+        "label": "avatar",
+        "title": "Machina Avatar",
+        "url": "overlay.html",
+        "width": 300,
+        "height": 300,
+        "minWidth": 250,
+        "minHeight": 250,
+        "maxWidth": 400,
+        "maxHeight": 400,
+        "resizable": true,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false
       }
     ],
     "security": {

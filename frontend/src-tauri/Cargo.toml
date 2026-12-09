@@ -6,9 +6,12 @@ edition = "2021"
 license = "MIT"
 
 [build-dependencies]
+memchr = "2.8"
 tauri-build = { version = "2", features = [] }
+indexmap = { version = "1.8.0", features = ["std"] }
 
 [dependencies]
+memchr = "2.8"
 toml_edit = "0.25"
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-notification = "2"
@@ -44,3 +47,4 @@ keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
 [features]
 default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]
+

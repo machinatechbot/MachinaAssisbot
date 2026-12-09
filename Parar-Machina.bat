@@ -1,11 +1,24 @@
 @echo off
 title Machina - Parar
 
-echo Encerrando o servidor e a interface do Machina...
+echo Encerrando todos os processos do Machina...
 
-rem Fecha as janelas do Machina e tudo que roda dentro delas (uv, python, node).
+rem 1) Processos jarvis (serve, gui)
 powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'cmd.exe' -and $_.CommandLine -match 'jarvis (serve|gui)' } | ForEach-Object { taskkill /PID $_.ProcessId /T /F | Out-Null }"
 
+rem 2) voice_assistant.py (escuta ativa "Ei Machina")
+powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'python.exe' -and $_.CommandLine -match 'voice_assistant\.py' } | ForEach-Object { taskkill /PID $_.ProcessId /T /F | Out-Null }"
+
+rem 3) tray_icon.py (icone na bandeja)
+powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'python.exe' -and $_.CommandLine -match 'tray_icon\.py' } | ForEach-Object { taskkill /PID $_.ProcessId /T /F | Out-Null }"
+
+rem 4) Processos uv relacionados ao Machina
+powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'uv.exe' -and $_.CommandLine -match 'jarvis' } | ForEach-Object { taskkill /PID $_.ProcessId /T /F | Out-Null }"
+
+rem 5) Chrome App "Machina" (somente janela app --app=...5701; nao mata outras abas Chrome)
+powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'chrome.exe' -and $_.CommandLine -match '--app=.*(127\.0\.0\.1|localhost):5701' } | ForEach-Object { taskkill /PID $_.ProcessId /T /F | Out-Null }"
+
 echo.
-echo Pronto. O Ollama continua ligado de proposito, para voltar rapido.
+echo Pronto. Todos os processos do Machina foram encerrados.
+echo O Ollama continua ligado de proposito, para voltar rapido.
 timeout /t 3 >nul

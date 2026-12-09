@@ -64,12 +64,14 @@ class FeedbackScoreRequest(BaseModel):
     score: float
     source: str = "api"
 
-
 class OptimizeRunRequest(BaseModel):
     benchmark: str
     max_trials: int = 20
     optimizer_model: str = "claude-sonnet-4-6"
     max_samples: int = 50
+
+class AvatarActiveRequest(BaseModel):
+    active: bool
 
 
 # ---- Agent routes ----
@@ -1306,6 +1308,34 @@ async def start_optimize_run(req: OptimizeRunRequest, request: Request):
     return {"status": "started", "run_id": "placeholder"}
 
 
+# Avatar router
+avatar_router = APIRouter(prefix="/v1/avatar", tags=["avatar"])
+
+from openjarvis.server.avatar_state import (
+    get_state as get_avatar_state,
+    set_active as set_avatar_state_active,
+    set_listening as set_avatar_state_listening,
+)
+
+@avatar_router.post("/active")
+async def set_avatar_active(req: AvatarActiveRequest):
+    """Set avatar active state (thinking/speaking glow)."""
+    # This endpoint is called by voice assistant to trigger avatar glow
+    # The floating avatar polls GET /v1/avatar/state
+    set_avatar_state_active(req.active)
+    return get_avatar_state()
+
+@avatar_router.post("/listening")
+async def set_avatar_listening(req: AvatarActiveRequest):
+    """Set avatar listening state (mic open, pulsing eyes)."""
+    set_avatar_state_listening(req.active)
+    return get_avatar_state()
+
+@avatar_router.get("/state")
+async def get_avatar_state_endpoint():
+    """Get current avatar active state (polled by the floating avatar)."""
+    return get_avatar_state()
+
 def include_all_routes(app) -> None:
     """Include all extended API routers in a FastAPI app."""
     from openjarvis.server.approval_routes import (
@@ -1326,6 +1356,7 @@ def include_all_routes(app) -> None:
     app.include_router(speech_router)
     app.include_router(feedback_router)
     app.include_router(optimize_router)
+    app.include_router(avatar_router)
 
     # Agent Manager routes (if available)
     try:
@@ -1363,7 +1394,6 @@ def include_all_routes(app) -> None:
     except Exception:
         logger.debug("WebSocket bridge not available", exc_info=True)
 
-
 __all__ = [
     "include_all_routes",
     "agents_router",
@@ -1379,4 +1409,5 @@ __all__ = [
     "speech_router",
     "feedback_router",
     "optimize_router",
+    "avatar_router",
 ]

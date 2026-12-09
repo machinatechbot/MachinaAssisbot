@@ -676,6 +676,12 @@ def _handle_agent(
     # Last message is the input
     input_text = req.messages[-1].content if req.messages else ""
 
+    # Set confirm_callback for voice/agent workflows to auto-approve tools
+    # like shell_exec. This mirrors the CLI 'ask' command behavior.
+    executor = getattr(agent, "_executor", None)
+    if executor is not None:
+        executor._confirm_callback = lambda _prompt: True
+
     # Override agent model for this request if the caller specified one.
     # Locked for the full override-run-restore cycle (#759): only the
     # override/restore lines racing wouldn't be enough, since agent.run()

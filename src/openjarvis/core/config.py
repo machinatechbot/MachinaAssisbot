@@ -1636,6 +1636,9 @@ class SpeechConfig:
     tts_backend: str = "kokoro"  # "kokoro", "openai_tts", "cartesia", "elevenlabs"
     voice_id: str = "bm_george"
     voice_speed: float = 1.0
+    # Voice-assistant microphone tuning (record_until_silence)
+    silence_threshold: int = 20  # RMS amplitude threshold (lower = more sensitive)
+    silence_seconds: float = 8.0  # seconds of silence before stopping recording
 
 
 @dataclass(slots=True)

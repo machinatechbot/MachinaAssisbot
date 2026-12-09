@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import { useAppStore } from '../lib/store';
 import { MachinaAvatar } from './MachinaAvatar';
+import { getBase } from '../lib/api';
 
 interface FloatingMachinaAvatarProps {
   /** Tamanho do avatar em px. Padrão: 160. */
@@ -25,11 +26,16 @@ export function FloatingMachinaAvatar({
   const voiceOutputEnabled = useAppStore((s) => s.settings.voiceOutputEnabled);
   const [active, setActive] = useState(false);
   const [position, setPosition] = useState({ x: 16, y: 16 });
+  const [isListening, setIsListening] = useState(false);
+  const [pollFailCount, setPollFailCount] = useState(0);
+  const MAX_POLL_FAILURES = 3;
 
   // Polling do estado do avatar - sincronizado com voiceOutputEnabled
   useEffect(() => {
     if (!voiceOutputEnabled) {
       setActive(false);
+      setIsListening(false);
+      setPollFailCount(0);
       return;
     }
     let cancelled = false;
@@ -39,14 +45,40 @@ export function FloatingMachinaAvatar({
         const timeout = setTimeout(() => controller.abort(), 2000);
         try {
           const res = await fetch('/v1/avatar/state', { signal: controller.signal });
-          if (!res.ok) return;
+          if (!res.ok) {
+            if (!cancelled) {
+              setPollFailCount((prev) => {
+                const next = prev + 1;
+                if (next >= MAX_POLL_FAILURES) {
+                  setIsListening(false);
+                  setActive(false);
+                }
+                return next;
+              });
+            }
+            return;
+          }
           const data = await res.json();
-          if (!cancelled) setActive(Boolean(data?.active));
+          if (!cancelled) {
+            setPollFailCount(0);
+            setActive(Boolean(data?.active));
+            setIsListening(Boolean(data?.listening));
+          }
         } finally {
           clearTimeout(timeout);
         }
       } catch {
-        // servidor fora do ar: mantém o último estado
+        // servidor fora do ar: incrementa contador de falhas
+        if (!cancelled) {
+          setPollFailCount((prev) => {
+            const next = prev + 1;
+            if (next >= MAX_POLL_FAILURES) {
+              setIsListening(false);
+              setActive(false);
+            }
+            return next;
+          });
+        }
       }
     };
     tick();
@@ -56,6 +88,25 @@ export function FloatingMachinaAvatar({
       clearInterval(id);
     };
   }, [pollMs, voiceOutputEnabled]);
+
+  // Click handler for "follow to speak" mode
+  const handleAvatarClick = useCallback(async () => {
+    if (!voiceOutputEnabled) return;
+    
+    try {
+      const apiUrl = getBase();
+      const response = await fetch(`${apiUrl}/v1/avatar/listening`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ active: !isListening }),
+      });
+      if (response.ok) {
+        setIsListening(!isListening);
+      }
+    } catch (error) {
+      console.warn('[Machina] Falha ao alternar modo escuta:', error);
+    }
+  }, [isListening, voiceOutputEnabled]);
 
   // Arrastabilidade
   useEffect(() => {
@@ -117,11 +168,12 @@ export function FloatingMachinaAvatar({
       position: 'fixed' as const,
       right: position.x,
       bottom: position.y,
-      pointerEvents: 'none' as const,
+      pointerEvents: (voiceOutputEnabled ? 'auto' : 'none') as 'auto' | 'none',
       zIndex: 9999,
       left: 'auto',
       top: 'auto',
       display: voiceOutputEnabled ? 'block' : 'none',
+      cursor: voiceOutputEnabled ? 'pointer' : 'default',
     }),
     [size, position, voiceOutputEnabled],
   );
@@ -132,8 +184,10 @@ export function FloatingMachinaAvatar({
       style={style}
       role="img"
       aria-label="Machina"
+      onClick={handleAvatarClick}
+      title={voiceOutputEnabled ? (isListening ? 'Clique para parar de ouvir' : 'Clique para falar') : 'Voz desativada nas configurações'}
     >
-      <MachinaAvatar active={active} />
+      <MachinaAvatar active={active} listening={isListening} />
     </div>
   );
 }

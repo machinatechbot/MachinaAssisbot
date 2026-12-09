@@ -98,6 +98,17 @@ CLAUDE.md
 .nfs*
 **/.nfs*
 
+# Backup files
+*.bak
+*.backup
+
+# Local dev artifacts
+rustup-init.exe
+server_refs.txt
+vozoff.wav
+vozon.wav
+AUDIT_FALLBACK_REPORT.md
+
 # Research output
 research_mining_*
 .python-version

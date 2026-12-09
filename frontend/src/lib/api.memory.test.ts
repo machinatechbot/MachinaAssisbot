@@ -46,7 +46,7 @@ describe('getMemoryStats', () => {
   });
 
   it('retries successfully against the updated API URL after a connection failure', async () => {
-    localStorage.setItem('openjarvis-settings', JSON.stringify({ apiUrl: 'http://localhost:8000' }));
+    localStorage.setItem('openjarvis-settings', JSON.stringify({ apiUrl: 'http://localhost:5701' }));
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     fetchMock.mockResolvedValueOnce(new Response(
       JSON.stringify({ backend: 'sqlite', entries: 3 }),
@@ -58,7 +58,7 @@ describe('getMemoryStats', () => {
     localStorage.setItem('openjarvis-settings', JSON.stringify({ apiUrl: 'http://localhost:8010' }));
     await expect(getMemoryStats()).resolves.toEqual({ backend: 'sqlite', entries: 3 });
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-      'http://localhost:8000/v1/memory/stats',
+      'http://localhost:5701/v1/memory/stats',
       'http://localhost:8010/v1/memory/stats',
     ]);
   });

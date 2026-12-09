@@ -34,6 +34,8 @@ export interface MachinaAvatarOptions {
   followMouse?: boolean;
   /** Comeca com o brilho de "pensando/falando" ligado. */
   active?: boolean;
+  /** Comeca com o brilho de "ouvindo" ligado. */
+  listening?: boolean;
   onReady?: () => void;
   onError?: (error: unknown) => void;
 }
@@ -41,6 +43,8 @@ export interface MachinaAvatarOptions {
 export interface MachinaAvatarHandle {
   /** Liga/desliga o brilho ciano pulsante (use enquanto o Machina responde). */
   setActive(active: boolean): void;
+  /** Liga/desliga o brilho azul de "ouvindo" (efeito visual quando ativo via hotkey). */
+  setListening(listening: boolean): void;
   /** Libera WebGL, listeners e memoria. */
   dispose(): void;
 }
@@ -73,6 +77,7 @@ export function createMachinaAvatar(
   const baseUrl = ((import.meta as any).env?.BASE_URL as string | undefined) ?? '/';
   const modelUrl = options.modelUrl ?? `${baseUrl}machina.glb`;
   let active = options.active ?? false;
+  let listening = options.listening ?? false;
 
   const reduceMotion =
     typeof window.matchMedia === 'function' &&
@@ -83,7 +88,7 @@ export function createMachinaAvatar(
     renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   } catch (error) {
     onError?.(error);
-    return { setActive() {}, dispose() {} };
+    return { setActive() {}, setListening() {}, dispose() {} };
   }
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = SRGBColorSpace;
@@ -116,6 +121,10 @@ export function createMachinaAvatar(
   const glow = new PointLight(0x22d3ee, 0, 0, 2);
   glow.position.set(0, 0.1, 1.2);
   scene.add(glow);
+  // brilho verde na frente do rosto, so aparece quando "ouvindo" (hotkey)
+  const listenGlow = new PointLight(0x4ade80, 0, 0, 2);
+  listenGlow.position.set(0, 0.1, 1.2);
+  scene.add(listenGlow);
 
   const pivot = new Group(); // gira em torno do centro do modelo
   scene.add(pivot);
@@ -227,6 +236,9 @@ export function createMachinaAvatar(
     glowLevel += (glowTarget - glowLevel) * (1 - Math.exp(-dt * 6));
     glow.intensity = glowLevel;
 
+    const listenGlowTarget = listening ? 1.8 + Math.sin(t * 3) * 0.6 * motion : 0;
+    listenGlow.intensity += (listenGlowTarget - listenGlow.intensity) * (1 - Math.exp(-dt * 6));
+
     if (pivot.children.length > 0) renderer.render(scene, camera);
   }
 
@@ -254,6 +266,9 @@ export function createMachinaAvatar(
   return {
     setActive(value: boolean) {
       active = value;
+    },
+    setListening(value: boolean) {
+      listening = value;
     },
     dispose() {
       if (disposed) return;
