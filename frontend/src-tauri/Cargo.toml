@@ -1,17 +1,15 @@
 [package]
-name = "openjarvis-desktop"
+name = "machina-desktop"
 version = "1.0.1"
-description = "OpenJarvis Desktop — Native AI assistant with energy monitoring, trace debugging, and learning visualization"
+description = "Machina Desktop — Native AI assistant with energy monitoring, trace debugging, and learning visualization"
 edition = "2021"
 license = "MIT"
 
 [build-dependencies]
-memchr = "2.8"
 tauri-build = { version = "2", features = [] }
 indexmap = { version = "1.8.0", features = ["std"] }
 
 [dependencies]
-memchr = "2.8"
 toml_edit = "0.25"
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-notification = "2"

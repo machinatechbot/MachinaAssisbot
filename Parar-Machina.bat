@@ -18,6 +18,9 @@ powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $
 rem 5) Chrome App "Machina" (somente janela app --app=...5701; nao mata outras abas Chrome)
 powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'chrome.exe' -and $_.CommandLine -match '--app=.*(127\.0\.0\.1|localhost):5701' } | ForEach-Object { taskkill /PID $_.ProcessId /T /F | Out-Null }"
 
+rem 6) App Tauri nativo (machina-desktop.exe)
+powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'machina-desktop.exe' } | ForEach-Object { taskkill /PID $_.ProcessId /T /F | Out-Null }"
+
 echo.
 echo Pronto. Todos os processos do Machina foram encerrados.
 echo O Ollama continua ligado de proposito, para voltar rapido.
