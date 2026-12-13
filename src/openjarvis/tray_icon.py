@@ -141,7 +141,6 @@ def main():
             MenuItem("Abrir GUI", lambda *_: webbrowser.open("http://localhost:5701/")),
             MenuItem("Abrir Chat", lambda *_: webbrowser.open("http://localhost:5701/v1/chat/completions")),
             MenuItem("Ativar/Desativar Voz", lambda *_: set_active(not is_active())),
-            MenuItem("Mostrar/Ocultar Avatar", lambda *_: set_active(not is_active())),
             Menu.SEPARATOR,
             MenuItem("Sair", lambda icon, *_: on_quit(icon)),
         ])

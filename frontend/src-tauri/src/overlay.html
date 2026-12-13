@@ -20,6 +20,13 @@ html,body,:root{
   display:flex;
   align-items:center;
   justify-content:center;
+  background:transparent;
+}
+#avatar-stage{
+  width:100%;
+  height:100%;
+  position:relative;
+  background:transparent;
 }
 #avatar-canvas{
   width:100%;
@@ -79,8 +86,23 @@ const stage = document.getElementById('avatar-stage');
 const listeningIndicator = document.getElementById('listening-indicator');
 
 let avatarHandle = null;
+// Obtém a API base do backend Tauri (porta única de verdade)
+let API_BASE = 'http://127.0.0.1:5701'; // fallback
 
-// Initialize 3D avatar
+// Tenta obter a URL real via invoke do Tauri
+async function initApiBase() {
+  try {
+    if (window.__TAURI_INTERNALS__ || window.__TAURI__) {
+      const { invoke } = await import('@tauri-apps/api/core');
+      const base = await invoke('get_api_base');
+      if (base) API_BASE = base;
+    }
+  } catch {}
+}
+// Inicia a busca da base URL
+initApiBase();
+
+// Initialize 3D avatar with transparency
 try {
   avatarHandle = createMachinaAvatar(stage, {
     modelUrl: '/machina.glb',
@@ -91,13 +113,13 @@ try {
     },
     onError: (error) => {
       console.warn('[Machina Avatar] Erro ao carregar modelo:', error);
-      // Fallback to simple canvas if 3D fails
-      initFallback();
+      // Fallback to simple canvas if 3D fails - use transparent background
+      initFallbackTransparent();
     },
   });
 } catch (error) {
   console.warn('[Machina Avatar] Three.js indisponível, usando fallback:', error);
-  initFallback();
+  initFallbackTransparent();
 }
 
 function initFallback() {
@@ -151,7 +173,72 @@ function initFallback() {
 
   // Poll state for fallback
   function pollState() {
-    fetch('/v1/avatar/state')
+    fetch(`${API_BASE}/v1/avatar/state`)
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (data) updateListeningState(Boolean(data.listening));
+      })
+      .catch(() => {});
+  }
+  pollState();
+  setInterval(pollState, 1500);
+  return;
+}
+
+// Transparent canvas fallback - uses transparent background instead of dark
+function initFallbackTransparent() {
+  // Simple canvas fallback with transparent background
+  const canvas = document.createElement('canvas');
+  canvas.id = 'avatar-canvas';
+  stage.innerHTML = '';
+  stage.appendChild(canvas);
+
+  let isListening = false;
+  function updateListeningState(active) {
+    isListening = active;
+    if (active) listeningIndicator.classList.add('active');
+    else listeningIndicator.classList.remove('active');
+  }
+  function drawFrame() {
+    requestAnimationFrame(drawFrame);
+    canvas.width = canvas.offsetWidth;
+    canvas.height = canvas.offsetHeight;
+    const ctx = canvas.getContext('2d');
+    // Transparent background - clear to fully transparent
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+    const size = Math.min(cx, cy) * 0.7;
+    if (isListening) {
+      const gradient = ctx.createRadialGradient(cx, cy, size * 0.3, cx, cy, size * 1.2);
+      gradient.addColorStop(0, 'rgba(34,211,238,0.3)');
+      gradient.addColorStop(1, 'rgba(34,211,238,0)');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, size, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0)';  // Transparent instead of dark
+    ctx.fill();
+    ctx.strokeStyle = isListening ? 'rgba(34,211,238,0.8)' : 'rgba(255,255,255,0.1)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    const eyeY = cy - size * 0.15;
+    const eyeX = size * 0.35;
+    const eyeSize = size * 0.08;
+    ctx.fillStyle = isListening ? 'rgba(34,211,238,1)' : 'rgba(255,255,255,0.3)';
+    ctx.beginPath();
+    ctx.arc(cx - eyeX, eyeY, eyeSize, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx + eyeX, eyeY, eyeSize, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  drawFrame();
+
+  // Poll state for fallback
+  function pollState() {
+    fetch(`${API_BASE}/v1/avatar/state`)
       .then(r => r.ok ? r.json() : null)
       .then(data => {
         if (data) updateListeningState(Boolean(data.listening));
@@ -165,7 +252,7 @@ function initFallback() {
 
 // Poll avatar state from backend
 function pollState() {
-  fetch('/v1/avatar/state')
+  fetch(`${API_BASE}/v1/avatar/state`)
     .then(r => r.ok ? r.json() : null)
     .then(data => {
       if (data && avatarHandle) {

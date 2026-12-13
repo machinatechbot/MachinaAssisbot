@@ -63,6 +63,7 @@ The desktop app provides:
 - **Full chat UI** — same interface as the browser app, in a native window
 - **Energy monitoring** — real-time power consumption tracking
 - **Telemetry dashboard** — token throughput, latency, and cost comparison vs. cloud models
+- **Machina dashboard** — HUD-style system overview with compatibility routes for Chat, Agents, Data Sources, Logs, Auto Repair and Settings
 - **System tray** — quick access without keeping a terminal open
 
 The backend (Ollama, Python API server, inference) runs separately on your machine.

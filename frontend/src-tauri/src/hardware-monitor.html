@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Machina Hardware Monitor</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg-color: #0a0a0f;
+    --card-bg: rgba(15, 15, 25, 0.8);
+    --accent-color: #00d4aa;
+    --text-color: #e0e0e0;
+    --muted-text: #6b6b80;
+    --border-color: rgba(0, 212, 170, 0.2);
+  }
+
+  html, body {
+    background: var(--bg-color);
+    color: var(--text-color);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .container {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    gap: 16px;
+  }
+
+  h1 {
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+    background: linear-gradient(135deg, var(--accent-color), #0088aa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-color);
+    margin-bottom: 20px;
+  }
+
+  .status-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .status-label {
+    font-size: 11px;
+    color: var(--muted-text);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .status-value {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .memory-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 20px;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+  }
+
+  .memory-card:hover {
+    border-color: rgba(0, 212, 170, 0.4);
+    transform: translateY(-2px);
+  }
+
+  .card-title {
+    font-size: 12px;
+    color: var(--muted-text);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .metric-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .metric-row:last-child {
+    border-bottom: none;
+  }
+
+  .metric-label {
+    font-size: 12px;
+    color: var(--muted-text);
+  }
+
+  .metric-value {
+    font-size: 14px;
+    color: var(--accent-color);
+    font-weight: 500;
+  }
+
+  .metric-value.warning {
+    color: #ff6b6b;
+  }
+
+  .metric-value.critical {
+    color: #ff4444;
+  }
+
+  .progress-bar {
+    width: 100%;
+    height: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.3s ease;
+  }
+
+  .progress-fill.warning {
+    background: #ff6b6b;
+  }
+
+  .progress-fill.critical {
+    background: #ff4444;
+  }
+
+  .progress-fill.good {
+    background: var(--accent-color);
+  }
+
+  .processes-list {
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .process-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    font-size: 12px;
+  }
+
+  .process-item:last-child {
+    border-bottom: none;
+  }
+
+  .process-name {
+    color: var(--text-color);
+  }
+
+  .process-usage {
+    color: var(--muted-text);
+    font-family: monospace;
+  }
+
+  .btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    margin-top: 12px;
+  }
+
+  .btn-primary {
+    background: var(--accent-color);
+    color: #0a0a0f;
+  }
+
+  .btn-primary:hover {
+    background: #00aab3;
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary {
+    background: rgba(0, 212, 170, 0.3);
+    color: var(--accent-color);
+    border: 1px solid var(--border-color);
+  }
+
+  .btn-secondary:hover {
+    background: var(--accent-color);
+    color: #0a0a0f;
+  }
+
+  .btn-danger {
+    background: rgba(255, 107, 107, 0.2);
+    color: #ff6b6b;
+    border: 1px solid rgba(255, 107, 107, 0.3);
+  }
+
+  .btn-danger:hover {
+    background: #ff6b6b;
+    color: #0a0a0f;
+  }
+
+  .refresh-btn {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    padding: 6px 12px;
+    font-size: 11px;
+  }
+
+  .refresh-btn:hover {
+    background: var(--accent-color);
+    color: #0a0a0f;
+  }
+
+  .cpu-section, .gpu-section, .memory-section {
+    flex: 1;
+  }
+
+  .canvas-container {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 150px;
+  }
+
+  .warning-indicator {
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  .critical-badge {
+    background: rgba(255, 68, 68, 0.2);
+    color: #ff4444;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 10px;
+    margin-left: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Machina Hardware Monitor</h1>
+
+  <div class="status-bar">
+    <div class="status-item">
+      <span class="status-label">Dispositivo</span>
+      <span class="status-value" id="deviceMemory">-- GB</span>
+    </div>
+    <div class="status-item">
+      <span class="status-label">Navegador</span>
+      <span class="status-value" id="jsHeapSizeLimit">-- MB</span>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; flex: 1;">
+
+    <!-- Memory Section -->
+    <div class="memory-card cpu-section">
+      <div class="card-title">Memória do Sistema</div>
+      <div class="metric-row">
+        <span class="metric-label">Total</span>
+        <span class="metric-value" id="totalMemory">-- MB</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label">Usado</span>
+        <span class="metric-value" id="usedMemory">-- MB</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label">Livre</span>
+        <span class="metric-value" id="freeMemory">-- MB</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="memoryProgress" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <!-- GPU Section -->
+    <div class="memory-card gpu-section">
+      <div class="card-title">Memória da GPU</div>
+      <div class="metric-row">
+        <span class="metric-label">Total</span>
+        <span class="metric-value" id="gpuMemoryTotal">-- MB</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label">Usado</span>
+        <span class="metric-value" id="gpuMemoryUsed">-- MB</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label">Cache</span>
+        <span class="metric-value" id="gpuCache">-- MB</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="gpuProgress" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <!-- Cache Section -->
+    <div class="memory-card memory-section">
+      <div class="card-title">Cache do Navegador</div>
+      <div class="metric-row">
+        <span class="metric-label">Total</span>
+        <span class="metric-value" id="cacheTotal">-- MB</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label">Usado</span>
+        <span class="metric-value" id="cacheUsed">-- MB</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label">Limite</span>
+        <span class="metric-value" id="cacheLimit">-- MB</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="cacheProgress" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <!-- Processes Section -->
+    <div class="memory-card">
+      <div class="card-title">Processos</div>
+      <div class="processes-list" id="processesList">
+        <div style="color: var(--muted-text); font-size: 12px; padding: 16px;">
+            Carregando processos...
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="margin-top: 20px; display: flex; justify-content: flex-end;">
+    <button class="btn btn-danger" onclick="freeMemory()">Liberar Memória</button>
+  </div>
+
+  <div class="refresh-btn" onclick="refreshData()">Atualizar</div>
+</div>
+
+<script>
+  // Hardware monitoring using browser APIs
+
+  let refreshInterval = null;
+
+  function formatBytes(bytes, decimals = 2) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024
+    const dm = decimals < 0 ? 0 : decimals
+    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB']
+    const i = Math.floor(Math.log(bytes) / Math.log(k))
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i]
+  }
+
+  function updateDeviceInfo() {
+    // navigator.deviceMemory - total device memory in GB (rough estimate)
+    const deviceMemory = typeof navigator.deviceMemory !== 'undefined' ? navigator.deviceMemory : 'N/A';
+    document.getElementById('deviceMemory').textContent = typeof deviceMemory === 'number' ? deviceMemory + ' GB' : deviceMemory + ' GB';
+
+    // performance.memory - JavaScript heap memory
+    const mem = performance.memory;
+    if (mem) {
+      // JSHeapSizeLimit is the total limit in bytes
+      const heapLimit = Math.round(mem.jsHeapSizeLimit / 1024 / 1024);
+      document.getElementById('jsHeapSizeLimit').textContent = heapLimit + ' MB';
+
+      // Used memory in bytes
+      const used = Math.round(mem.usedJSHeapSize / 1024 / 1024);
+      document.getElementById('usedMemory').textContent = used + ' MB';
+
+      // Total allocated in bytes
+      const total = Math.round(mem.totalJSHeapSize / 1024 / 1024);
+      document.getElementById('totalMemory').textContent = total + ' MB';
+
+      // Calculate percentage
+      const percent = Math.round((used / total) * 100);
+      document.getElementById('memoryProgress').style.width = percent + '%';
+
+      if (percent > 80) {
+        document.getElementById('memoryProgress').className = 'progress-fill warning';
+      } else if (percent > 95) {
+        document.getElementById('memoryProgress').className = 'progress-fill critical';
+      } else {
+        document.getElementById('memoryProgress').className = 'progress-fill good';
+      }
+    }
+  }
+
+  function updateGPUInfo() {
+    // Try to get GPU info via WebGL
+    try {
+      const canvas = document.createElement('canvas');
+      const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+
+      if (gl) {
+        // Get WebGL renderer info
+        const renderer = gl.getParameter(gl.RENDERER) || 'Unknown';
+        const vendor = gl.getParameter(gl.VENDOR) || 'Unknown';
+
+        // Try to get memory info if available
+        let gpuMemoryTotal = '-- MB';
+        let gpuMemoryUsed = '-- MB';
+        let gpuCache = '-- MB';
+
+        // WebGL memory extension
+        const ext = gl.getExtension('WEBGL_debug_renderer_info');
+        if (ext) {
+          const debugInfo = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
+          // Try to extract memory info from known GPUs
+        }
+
+        document.getElementById('gpuMemoryTotal').textContent = gpuMemoryTotal;
+        document.getElementById('gpuMemoryUsed').textContent = gpuMemoryUsed;
+        document.getElementById('gpuCache').textContent = gpuCache;
+      } else {
+        document.getElementById('gpuMemoryTotal').textContent = 'Não suportado';
+        document.getElementById('gpuMemoryUsed').textContent = 'Não suportado';
+        document.getElementById('gpuCache').textContent = 'Não suportado';
+      }
+    } catch (e) {
+      document.getElementById('gpuMemoryTotal').textContent = 'Erro';
+      document.getElementById('gpuMemoryUsed').textContent = 'Erro';
+      document.getElementById('gpuCache').textContent = 'Erro';
+    }
+  }
+
+  function updateCacheInfo() {
+    const mem = performance.memory;
+    if (mem) {
+      // JSHeapSizeLimit represents the overall limit, which includes code, stack, and heap
+      // We'll use usedJSHeapSize as "used" and represent cache-like behavior
+      const cacheUsed = Math.round(mem.usedJSHeapSize / 1024 / 1024);
+      const cacheLimit = Math.round(mem.totalJSHeapSize / 1024 / 1024);
+
+      document.getElementById('cacheUsed').textContent = cacheUsed + ' MB';
+      document.getElementById('cacheLimit').textContent = cacheLimit + ' MB';
+
+      const percent = cacheLimit > 0 ? Math.round((cacheUsed / cacheLimit) * 100) : 0;
+      document.getElementById('cacheProgress').style.width = percent + '%';
+    }
+  }
+
+  function updateProcesses() {
+    // In browser, we can list JS heap allocations but not full process list
+    // Show memory usage by different JS components
+    const mem = performance.memory;
+    if (mem) {
+      // Show heap totals as "processes"
+      const processes = [
+        { name: 'JavaScript Heap', usage: Math.round(mem.usedJSHeapSize / 1024 / 1024) + ' MB' },
+        { name: 'Code', usage: 'N/A' },
+        { name: 'Stack', usage: 'N/A' },
+        { name: 'Total', usage: Math.round(mem.totalJSHeapSize / 1024 / 1024) + ' MB' }
+      ];
+
+      const listHtml = processes.map(p => `
+        <div class="process-item">
+          <span class="process-name">${p.name}</span>
+          <span class="process-usage">${p.usage}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('processesList').innerHTML = listHtml;
+    }
+  }
+
+  function freeMemory() {
+    // Attempt to free memory by triggering garbage collection
+    if (window.gc) {
+      window.gc();
+      showNotification('Memória liberada via GC');
+    } else {
+      // Try to force GC by setting large objects to null and collecting
+      showNotification('GC não disponível - tente recarregar a página');
+    }
+  }
+
+  function showNotification(message) {
+    // Create a simple notification
+    const notification = document.createElement('div');
+    notification.style.position = 'fixed';
+    notification.style.bottom = '20px';
+    notification.style.right = '20px';
+    notification.style.background = 'rgba(0, 212, 170, 0.9)';
+    notification.style.color = '#0a0a0f';
+    notification.style.padding = '12px 20px';
+    notification.style.borderRadius = '8px';
+    notification.style.zIndex = '1000';
+    notification.style.boxShadow = '0 4px 12px rgba(0,0,0,0.3)';
+    notification.textContent = message;
+    document.body.appendChild(notification);
+
+    setTimeout(() => {
+      notification.style.opacity = '0';
+      notification.style.transition = 'opacity 0.5s';
+      setTimeout(() => notification.remove(), 500);
+    }, 3000);
+  }
+
+  function refreshData() {
+    updateDeviceInfo();
+    updateGPUInfo();
+    updateCacheInfo();
+    updateProcesses();
+  }
+
+  // Initial load and periodic refresh
+  refreshData();
+
+  // Refresh every 2 seconds
+  refreshInterval = setInterval(refreshData, 2000);
+
+  // Cleanup on unload
+  window.addEventListener('beforeunload', () => {
+    if (refreshInterval) {
+      clearInterval(refreshInterval);
+    }
+  });
+</script>
+</body>
+</html>

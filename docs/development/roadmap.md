@@ -9,6 +9,7 @@ These are the areas where active development is happening and contributions are 
 - **Energy-aware routing** — using power consumption data from telemetry to optimize for energy efficiency alongside latency and quality
 - **Plugin ecosystem** — community-contributed engines, tools, and agents distributed as Python packages
 - **Federated memory** — memory backends that synchronize across devices
+- **Machina home migration** — replace the existing chat-first home with the HUD dashboard while preserving every OpenJarvis function through compatibility routes
 - **LLM-guided spec search:** Frontier-driven harness learning — a frontier model analyzes your traces and proposes config improvements. See [user guide](../user-guide/llm-guided-spec-search.md) and [architecture](../architecture/learning.md#llm-guided-spec-search-frontier-driven-harness-learning).
 
 ---
@@ -24,7 +25,9 @@ These are the areas where active development is happening and contributions are 
 
 ## Workstreams
 
-OpenJarvis development is organized into **five independent workstreams**. Contributors can pick any track that matches their skills and interests — workstreams are designed to be worked on in parallel without blocking each other.
+OpenJarvis development is organized into **six workstreams**. Contributors can
+pick any track that matches their skills and interests — the workstreams are
+designed to be worked on in parallel without blocking each other.
 
 Every item carries a maturity tag:
 
@@ -33,6 +36,42 @@ Every item carries a maturity tag:
 | **Ready** | Well-scoped, implementation path is clear | Pick it up — check [issues](https://github.com/open-jarvis/OpenJarvis/issues) for a spec or write one |
 | **Design Needed** | Concept is clear but needs a spec before code | Start a [design discussion](https://github.com/open-jarvis/OpenJarvis/discussions) or draft an RFC |
 | **Research-Stage** | Exploratory, needs investigation before designing | Read the relevant papers, prototype, share findings |
+
+---
+
+### Workstream 0: Machina Home UI Migration
+
+The new Machina home is being introduced as a compatibility-first migration,
+not as a replacement that drops existing functions. The dashboard, routes,
+and standalone preview are already implemented; the remaining work is to
+promote the dashboard to the app home and complete behavior and release
+validation.
+
+#### Migration phases
+
+| Phase | Status | Scope |
+|---|---|---|
+| 0. Visual prototype | **Complete** | HUD layout, responsive CSS, 3D avatar, standalone Vite preview |
+| 1. Compatibility mapping | **Complete** | Typed dashboard actions, real routes, sidebar entries, function map |
+| 2. Browser compatibility | **Complete** | Chat, Settings, Agents, Data Sources, Logs, Auto Repair and Internal Apps routes |
+| 3. Real-data integration | **In progress** | Replace preview samples with live API values and expose explicit loading/error states |
+| 4. Home promotion | **Next** | Make the Machina dashboard the `/` home while keeping Chat as `/chat` |
+| 5. Behavior and accessibility | **Planned** | Keyboard navigation, focus order, reduced motion, responsive smoke tests and interaction tests |
+| 6. Tauri release | **Planned** | Full desktop smoke test, native recovery, updater and installer validation |
+
+#### Required compatibility contract
+
+- Keep the existing React Router routes available during migration.
+- Route dashboard actions through `MachinaDashboardAction`; do not put API or
+  Rust calls in the visual component.
+- Keep Tauri-only actions behind `isTauri()` and the API adapter.
+- Preserve browser fallbacks for server health and recovery actions.
+- Use simulated values only in the standalone preview.
+- Use `fetchEnergy()` and `fetchTelemetry()` for live `/dashboard` values.
+- Validate both browser and desktop builds before changing `/` to the dashboard.
+
+See [Machina UI function map](machina-ui-function-map.md) and
+[frontend UI guide](frontend-ui.md).
 
 ---
 

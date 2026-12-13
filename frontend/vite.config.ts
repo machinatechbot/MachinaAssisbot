@@ -3,6 +3,54 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import fs from 'fs';
+import { execSync } from 'child_process';
+
+// Custom plugin to compile machinaAvatar.ts and copy overlay.html + machina.glb to dist
+function copyMachinaAvatar() {
+  return {
+    name: 'copy-machina-avatar',
+    closeBundle() {
+      const distDir = path.resolve(import.meta.dirname, 'dist');
+      const libDir = path.resolve(distDir, 'lib');
+      const srcLibDir = path.resolve(import.meta.dirname, 'src/lib');
+      const srcTaUriDir = path.resolve(import.meta.dirname, 'src-tauri/src');
+
+      // Ensure lib dir exists
+      if (!fs.existsSync(libDir)) {
+        fs.mkdirSync(libDir, { recursive: true });
+      }
+
+      // 1. Compile machinaAvatar.ts -> dist/lib/machinaAvatar.js using esbuild
+      const tsFile = path.resolve(srcLibDir, 'machinaAvatar.ts');
+      const jsFile = path.resolve(libDir, 'machinaAvatar.js');
+      if (fs.existsSync(tsFile)) {
+        try {
+          execSync(`npx esbuild "${tsFile}" --bundle --platform=browser --format=esm --outfile="${jsFile}"`, {
+            stdio: 'inherit',
+            cwd: import.meta.dirname,
+          });
+        } catch (e) {
+          console.warn('[copy-machina-avatar] esbuild failed:', e);
+        }
+      }
+
+      // 2. Copy overlay.html to dist/overlay.html
+      const overlaySrc = path.resolve(srcTaUriDir, 'overlay.html');
+      const overlayDest = path.resolve(distDir, 'overlay.html');
+      if (fs.existsSync(overlaySrc)) {
+        fs.copyFileSync(overlaySrc, overlayDest);
+      }
+
+      // 3. Ensure machina.glb is in dist (vite copies public/ automatically, but double-check)
+      const glbSrc = path.resolve(import.meta.dirname, 'public/machina.glb');
+      const glbDest = path.resolve(distDir, 'machina.glb');
+      if (fs.existsSync(glbSrc) && !fs.existsSync(glbDest)) {
+        fs.copyFileSync(glbSrc, glbDest);
+      }
+    },
+  };
+}
 
 // VITE_SUPABASE_ANON_KEY is intentionally NOT required here: a missing key
 // disables the savings leaderboard at runtime (see src/lib/supabase.ts) rather
@@ -22,6 +70,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    copyMachinaAvatar(),
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {

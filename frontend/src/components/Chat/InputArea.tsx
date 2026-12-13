@@ -80,7 +80,11 @@ function useResearchCorpusSync(enabled: boolean): {
   return state;
 }
 
-export function InputArea() {
+interface InputAreaProps {
+  voiceRequested?: boolean;
+}
+
+export function InputArea({ voiceRequested = false }: InputAreaProps) {
   const [input, setInput] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -103,6 +107,7 @@ export function InputArea() {
   const setDeepResearch = useAppStore((s) => s.setDeepResearch);
   const corpusSync = useResearchCorpusSync(deepResearch);
   const isCurrentChatStreaming = streamState.isStreaming && streamState.conversationId === activeId;
+  const voiceAutoStartRef = useRef(false);
 
   const {
     state: speechState,
@@ -140,6 +145,26 @@ export function InputArea() {
       toast.error(speechError, { duration: 8000 });
     }
   }, [speechError]);
+
+  useEffect(() => {
+    if (
+      !voiceRequested
+      || voiceAutoStartRef.current
+      || !speechEnabled
+      || !speechAvailable
+      || streamState.isStreaming
+    ) {
+      return;
+    }
+    voiceAutoStartRef.current = true;
+    void startRecording();
+  }, [
+    voiceRequested,
+    speechEnabled,
+    speechAvailable,
+    streamState.isStreaming,
+    startRecording,
+  ]);
 
   const handleMicClick = useCallback(async () => {
     if (speechState === 'recording') {

@@ -199,6 +199,11 @@ HTTP 503:
 
 Serves the built-in Savings Dashboard, an HTML page that displays real-time statistics on inference calls served locally and estimated cost savings compared to cloud API providers. The dashboard auto-refreshes every 5 seconds by polling the `/v1/savings` endpoint.
 
+This endpoint is the standalone server Savings Dashboard. It is separate from
+the React Machina HUD at `/dashboard` in the browser and Tauri frontend. The
+React dashboard uses `/v1/telemetry/energy`, `/v1/telemetry/stats`, and the
+centralized frontend API adapter.
+
 ### `GET /v1/channels`
 
 List registered channel backends and their connection status.

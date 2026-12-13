@@ -67,6 +67,12 @@ chat interface in your default browser. It requires Node.js 22+ and is
 available from a source checkout; packaged desktop installers are available
 from the [latest release](https://github.com/open-jarvis/OpenJarvis/releases/latest).
 
+The current browser home is Chat. The Machina HUD dashboard is available at
+`http://localhost:5173/dashboard` and uses the same React/Tauri-compatible
+routes as the desktop app. See the
+[frontend UI guide](docs/development/frontend-ui.md) and the
+[Machina UI function map](docs/development/machina-ui-function-map.md).
+
 > Prefix `jarvis ...` with `uv run`, or `source .venv/bin/activate` first.
 
 | Preset | What it does |

@@ -3,11 +3,12 @@ use std::time::Duration;
 use tauri::menu::{MenuBuilder, MenuItemBuilder};
 use tauri::tray::TrayIconBuilder;
 use tauri::Manager;
+use tauri::Emitter;
 use tauri_plugin_autostart::MacosLauncher;
 use tokio::sync::Mutex;
 
 const OLLAMA_PORT: u16 = 11434;
-const JARVIS_PORT: u16 = 8000;
+const JARVIS_PORT: u16 = 5701;
 #[cfg(not(all(target_os = "windows", target_arch = "aarch64")))]
 const DESKTOP_UV_SYNC_COMMAND: &str =
     "uv sync --extra desktop --extra inference-cloud --extra inference-google --group desktop-native --inexact";
@@ -1046,6 +1047,43 @@ fn check_jarvis_port_available() -> Result<(), String> {
     }
 }
 
+async fn run_machina_preflight() -> Result<(), String> {
+    #[cfg(not(target_os = "windows"))]
+    {
+        Ok(())
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        const PREFLIGHT_SCRIPT: &str = include_str!("../scripts/preflight-machina.ps1");
+
+        let output = tokio::process::Command::new("powershell.exe")
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-Command",
+            ])
+            .arg(PREFLIGHT_SCRIPT)
+            .output()
+            .await
+            .map_err(|err| format!("Could not run the Machina startup preflight: {}", err))?;
+
+        if output.status.success() {
+            Ok(())
+        } else {
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            Err(format!(
+                "The Machina startup preflight failed.\nStdout:\n{}\nStderr:\n{}",
+                stdout.trim(),
+                stderr.trim()
+            ))
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Backend boot sequence (runs in background after app launch)
 // ---------------------------------------------------------------------------
@@ -1068,6 +1106,16 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
             SourceKind::Custom => "custom",
         }
         .into();
+    }
+
+    {
+        let mut s = status.lock().await;
+        s.detail = "Running startup preflight...".into();
+    }
+    if let Err(err) = run_machina_preflight().await {
+        let mut s = status.lock().await;
+        s.error = Some(err);
+        return;
     }
 
     // For the Ollama path, model resolution may fall back to FALLBACK_MODEL; we
@@ -3339,6 +3387,37 @@ async fn hide_overlay() -> Result<(), String> {
     Ok(())
 }
 
+#[tauri::command]
+async fn toggle_avatar_window(app: tauri::AppHandle) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window("avatar") {
+        if window.is_visible().unwrap_or(false) {
+            let _ = window.hide();
+        } else {
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command]
+async fn set_avatar_active(app: tauri::AppHandle, active: bool) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window("avatar") {
+        // Send message to the overlay HTML to set avatar active state
+        let _ = window.emit("avatar:active", active);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+async fn set_avatar_listening(app: tauri::AppHandle, listening: bool) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window("avatar") {
+        // Send message to the overlay HTML to set avatar listening state
+        let _ = window.emit("avatar:listening", listening);
+    }
+    Ok(())
+}
+
 // ---------------------------------------------------------------------------
 // App entry point
 // ---------------------------------------------------------------------------
@@ -3403,13 +3482,15 @@ pub fn run() {
         .setup(move |app| {
             // System tray
             let show = MenuItemBuilder::with_id("show", "Show / Hide").build(app)?;
+            let show_avatar = MenuItemBuilder::with_id("show_avatar", "Mostrar Avatar").build(app)?;
             let health = MenuItemBuilder::with_id("health", "Health: starting...")
                 .enabled(false)
                 .build(app)?;
-            let quit = MenuItemBuilder::with_id("quit", "Qit Machina").build(app)?;
+            let quit = MenuItemBuilder::with_id("quit", "Quit Machina").build(app)?;
 
             let menu = MenuBuilder::new(app)
                 .item(&show)
+                .item(&show_avatar)
                 .separator()
                 .item(&health)
                 .separator()
@@ -3420,10 +3501,8 @@ pub fn run() {
                 .icon(app.default_window_icon().unwrap().clone())
                 .tooltip("Machina")
                 .menu(&menu)
-                // Clique no icone = mesmo toggle do menu Show/Hide
-                .on_tray_icon_event(|tray, event| match event {
-                    tauri::tray::TrayIconEvent::Click { .. } => {
-                        let app = tray.app_handle();
+                .on_menu_event(move |app, event| match event.id().as_ref() {
+                    "show" => {
                         if let Some(window) = app.get_webview_window("main") {
                             if window.is_visible().unwrap_or(false) {
                                 let _ = window.hide();
@@ -3433,12 +3512,8 @@ pub fn run() {
                             }
                         }
                     }
-                    _ => {}
-                })
-                .on_menu_event(move |app, event| match event.id().as_ref() {
-                    "show" => {
-                        if let Some(window) = app.get_webview_window("main") {
-                            // Toggle: if visible, hide; if not visible, show and focus
+                    "show_avatar" => {
+                        if let Some(window) = app.get_webview_window("avatar") {
                             if window.is_visible().unwrap_or(false) {
                                 let _ = window.hide();
                             } else {
@@ -3498,6 +3573,13 @@ pub fn run() {
             fetch_telemetry,
             fetch_traces,
             fetch_trace,
+            toggle_avatar_window,
+            set_avatar_active,
+            set_avatar_listening,
+            fetch_trace,
+            toggle_avatar_window,
+            set_avatar_active,
+            set_avatar_listening,
             fetch_learning_stats,
             fetch_learning_policy,
             fetch_memory_stats,

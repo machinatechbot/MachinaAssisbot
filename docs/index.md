@@ -51,10 +51,15 @@ OpenJarvis is that stack. It is a framework for local-first personal AI, built a
     This installs dependencies, starts Ollama + a local model, launches the backend
     and frontend, and opens `http://localhost:5173` in your browser.
 
+    The current home is Chat. The Machina HUD dashboard is available at
+    `/dashboard`, with compatibility routes for the existing OpenJarvis functions.
+
 === "Desktop App"
 
     The desktop app is a native window for the OpenJarvis UI.
     The backend (Ollama + inference) runs on your machine — start it first, then open the app.
+
+    The desktop UI uses the same React dashboard and routes as the browser app.
 
     **Step 1.** Start the backend:
 

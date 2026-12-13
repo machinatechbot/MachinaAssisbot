@@ -17,6 +17,8 @@ import {
   Loader2,
   ScrollText,
   Database,
+  Wrench,
+  Grid2X2,
 } from 'lucide-react';
 import { ConversationList } from './ConversationList';
 import { useAppStore } from '../../lib/store';
@@ -59,6 +61,8 @@ export function Sidebar() {
     { path: '/agents', icon: Bot, label: 'Agents' },
     { path: '/logs', icon: ScrollText, label: 'Logs' },
     { path: '/settings', icon: Settings, label: 'Settings' },
+    { path: '/auto-repair', icon: Wrench, label: 'Auto Repair' },
+    { path: '/internal-apps', icon: Grid2X2, label: 'Internal Apps' },
     { path: '/get-started', icon: Rocket, label: 'Get Started' },
   ];
 

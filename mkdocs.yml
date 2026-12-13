@@ -203,5 +203,7 @@ nav:
   - Leaderboard: leaderboard.md
   - Roadmap: development/roadmap.md
   - Development:
+      - Interface frontend: development/frontend-ui.md
+      - Machina UI function map: development/machina-ui-function-map.md
       - Mining: development/mining.md
       - Pearl Model Enablement: development/pearl-model-enablement.md

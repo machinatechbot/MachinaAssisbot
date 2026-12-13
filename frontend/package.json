@@ -10,6 +10,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:machina-dashboard": "vite --host 127.0.0.1 --open /machina-dashboard-preview.html",
     "build": "tsc -b && vite build",
     "build:tauri": "tsc -b && vite build --outDir dist",
     "preview": "vite preview",

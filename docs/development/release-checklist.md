@@ -50,3 +50,18 @@ Run at least one failure scenario per release; rotate which one.
 - All pytest tests pass: `uv run pytest tests/`
 - All bats tests pass: see `.github/workflows/bash-tests.yml`
 - Container integration matrix is green: see `.github/workflows/installer-integration.yml`
+
+## Machina UI / desktop gates
+
+For releases that change the frontend or Tauri shell:
+
+- `cd frontend && npm run build:tauri` completes.
+- `cd frontend/src-tauri && cargo check` completes for the Windows/MSVC target.
+- `cd frontend && npm run tauri build -- --debug --no-bundle` produces a
+  runnable desktop executable.
+- `/dashboard`, `/auto-repair`, and `/internal-apps` load without a blank
+  screen.
+- Dashboard controls navigate to the intended route.
+- Browser fallback behavior works when Tauri-only recovery is unavailable.
+- Desktop recovery uses the Tauri command adapter and does not bypass the
+  frontend API layer.

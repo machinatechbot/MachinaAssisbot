@@ -3,10 +3,10 @@ setlocal EnableExtensions
 title Machina - Assistente Pessoal (Tauri Native)
 
 rem ================= CONFIGURACAO =================
-set "RAIZ=C:\OpenJarvis-main"
+set "RAIZ=C:\OpenJarvis-main\MachinaAssisbot"
 set "PORTA=5701"
-set "TAURI_EXE=%RAIZ%\frontend\src-tauri\target\x86_64-pc-windows-gnu\release\machina-desktop.exe"
-set "TAURI_MSI=%RAIZ%\frontend\src-tauri\target\x86_64-pc-windows-gnu\release\bundle\msi\Machina_1.0.1_x64_en-US.msi"
+set "TAURI_EXE=%RAIZ%\frontend\src-tauri\target\x86_64-pc-windows-gnu\release\openjarvis-desktop.exe"
+set "TAURI_MSI=%RAIZ%\frontend\src-tauri\target\x86_64-pc-windows-gnu\release\bundle\msi\OpenJarvis_1.0.1_x64_en-US.msi"
 rem ================================================
 
 rem Uso:  Machina.bat        inicia tudo agora (usa .exe se existe, sen?o .msi)
@@ -53,7 +53,7 @@ curl.exe --max-time 2 -s http://127.0.0.1:11434 >nul 2>&1
 if errorlevel 1 (
   echo Iniciando o Ollama...
   powershell -NoProfile -Command "Start-Process -WindowStyle Hidden -FilePath ollama -ArgumentList serve"
-  call :esperar http://127.0.0.1:11434 30 Ollama
+  timeout /t 5 >nul
 ) else (
   echo Ollama ja esta rodando.
 )
@@ -63,13 +63,7 @@ curl.exe --max-time 2 -s http://127.0.0.1:%PORTA%/health >nul 2>&1
 if errorlevel 1 (
   echo Iniciando o servidor do Machina...
   powershell -NoProfile -Command "Start-Process -WindowStyle Hidden -FilePath '%RAIZ%\.venv\Scripts\jarvis.exe' -ArgumentList 'serve --port %PORTA%' -WorkingDirectory '%RAIZ%'"
-  call :esperar http://127.0.0.1:%PORTA%/health 90 Servidor
-  if errorlevel 1 (
-    echo.
-    echo [ERRO] O servidor nao subiu.
-    pause
-    exit /b 1
-  )
+  timeout /t 5 >nul
 ) else (
   echo Servidor ja esta rodando.
 )
@@ -77,21 +71,20 @@ if errorlevel 1 (
 rem ---------- 3) App Tauri Nativo (nao Chrome App!) ----------
 echo Verificando app Tauri nativo...
 if exist "%TAURI_EXE%" (
-  echo Iniciando Machina (Tauri nativo)...
-  start "" "%TAURI_EXE%"
+  echo Iniciando Machina Tauri nativo...
+  powershell -NoProfile -Command "Start-Process -FilePath '%TAURI_EXE%' -ArgumentList '' -WorkingDirectory '%RAIZ%' -WindowStyle Normal"
   timeout /t 3 >nul
 ) else if exist "%TAURI_MSI%" (
   echo [AVISO] .exe nao encontrado, instalando MSI...
   msiexec /i "%TAURI_MSI%" /quiet /norestart
   timeout /t 5 >nul
   if exist "%TAURI_EXE%" (
-    start "" "%TAURI_EXE%"
+    powershell -NoProfile -Command "Start-Process -FilePath '%TAURI_EXE%' -ArgumentList '' -WorkingDirectory '%RAIZ%' -WindowStyle Normal"
     timeout /t 3 >nul
   ) else (
     echo [ERRO] Falha ao instalar/iniciar app Tauri.
     echo Tente rodar: Machina.bat build
-    pause
-    exit /b 1
+    timeout /t 3 >nul
   )
 ) else (
   echo [AVISO] App Tauri nao compilado.
@@ -101,16 +94,14 @@ if exist "%TAURI_EXE%" (
   if errorlevel 1 (
     echo [ERRO] Falha ao compilar Tauri.
     echo Verifique se Rust esta instalado: rustup --version
-    pause
-    exit /b 1
+    timeout /t 3 >nul
   )
   if exist "%TAURI_EXE%" (
-    start "" "%TAURI_EXE%"
+    powershell -NoProfile -Command "Start-Process -FilePath '%TAURI_EXE%' -ArgumentList '' -WorkingDirectory '%RAIZ%' -WindowStyle Normal"
     timeout /t 3 >nul
   ) else (
     echo [ERRO] Build sucedeu mas .exe nao encontrado.
-    pause
-    exit /b 1
+    timeout /t 3 >nul
   )
 )
 
@@ -121,6 +112,10 @@ powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -WindowStyle H
 rem ---------- 5) System Tray Icon (Machina Assistant) ----------
 echo Iniciando icone na bandeja (Machina Assistant)...
 powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -WindowStyle Hidden -FilePath '%RAIZ%\.venv\Scripts\python.exe' -ArgumentList 'src\openjarvis\tray_icon.py' -WorkingDirectory '%RAIZ%'"
+
+rem ---------- 6) Ativar janela do avatar ----------
+echo Ativando janela do avatar...
+powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -WindowStyle Hidden -FilePath '%RAIZ%\.venv\Scripts\python.exe' -ArgumentList 'src\openjarvis\avatar_control.py' -WorkingDirectory '%RAIZ%'"
 
 echo.
 echo ==========================================

@@ -100,7 +100,11 @@ Start the backend server and the React frontend with one command:
 ./scripts/quickstart.sh
 ```
 
-This opens [http://localhost:5173](http://localhost:5173) in your browser with a full chat interface, streaming responses, and an energy monitoring dashboard.
+This opens [http://localhost:5173](http://localhost:5173) in your browser with
+the current Chat interface, streaming responses, and the existing application
+navigation. The Machina HUD dashboard is available at
+[http://localhost:5173/dashboard](http://localhost:5173/dashboard), and uses
+the same frontend, API proxy and Tauri-compatible component contract.
 
 To run just the API server (for use with the desktop app or external clients):
 

@@ -135,6 +135,12 @@ cd OpenJarvis
 This launches the backend API server and a React frontend at [http://localhost:5173](http://localhost:5173).
 You get a ChatGPT-like interface with streaming responses, tool use, energy monitoring, and a telemetry dashboard — all running locally on your hardware.
 
+The current Chat home remains at `/`. The Machina HUD dashboard is available at
+[`/dashboard`](http://localhost:5173/dashboard), with compatibility routes for
+Settings, Agents, Data Sources, Logs, Auto Repair and Internal Apps. The
+dashboard migration roadmap is documented in the
+[frontend UI guide](../development/frontend-ui.md).
+
 Web search works with no configuration: queries go to the You.com keyless
 free tier, which is rate limited per IP and needs no signup. To raise those
 limits, or to use Tavily, Serply or Firecrawl instead, add `YOUDOTCOM_API_KEY`,

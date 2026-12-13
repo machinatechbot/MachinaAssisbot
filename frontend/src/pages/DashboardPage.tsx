@@ -1,35 +1,71 @@
-import { EnergyDashboard } from '../components/Dashboard/EnergyDashboard';
-import { CostComparison } from '../components/Dashboard/CostComparison';
-import { TraceDebugger } from '../components/Dashboard/TraceDebugger';
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
+import {
+  MachinaDashboard,
+  type MachinaDashboardAction,
+  type MachinaDashboardTelemetry,
+} from '../components/MachinaDashboard';
+import { fetchEnergy, fetchTelemetry } from '../lib/api';
+import { useAppStore } from '../lib/store';
+
+interface EnergyData {
+  total_energy_j?: number;
+  energy_per_token_j?: number;
+  avg_power_w?: number;
+}
+
+interface TelemetryStats {
+  total_requests?: number;
+  total_tokens?: number;
+}
 
 export function DashboardPage() {
-  const now = new Date();
-  const stamp = now.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+  const navigate = useNavigate();
+  const savings = useAppStore((state) => state.savings);
+  const [telemetry, setTelemetry] = useState<MachinaDashboardTelemetry>();
+
+  const refresh = useCallback(async () => {
+    const [energyResult, statsResult] = await Promise.allSettled([
+      fetchEnergy(),
+      fetchTelemetry(),
+    ]);
+    const energy = energyResult.status === 'fulfilled'
+      ? energyResult.value as EnergyData
+      : null;
+    const stats = statsResult.status === 'fulfilled'
+      ? statsResult.value as TelemetryStats
+      : null;
+
+    setTelemetry({
+      totalRequests: savings?.total_calls ?? stats?.total_requests,
+      totalTokens: savings?.total_tokens ?? stats?.total_tokens,
+      avgPowerW: energy?.avg_power_w,
+      totalEnergyJ: energy?.total_energy_j,
+      energyPerTokenJ: energy?.energy_per_token_j,
+    });
+  }, [savings]);
+
+  useEffect(() => {
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 5000);
+    return () => window.clearInterval(timer);
+  }, [refresh]);
+
+  const handleAction = useCallback((action: MachinaDashboardAction) => {
+    const routes: Record<MachinaDashboardAction, string> = {
+      voice: '/?mode=voice',
+      text: '/',
+      repair: '/auto-repair',
+      apps: '/internal-apps',
+      settings: '/settings',
+    };
+    navigate(routes[action]);
+  }, [navigate]);
 
   return (
-    <div className="flex-1 overflow-y-auto px-6 py-10">
-      <div className="max-w-5xl mx-auto">
-        <header className="mb-6">
-          <div className="flex items-center justify-between">
-            <h1 className="text-lg font-semibold" style={{ color: 'var(--color-text)' }}>
-              System Overview
-            </h1>
-            <div className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
-              {stamp}
-            </div>
-          </div>
-          <p className="text-sm mt-2 max-w-2xl" style={{ color: 'var(--color-text-secondary)' }}>
-            Live telemetry for the on-device inference engine — power draw, token throughput, and cost savings versus cloud APIs.
-          </p>
-        </header>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
-          <EnergyDashboard />
-          <CostComparison />
-        </div>
-
-        <TraceDebugger />
-      </div>
-    </div>
+    <MachinaDashboard
+      telemetry={telemetry}
+      onAction={handleAction}
+    />
   );
 }

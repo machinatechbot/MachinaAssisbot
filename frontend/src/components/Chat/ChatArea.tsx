@@ -21,7 +21,11 @@ function getGreeting(): string {
   return 'Boa noite';
 }
 
-export function ChatArea() {
+interface ChatAreaProps {
+  voiceRequested?: boolean;
+}
+
+export function ChatArea({ voiceRequested = false }: ChatAreaProps) {
   const activeId = useAppStore((s) => s.activeId);
   const messages = useAppStore((s) => s.messages);
   const streamState = useAppStore((s) => s.streamState);
@@ -262,7 +266,7 @@ export function ChatArea() {
           </div>
         )}
       </div>
-      <InputArea />
+      <InputArea voiceRequested={voiceRequested} />
     </div>
   );
 }

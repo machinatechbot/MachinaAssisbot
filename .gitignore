@@ -108,6 +108,18 @@ server_refs.txt
 vozoff.wav
 vozon.wav
 AUDIT_FALLBACK_REPORT.md
+/node_modules/
+/package.json
+/package-lock.json
+/batlog*.txt
+/Microsoft.WebView2.*.cab
+/machina-avatar.zip
+/voz*.wav
+/voz*.txt
+/teste_*.py
+/frontend/*preview*.html
+/frontend/src/*preview*.tsx
+/frontend/*.tsbuildinfo
 
 # Research output
 research_mining_*
