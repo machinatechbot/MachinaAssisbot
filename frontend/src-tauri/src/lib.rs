@@ -1,6 +1,6 @@
 use std::sync::Arc;
 use std::time::Duration;
-use tauri::menu::{MenuBuilder, MenuItemBuilder};
+use tauri::menu::{CheckMenuItemBuilder, MenuBuilder, MenuItemBuilder};
 use tauri::tray::TrayIconBuilder;
 use tauri::Manager;
 use tauri::Emitter;
@@ -3387,16 +3387,117 @@ async fn hide_overlay() -> Result<(), String> {
     Ok(())
 }
 
+// Persisted avatar settings live next to the position file in the app data dir.
+fn avatar_settings_dir(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+    match app.path().app_data_dir() {
+        Ok(d) => {
+            let _ = std::fs::create_dir_all(&d);
+            Some(d)
+        }
+        Err(_) => None,
+    }
+}
+
+/// Tray tooltip reflects live listening even while the avatar is hidden.
+fn update_avatar_tray_tooltip(app: &tauri::AppHandle) {
+    if let Some(tray) = app.tray_by_id("main") {
+        let base = api_base();
+        let avatar_hidden = !app
+            .get_webview_window("avatar")
+            .is_some_and(|w| w.is_visible().unwrap_or(false));
+        tauri::async_runtime::spawn(async move {
+            let listening = match reqwest::Client::new()
+                .get(format!("{base}/v1/avatar/state"))
+                .timeout(std::time::Duration::from_secs(2))
+                .send()
+                .await
+                .ok()
+            {
+                Some(r) => r.json::<serde_json::Value>().await.ok(),
+                None => None,
+            };
+            if matches!(listening, Some(v) if v.get("listening").is_some_and(|l| l.as_bool() == Some(true)))
+                && avatar_hidden
+            {
+                let _ = tray.set_tooltip(Some("Machina — ouvindo"));
+            } else {
+                let _ = tray.set_tooltip(Some("Machina"));
+            }
+        });
+    }
+}
+
+fn read_keep_listening_when_hidden(app: &tauri::AppHandle) -> bool {
+    let Some(dir) = avatar_settings_dir(app) else {
+        return true;
+    };
+    let Ok(content) = std::fs::read_to_string(dir.join("avatar_settings.json")) else {
+        return true;
+    };
+    serde_json::from_str::<serde_json::Value>(&content)
+        .ok()
+        .and_then(|v| v.get("keep_listening_when_hidden").and_then(|s| s.as_bool()))
+        .unwrap_or(true)
+}
+
+fn write_keep_listening_when_hidden(app: &tauri::AppHandle, value: bool) {
+    let Some(dir) = avatar_settings_dir(app) else {
+        return;
+    };
+    let json = serde_json::json!({ "keep_listening_when_hidden": value });
+    let _ = std::fs::write(
+        dir.join("avatar_settings.json"),
+        serde_json::to_string(&json).unwrap_or_else(|_| format!("{json}")),
+    );
+}
+
+/// When keep-listening is disabled, hiding the avatar also disables live mode.
+/// When enabled (default), live/listening state survives hiding.
+fn apply_avatar_hide_live(app: &tauri::AppHandle, hidden: bool) {
+    if !hidden {
+        return;
+    }
+    if read_keep_listening_when_hidden(app) {
+        return;
+    }
+    let base = api_base();
+    tauri::async_runtime::spawn(async move {
+        let _ = reqwest::Client::new()
+            .post(format!("{base}/v1/avatar/live"))
+            .json(&serde_json::json!({ "live": false }))
+            .timeout(std::time::Duration::from_secs(3))
+            .send()
+            .await;
+    });
+}
+
 #[tauri::command]
 async fn toggle_avatar_window(app: tauri::AppHandle) -> Result<(), String> {
     if let Some(window) = app.get_webview_window("avatar") {
-        if window.is_visible().unwrap_or(false) {
+        let visible = window.is_visible().unwrap_or(false);
+        if visible {
             let _ = window.hide();
+            apply_avatar_hide_live(&app, true);
         } else {
             restore_avatar_position(&app);
             let _ = window.show();
             let _ = window.set_focus();
         }
+        update_avatar_tray_tooltip(&app);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+async fn get_keep_listening_when_hidden(app: tauri::AppHandle) -> Result<bool, String> {
+    Ok(read_keep_listening_when_hidden(&app))
+}
+
+#[tauri::command]
+async fn set_keep_listening_when_hidden(app: tauri::AppHandle, value: bool) -> Result<(), String> {
+    write_keep_listening_when_hidden(&app, value);
+    if !value {
+        apply_avatar_hide_live(&app, true);
     }
     Ok(())
 }
@@ -3497,6 +3598,19 @@ fn restore_avatar_position(app: &tauri::AppHandle) {
 }
 
 #[tauri::command]
+async fn avatar_minimize(app: tauri::AppHandle) -> Result<(), String> {
+    // Minimize button in the overlay: persist position, hide, honor the
+    // keep-listening option (when off, hiding also ends live mode).
+    if let Some(window) = app.get_webview_window("avatar") {
+        let _ = save_avatar_position(app.clone()).await;
+        let _ = window.hide();
+        apply_avatar_hide_live(&app, true);
+    }
+    update_avatar_tray_tooltip(&app);
+    Ok(())
+}
+
+#[tauri::command]
 async fn set_avatar_minimized(app: tauri::AppHandle, minimized: bool) -> Result<(), String> {
     if let Some(window) = app.get_webview_window("avatar") {
         // Send message to the overlay HTML to set avatar minimized state
@@ -3580,7 +3694,9 @@ pub fn run() {
                         }
                         if let Some(avatar_window) = app.get_webview_window("avatar") {
                             let _ = avatar_window.hide();
+                            apply_avatar_hide_live(&app, true);
                         }
+                        update_avatar_tray_tooltip(&app);
                     });
                 }
             }
@@ -3589,6 +3705,22 @@ pub fn run() {
             // System tray
             let show = MenuItemBuilder::with_id("show", "Show / Hide").build(app)?;
             let show_avatar = MenuItemBuilder::with_id("show_avatar", "Mostrar Avatar").build(app)?;
+            let keep_listening = CheckMenuItemBuilder::with_id(
+                "keep_listening",
+                "Manter ouvindo com avatar oculto",
+            )
+            .checked(read_keep_listening_when_hidden(&app.handle().clone()))
+            .handler(move |item, _event| {
+                let app = item.app_handle();
+                let next = !read_keep_listening_when_hidden(app);
+                write_keep_listening_when_hidden(app, next);
+                let _ = item.set_checked(next);
+                if !next {
+                    apply_avatar_hide_live(app, true);
+                }
+                update_avatar_tray_tooltip(app);
+            })
+            .build(app)?;
             let health = MenuItemBuilder::with_id("health", "Health: starting...")
                 .enabled(false)
                 .build(app)?;
@@ -3597,6 +3729,7 @@ pub fn run() {
             let menu = MenuBuilder::new(app)
                 .item(&show)
                 .item(&show_avatar)
+                .item(&keep_listening)
                 .separator()
                 .item(&health)
                 .separator()
@@ -3638,14 +3771,17 @@ pub fn run() {
                         if let Some(window) = app.get_webview_window("avatar") {
                             if visible {
                                 let _ = window.hide();
+                                apply_avatar_hide_live(app, true);
                             } else {
                                 restore_avatar_position(app);
                                 let _ = window.show();
                                 let _ = window.set_focus();
                             }
                         }
+                        update_avatar_tray_tooltip(app);
                     }
                     "quit" => {
+                        // Stopping the backend also stops the avatar listener.
                         app.exit(0);
                     }
                     _ => {}
@@ -3702,6 +3838,9 @@ pub fn run() {
             save_avatar_position,
             set_avatar_position,
             set_avatar_minimized,
+            avatar_minimize,
+            get_keep_listening_when_hidden,
+            set_keep_listening_when_hidden,
             fetch_learning_stats,
             fetch_learning_policy,
             fetch_memory_stats,
