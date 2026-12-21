@@ -21,7 +21,8 @@ from openjarvis.learning._stubs import QueryAnalyzer
 
 _CODE_PATTERNS = re.compile(
     r"```|`[^`]+`|\bdef\s|\bclass\s|\bimport\s|\bfunction\s|\bconst\s|\bvar\s|\blet\s|"
-    r"\bif\s*\(|->|=>|\{\s*\}|\bfor\s+\w+\s+in\s|#include|System\.out",
+    r"\bif\s*\(|->|=>|\{\s*\}|\bfor\s+\w+\s+in\s|#include|System\.out|"
+    r"\b(?:função|codigo|código|script|programa|classe)\b",
     re.IGNORECASE,
 )
 _MATH_PATTERNS = re.compile(
@@ -32,22 +33,31 @@ _MATH_PATTERNS = re.compile(
 _REASONING_PATTERNS = re.compile(
     r"\bexplain\b|\banalyze\b|\bcompare\b|\bwhy\b"
     r"|\bstep[- ]by[- ]step\b|\breason\b|\bthink\b"
-    r"|\bpros\s+and\s+cons\b|\btrade-?\s*offs?\b|\bevaluate\b",
+    r"|\bpros\s+and\s+cons\b|\btrade-?\s*offs?\b|\bevaluate\b"
+    r"|\b(?:analise|análise|compare|explique|por\s+que|porque|raciocine|pense|avalie)\b"
+    r"|\b(?:passo\s+a\s+passo|prós\s+e\s+contras|trade-?offs?)\b",
     re.IGNORECASE,
 )
 _MULTI_STEP_PATTERNS = re.compile(
     r"\bstep\s*\d"
+    r"|\bpasso\s+a\s+passo\b"
     r"|\b(?:and\s+also|additionally|furthermore)\b"
-    r"|\b\d+\.\s",
+    r"|\b\d+\.\s"
+    r"|\b(?:etapa|primeiro|depois|em\s+seguida|por\s+fim)\b",
     re.IGNORECASE | re.DOTALL,
 )
 _CREATIVE_PATTERNS = re.compile(
-    r"\bcreate\b|\bdesign\b|\bdraft\b|\bcompose\b",
+    r"\bcreate\b|\bdesign\b|\bdraft\b|\bcompose\b"
+    r"|\b(?:crie|desenhe|redija|componha)\b",
     re.IGNORECASE,
 )
 _MULTI_STEP_PAIRS = (
     (re.compile(r"\bthen\b", re.IGNORECASE), re.compile(r"\bthen\b", re.IGNORECASE)),
     (re.compile(r"\bfirst\b", re.IGNORECASE), re.compile(r"\bnext\b", re.IGNORECASE)),
+    (
+        re.compile(r"\b(?:primeiro|primeiramente)\b", re.IGNORECASE),
+        re.compile(r"\b(?:depois|em seguida|por fim)\b", re.IGNORECASE),
+    ),
 )
 _CREATIVE_PAIRS = (
     (
@@ -57,6 +67,13 @@ _CREATIVE_PAIRS = (
     (
         re.compile(r"\bgenerate\b", re.IGNORECASE),
         re.compile(r"\b(?:code|script|program)\b", re.IGNORECASE),
+    ),
+    (
+        re.compile(r"\b(?:escreva|gere|crie)\b", re.IGNORECASE),
+        re.compile(
+            r"\b(?:código|codigo|script|programa|função|funcao)\b",
+            re.IGNORECASE,
+        ),
     ),
 )
 
@@ -221,6 +238,19 @@ def score_complexity(query: str) -> ComplexityResult:
         suggested_max_tokens=suggested_max_tokens,
         signals=signals,
     )
+
+
+def should_enable_thinking(result: ComplexityResult) -> bool:
+    """Return whether a request needs extended reasoning.
+
+    Keep live chat fast by enabling thinking only for code requests or
+    complexity tiers that are genuinely hard. Callers may still override this
+    decision explicitly through the request-level ``think`` field.
+    """
+    return bool(result.signals.get("has_code")) or result.tier in {
+        "complex",
+        "very_complex",
+    }
 
 
 def is_thinking_model(model_name: str) -> bool:

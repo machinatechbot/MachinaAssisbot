@@ -34,6 +34,74 @@ def test_tts_result_save(tmp_path):
 
 
 # ---------------------------------------------------------------------------
+# VoiceStudio backend tests
+# ---------------------------------------------------------------------------
+
+
+def test_voicestudio_registered():
+    from openjarvis.speech.voicestudio_tts import VoiceStudioTTSBackend
+
+    TTSRegistry.register_value("voicestudio", VoiceStudioTTSBackend)
+    assert TTSRegistry.contains("voicestudio")
+
+
+def test_voicestudio_synthesize():
+    from openjarvis.speech import voicestudio_tts
+
+    captured: dict = {}
+
+    class _Resp:
+        content = b"RIFFvoice-studio"
+
+        def raise_for_status(self):
+            return None
+
+    def fake_post(url, *, params, json, headers, timeout):
+        captured.update(
+            url=url,
+            params=params,
+            json=json,
+            headers=headers,
+            timeout=timeout,
+        )
+        return _Resp()
+
+    backend = voicestudio_tts.VoiceStudioTTSBackend(
+        host="http://127.0.0.1:3900",
+        api_key="fake-key",
+    )
+    with patch.object(voicestudio_tts.httpx, "post", side_effect=fake_post):
+        result = backend.synthesize(
+            "Olá, Machina.",
+            voice_id="default",
+            speed=1.2,
+        )
+
+    assert result.audio == b"RIFFvoice-studio"
+    assert result.format == "wav"
+    assert result.sample_rate == 24000
+    assert captured["url"].endswith(
+        "/elevenlabs/v1/text-to-speech/default"
+    )
+    assert captured["params"]["output_format"] == "wav_24000"
+    assert captured["json"]["voice_settings"]["speed"] == 1.2
+    assert captured["headers"]["Authorization"] == "Bearer fake-key"
+
+
+def test_voicestudio_health():
+    from openjarvis.speech import voicestudio_tts
+
+    class _Resp:
+        status_code = 200
+
+    backend = voicestudio_tts.VoiceStudioTTSBackend(
+        host="http://127.0.0.1:3900"
+    )
+    with patch.object(voicestudio_tts.httpx, "get", return_value=_Resp()):
+        assert backend.health() is True
+
+
+# ---------------------------------------------------------------------------
 # Cartesia backend tests
 # ---------------------------------------------------------------------------
 

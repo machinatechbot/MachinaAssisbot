@@ -31,7 +31,7 @@ from pynput import keyboard  # Hotkey support (Shift+Insert)
 
 # ── Project speech subsystem ──────────────────────────────────────────────
 from openjarvis.speech._discovery import get_speech_backend
-from openjarvis.speech._tts_discovery import get_tts_backend
+from openjarvis.speech._tts_discovery import get_tts_backend, voice_preferences
 from openjarvis.core.registry import SpeechRegistry, TTSRegistry
 from openjarvis.speech.voice_io import play_wav
 import winsound
@@ -171,10 +171,14 @@ def record_until_silence(
 
 # ── TTS Helper ─────────────────────────────────────────────────────────────
 def _tts_backend():
-    """Cached TTS backend (kokoro preferred)."""
+    """Cached TTS backend using the configured preference."""
     global _tts_cache
     if _tts_cache is None:
-        _tts_cache = get_tts_backend()
+        from openjarvis.core.config import load_config
+        from openjarvis.speech._tts_discovery import voice_preferences
+
+        preferred, _, _ = voice_preferences(load_config())
+        _tts_cache = get_tts_backend(preferred)
     return _tts_cache
 
 def speak_text(text: str, voice: str = "", speed: float = 1.0) -> None:
@@ -187,12 +191,20 @@ def speak_text(text: str, voice: str = "", speed: float = 1.0) -> None:
         return
     try:
         from openjarvis.speech.voice_io import play_wav
-        from openjarvis.speech._tts_discovery import default_voice_for, voice_preferences
+        from openjarvis.speech._tts_discovery import (
+            default_voice_for,
+            voice_preferences,
+        )
         from openjarvis.core.config import load_config
 
         # Config manda: voice_id e speed vêm do config.toml
-        _, cfg_voice, cfg_speed = voice_preferences(load_config())
-        voice_id = voice or cfg_voice or default_voice_for(getattr(tts, "backend_id", ""))
+        preferred, cfg_voice, cfg_speed = voice_preferences(load_config())
+        backend_id = getattr(tts, "backend_id", "")
+        voice_id = voice or (
+            cfg_voice
+            if backend_id == preferred
+            else default_voice_for(backend_id)
+        )
         result = tts.synthesize(text, voice_id=voice_id, speed=speed or cfg_speed)
         play_wav(result.audio, result.sample_rate or 24000)
         logging.info(f"Falando ({voice_id}): {text[:60]}...")
@@ -523,7 +535,8 @@ if __name__ == "__main__":
     
     cfg = load_config()
     stt = get_speech_backend(cfg)
-    tts = get_tts_backend()
+    preferred, _, _ = voice_preferences(cfg)
+    tts = get_tts_backend(preferred)
     
     missing = []
     if stt is None:

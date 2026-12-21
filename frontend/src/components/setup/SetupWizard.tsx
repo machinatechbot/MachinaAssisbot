@@ -38,13 +38,13 @@ export function SetupWizard({ onComplete }: { onComplete: (firstQuery?: string) 
   return (
     <div
       className="fixed inset-0 flex items-center justify-center"
-      style={{ background: 'var(--color-bg)' }}
+      style={{ background: 'var(--hud-bg)' }}
     >
       <div
         className="w-full max-w-2xl mx-6 p-8 rounded-2xl"
         style={{
-          background: 'var(--color-bg-secondary)',
-          border: '1px solid var(--color-border)',
+          background: 'var(--hud-bg-secondary)',
+          border: '1px solid var(--hud-border)',
           maxHeight: '90vh',
           display: 'flex',
           flexDirection: 'column',
@@ -59,18 +59,18 @@ export function SetupWizard({ onComplete }: { onComplete: (firstQuery?: string) 
                 style={{
                   background:
                     s === step
-                      ? 'var(--color-accent)'
+                      ? 'var(--hud-accent)'
                       : ['pick', 'connect', 'ingest', 'ready'].indexOf(s) <
                           ['pick', 'connect', 'ingest', 'ready'].indexOf(step)
-                        ? 'var(--color-accent-subtle)'
-                        : 'var(--color-bg-tertiary)',
+                        ? 'var(--hud-accent-subtle)'
+                        : 'var(--hud-bg-tertiary)',
                   color:
                     s === step
                       ? 'white'
                       : ['pick', 'connect', 'ingest', 'ready'].indexOf(s) <
                           ['pick', 'connect', 'ingest', 'ready'].indexOf(step)
-                        ? 'var(--color-accent)'
-                        : 'var(--color-text-tertiary)',
+                        ? 'var(--hud-accent)'
+                        : 'var(--hud-text-tertiary)',
                 }}
               >
                 {i + 1}
@@ -82,8 +82,8 @@ export function SetupWizard({ onComplete }: { onComplete: (firstQuery?: string) 
                     background:
                       ['pick', 'connect', 'ingest', 'ready'].indexOf(s) <
                       ['pick', 'connect', 'ingest', 'ready'].indexOf(step)
-                        ? 'var(--color-accent)'
-                        : 'var(--color-border)',
+                        ? 'var(--hud-accent)'
+                        : 'var(--hud-border)',
                   }}
                 />
               )}

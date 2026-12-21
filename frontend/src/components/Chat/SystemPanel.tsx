@@ -81,22 +81,22 @@ export function SystemPanel() {
       style={{
         width: 280,
         minWidth: 280,
-        background: 'var(--color-bg)',
-        borderLeft: '1px solid var(--color-border)',
+        background: 'var(--hud-bg)',
+        borderLeft: '1px solid var(--hud-border)',
       }}
     >
       {/* Header */}
       <div
         className="flex items-center justify-between px-4 py-3 shrink-0"
-        style={{ borderBottom: '1px solid var(--color-border)' }}
+        style={{ borderBottom: '1px solid var(--hud-border)' }}
       >
-        <span className="text-xs font-semibold tracking-wide uppercase" style={{ color: 'var(--color-text-secondary)' }}>
+        <span className="text-xs font-semibold tracking-wide uppercase" style={{ color: 'var(--hud-text-dim)' }}>
           System
         </span>
         <button
           onClick={toggleSystemPanel}
           className="p-1 rounded-md transition-colors cursor-pointer"
-          style={{ color: 'var(--color-text-tertiary)' }}
+          style={{ color: 'var(--hud-text-tertiary)' }}
           title="Close panel"
         >
           <X size={14} />
@@ -106,7 +106,7 @@ export function SystemPanel() {
       <div className="flex flex-col gap-4 p-4">
         {/* Session Stats */}
         <section>
-          <h4 className="text-[11px] font-medium uppercase tracking-wide mb-2" style={{ color: 'var(--color-text-tertiary)' }}>
+          <h4 className="text-[11px] font-medium uppercase tracking-wide mb-2" style={{ color: 'var(--hud-text-tertiary)' }}>
             Session
           </h4>
           <div className="grid grid-cols-2 gap-2">
@@ -117,7 +117,7 @@ export function SystemPanel() {
 
         {/* Device */}
         <section>
-          <h4 className="text-[11px] font-medium uppercase tracking-wide mb-2" style={{ color: 'var(--color-text-tertiary)' }}>
+          <h4 className="text-[11px] font-medium uppercase tracking-wide mb-2" style={{ color: 'var(--hud-text-tertiary)' }}>
             Device
           </h4>
           <div className="grid grid-cols-2 gap-2">
@@ -147,20 +147,20 @@ export function SystemPanel() {
 
         {/* Cost Comparison */}
         <section>
-          <h4 className="text-[11px] font-medium uppercase tracking-wide mb-2" style={{ color: 'var(--color-text-tertiary)' }}>
+          <h4 className="text-[11px] font-medium uppercase tracking-wide mb-2" style={{ color: 'var(--hud-text-tertiary)' }}>
             Cost Comparison
           </h4>
 
           {/* Local */}
           <div
             className="flex items-center gap-2 rounded-lg px-3 py-2 mb-2"
-            style={{ background: 'var(--color-accent-subtle)', border: '1px solid var(--color-accent)' }}
+            style={{ background: 'var(--hud-accent-subtle)', border: '1px solid var(--hud-accent)' }}
           >
-            <HardDrive size={14} style={{ color: 'var(--color-accent)' }} />
+            <HardDrive size={14} style={{ color: 'var(--hud-accent)' }} />
             <div className="flex-1 min-w-0">
-              <div className="text-xs font-medium truncate" style={{ color: 'var(--color-text)' }}>Local</div>
+              <div className="text-xs font-medium truncate" style={{ color: 'var(--hud-text)' }}>Local</div>
             </div>
-            <div className="text-sm font-semibold" style={{ color: 'var(--color-success)' }}>
+            <div className="text-sm font-semibold" style={{ color: 'var(--hud-success)' }}>
               ${(savings?.local_cost ?? 0).toFixed(4)}
             </div>
           </div>
@@ -175,16 +175,16 @@ export function SystemPanel() {
                   key={provider.name}
                   className="flex items-center gap-2 rounded-lg px-3 py-2"
                   style={{
-                    background: provider.primary ? 'var(--color-bg-secondary)' : 'var(--color-bg-secondary)',
-                    border: provider.primary ? '1px solid var(--color-border-accent, var(--color-accent))' : '1px solid transparent',
+                    background: 'var(--hud-bg-secondary)',
+                    border: provider.primary ? '1px solid var(--hud-accent)' : '1px solid transparent',
                   }}
                 >
-                  <Cloud size={14} style={{ color: 'var(--color-text-tertiary)' }} />
+                  <Cloud size={14} style={{ color: 'var(--hud-text-tertiary)' }} />
                   <div className="flex-1 min-w-0">
                     <div
                       className="text-xs truncate"
                       style={{
-                        color: provider.primary ? 'var(--color-text)' : 'var(--color-text-secondary)',
+                        color: provider.primary ? 'var(--hud-text)' : 'var(--hud-text-dim)',
                         fontWeight: provider.primary ? 500 : 400,
                       }}
                     >
@@ -192,11 +192,11 @@ export function SystemPanel() {
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <div className="text-xs font-mono" style={{ color: 'var(--color-text)' }}>
+                    <div className="text-xs font-mono" style={{ color: 'var(--hud-text)' }}>
                       ${cost.toFixed(4)}
                     </div>
                     {saved > 0.0001 && (
-                      <div className="text-[9px] flex items-center gap-0.5 justify-end" style={{ color: 'var(--color-success)' }}>
+                      <div className="text-[9px] flex items-center gap-0.5 justify-end" style={{ color: 'var(--hud-success)' }}>
                         <TrendingDown size={8} />
                         ${saved.toFixed(4)}
                       </div>
@@ -214,7 +214,7 @@ export function SystemPanel() {
         <section>
           <h4
             className="text-[11px] font-medium uppercase tracking-wide mb-2"
-            style={{ color: 'var(--color-text-tertiary)' }}
+            style={{ color: 'var(--hud-text-tertiary)' }}
           >
             Leaderboard
           </h4>
@@ -224,23 +224,23 @@ export function SystemPanel() {
             className="w-full flex items-center gap-2 rounded-lg px-3 py-2.5 transition-colors cursor-pointer"
             style={{
               background: optInEnabled
-                ? 'var(--color-accent-subtle)'
-                : 'var(--color-bg-secondary)',
+                ? 'var(--hud-accent-subtle)'
+                : 'var(--hud-bg-secondary)',
               border: optInEnabled
-                ? '1px solid var(--color-accent)'
-                : '1px solid var(--color-border)',
+                ? '1px solid var(--hud-accent)'
+                : '1px solid var(--hud-border)',
             }}
           >
             <Trophy
               size={14}
               style={{
-                color: optInEnabled ? 'var(--color-accent)' : 'var(--color-text-tertiary)',
+                color: optInEnabled ? 'var(--hud-accent)' : 'var(--hud-text-tertiary)',
               }}
             />
             <span
               className="text-xs flex-1 text-left"
               style={{
-                color: optInEnabled ? 'var(--color-accent)' : 'var(--color-text-secondary)',
+                color: optInEnabled ? 'var(--hud-accent)' : 'var(--hud-text-dim)',
               }}
             >
               {optInEnabled ? 'Sharing Savings' : 'Share Your Savings'}
@@ -248,8 +248,8 @@ export function SystemPanel() {
             <span
               className="text-[9px] px-1.5 py-0.5 rounded-full"
               style={{
-                background: optInEnabled ? 'var(--color-accent)' : 'var(--color-bg-tertiary, var(--color-bg-secondary))',
-                color: optInEnabled ? 'white' : 'var(--color-text-tertiary)',
+                background: optInEnabled ? 'var(--hud-accent)' : 'var(--hud-bg-tertiary)',
+                color: optInEnabled ? 'white' : 'var(--hud-text-tertiary)',
               }}
             >
               {optInEnabled ? 'ON' : 'OFF'}
@@ -261,9 +261,9 @@ export function SystemPanel() {
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-1.5 mt-1.5 px-3 py-1.5 text-[11px] rounded-lg transition-colors"
-            style={{ color: 'var(--color-text-tertiary)' }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--color-accent)')}
-            onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--color-text-tertiary)')}
+            style={{ color: 'var(--hud-text-tertiary)' }}
+            onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--hud-accent)')}
+            onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--hud-text-tertiary)')}
           >
             <ExternalLink size={10} />
             View Leaderboard
@@ -288,18 +288,18 @@ function MiniStat({
   return (
     <div
       className="rounded-lg px-2.5 py-2"
-      style={{ background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)' }}
+      style={{ background: 'var(--hud-bg-secondary)', border: '1px solid var(--hud-border)' }}
     >
       <div className="flex items-center gap-1 mb-0.5">
-        <Icon size={10} style={{ color: 'var(--color-accent)' }} />
-        <span className="text-[10px]" style={{ color: 'var(--color-text-tertiary)' }}>
+        <Icon size={10} style={{ color: 'var(--hud-accent)' }} />
+        <span className="text-[10px]" style={{ color: 'var(--hud-text-tertiary)' }}>
           {label}
         </span>
       </div>
-      <div className="text-sm font-semibold" style={{ color: 'var(--color-text)' }}>
+      <div className="text-sm font-semibold" style={{ color: 'var(--hud-text)' }}>
         {value}
         {unit && (
-          <span className="text-[10px] font-normal ml-0.5" style={{ color: 'var(--color-text-tertiary)' }}>
+          <span className="text-[10px] font-normal ml-0.5" style={{ color: 'var(--hud-text-tertiary)' }}>
             {unit}
           </span>
         )}

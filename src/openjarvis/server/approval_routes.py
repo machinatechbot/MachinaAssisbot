@@ -76,4 +76,22 @@ async def deny_action(action_id: str) -> Dict[str, Any]:
     return {"status": "denied", "id": action_id}
 
 
+@router.post("/v1/approvals/permissions/reset")
+async def reset_permissions() -> Dict[str, Any]:
+    """Clear all permission memory rules (always_approve/always_deny)."""
+    store = _get_store()
+    store._conn.execute("DELETE FROM permission_memory")
+    store._conn.commit()
+    logger.info("Permission memory cleared via UI")
+    return {"status": "reset", "message": "All permission rules cleared"}
+
+
+@router.get("/v1/approvals/permissions/memory")
+async def list_permission_memory() -> Dict[str, Any]:
+    """List all permission memory rules."""
+    store = _get_store()
+    rules = store.list_permissions()
+    return {"rules": [r.to_dict() for r in rules], "count": len(rules)}
+
+
 __all__ = ["router"]

@@ -10,13 +10,13 @@ import {
 
 const APPS = [
   {
-    path: '/',
+    path: '/chat',
     title: 'Chat',
     description: 'Conversas, modelos, pesquisa profunda e entrada por voz.',
     icon: MessageSquare,
   },
   {
-    path: '/dashboard',
+    path: '/',
     title: 'Dashboard',
     description: 'Telemetria de energia, tokens, requests e estado do Machina.',
     icon: BarChart3,
@@ -55,10 +55,10 @@ export function InternalAppsPage() {
       <div className="mx-auto max-w-5xl">
         <header className="mb-7">
           <p className="hud-label">MACHINA // APPLICATION MATRIX</p>
-          <h1 className="mt-2 text-2xl font-semibold" style={{ color: 'var(--color-text)' }}>
+          <h1 className="mt-2 text-2xl font-semibold" style={{ color: 'var(--hud-text)' }}>
             Internal Apps
           </h1>
-          <p className="mt-2 text-sm" style={{ color: 'var(--color-text-secondary)' }}>
+          <p className="mt-2 text-sm" style={{ color: 'var(--hud-text-dim)' }}>
             Hub de compatibilidade para as funções já disponíveis no OpenJarvis.
           </p>
         </header>
@@ -70,11 +70,11 @@ export function InternalAppsPage() {
               type="button"
               onClick={() => navigate(path)}
               className="hud-panel cursor-pointer p-5 text-left"
-              style={{ color: 'var(--color-text)' }}
+              style={{ color: 'var(--hud-text)' }}
             >
-              <Icon size={22} style={{ color: 'var(--color-accent)' }} />
+              <Icon size={22} style={{ color: 'var(--hud-accent)' }} />
               <h2 className="mt-4 text-sm font-semibold">{title}</h2>
-              <p className="mt-2 text-xs leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+              <p className="mt-2 text-xs leading-relaxed" style={{ color: 'var(--hud-text-dim)' }}>
                 {description}
               </p>
             </button>

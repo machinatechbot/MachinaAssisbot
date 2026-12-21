@@ -36,7 +36,7 @@ export function ConversationList({ searchQuery }: Props) {
 
   if (filtered.length === 0) {
     return (
-      <div className="px-3 py-8 text-center text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
+      <div className="px-3 py-8 text-center text-xs" style={{ color: 'var(--hud-text-tertiary)' }}>
         {searchQuery ? 'No matching chats' : 'No conversations yet'}
       </div>
     );
@@ -52,10 +52,10 @@ export function ConversationList({ searchQuery }: Props) {
             key={conv.id}
             className="group flex items-center rounded-lg cursor-pointer transition-colors"
             style={{
-              background: isActive ? 'var(--color-bg-tertiary)' : 'transparent',
+              background: isActive ? 'var(--hud-bg-tertiary)' : 'transparent',
             }}
             onMouseEnter={(e) => {
-              if (!isActive) e.currentTarget.style.background = 'var(--color-bg-secondary)';
+              if (!isActive) e.currentTarget.style.background = 'var(--hud-bg-secondary)';
             }}
             onMouseLeave={(e) => {
               if (!isActive) e.currentTarget.style.background = 'transparent';
@@ -71,13 +71,13 @@ export function ConversationList({ searchQuery }: Props) {
               <div
                 className="text-sm truncate"
                 style={{
-                  color: isActive ? 'var(--color-text)' : 'var(--color-text-secondary)',
+                  color: isActive ? 'var(--hud-text)' : 'var(--hud-text-dim)',
                   fontWeight: isActive ? 500 : 400,
                 }}
               >
                 {conv.title}
               </div>
-              <div className="text-[11px] mt-0.5" style={{ color: 'var(--color-text-tertiary)' }}>
+              <div className="text-[11px] mt-0.5" style={{ color: 'var(--hud-text-tertiary)' }}>
                 {formatRelativeTime(conv.updatedAt)}
               </div>
             </button>
@@ -88,11 +88,11 @@ export function ConversationList({ searchQuery }: Props) {
               }}
               disabled={isStreaming}
               className="p-1.5 mr-1 rounded opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
-              style={{ color: 'var(--color-text-tertiary)' }}
+              style={{ color: 'var(--hud-text-tertiary)' }}
               onMouseEnter={(e) => {
-                if (!isStreaming) e.currentTarget.style.color = 'var(--color-error)';
+                if (!isStreaming) e.currentTarget.style.color = 'var(--hud-danger)';
               }}
-              onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--color-text-tertiary)')}
+              onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--hud-text-tertiary)')}
               title={
                 isStreaming
                   ? 'Stop generating before deleting this conversation'

@@ -18,7 +18,11 @@ except ImportError:  # respx is an optional test-only dep; the async MockTranspo
 from openjarvis.core.registry import EngineRegistry
 from openjarvis.core.types import Message, Role
 from openjarvis.engine._base import EngineConnectionError
-from openjarvis.engine.ollama import OllamaEngine, _is_control_token_only_args
+from openjarvis.engine.ollama import (
+    OllamaEngine,
+    _is_control_token_only_args,
+    _ollama_request_options,
+)
 
 # respx-backed tests exercise the SYNC client paths (generate/list_models/health)
 # and the respx-driven stream tests; they skip cleanly when respx is absent. The
@@ -66,6 +70,26 @@ class TestOllamaGenerate:
                 engine.generate(
                     [Message(role=Role.USER, content="Hi")], model="qwen3:8b"
                 )
+
+
+class TestOllamaRequestOptions:
+    def test_default_gpu_offload_lets_ollama_auto_detect(self) -> None:
+        options = _ollama_request_options(
+            temperature=0.7,
+            max_tokens=512,
+            kwargs={},
+        )
+
+        assert options["num_gpu"] == -1
+
+    def test_explicit_gpu_offload_is_preserved(self) -> None:
+        options = _ollama_request_options(
+            temperature=0.7,
+            max_tokens=512,
+            kwargs={"num_gpu": 0},
+        )
+
+        assert options["num_gpu"] == 0
 
 
 @requires_respx

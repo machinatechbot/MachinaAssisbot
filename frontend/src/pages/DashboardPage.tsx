@@ -53,19 +53,24 @@ export function DashboardPage() {
 
   const handleAction = useCallback((action: MachinaDashboardAction) => {
     const routes: Record<MachinaDashboardAction, string> = {
-      voice: '/?mode=voice',
-      text: '/',
+      voice: '/chat?mode=voice',
+      text: '/chat',
       repair: '/auto-repair',
       apps: '/internal-apps',
       settings: '/settings',
+      agents: '/agents',
+      data: '/data-sources',
+      logs: '/logs',
     };
     navigate(routes[action]);
   }, [navigate]);
 
   return (
-    <MachinaDashboard
-      telemetry={telemetry}
-      onAction={handleAction}
-    />
+    <div style={{ height: '100%', width: '100%' }}>
+      <MachinaDashboard
+        telemetry={telemetry}
+        onAction={handleAction}
+      />
+    </div>
   );
 }

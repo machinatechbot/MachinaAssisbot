@@ -1215,6 +1215,26 @@ export async function denyAction(actionId: string): Promise<void> {
   if (!res.ok) throw new Error(`Failed: ${res.status}`);
 }
 
+export async function resetPermissions(): Promise<{ status: string; message: string }> {
+  const res = await apiFetch(`/v1/approvals/permissions/reset`, { method: 'POST' });
+  if (!res.ok) throw new Error(`Failed: ${res.status}`);
+  return res.json();
+}
+
+export async function fetchPermissionMemory(): Promise<Array<{
+  permission_key: string;
+  decision: string;
+  times_approved: number;
+  times_denied: number;
+  last_updated: string;
+  notes: string;
+}>> {
+  const res = await apiFetch(`/v1/approvals/permissions/memory`);
+  if (!res.ok) throw new Error(`Failed: ${res.status}`);
+  const data = await res.json();
+  return data.rules || [];
+}
+
 // ---------------------------------------------------------------------------
 // Inference source (desktop only)
 // ---------------------------------------------------------------------------

@@ -26,28 +26,28 @@ function ProgressRow({
   return (
     <div className="flex flex-col gap-1.5 p-4 rounded-xl"
       style={{
-        background: 'var(--color-surface)',
-        border: '1px solid var(--color-border)',
+        background: 'var(--hud-surface)',
+        border: '1px solid var(--hud-border)',
       }}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-medium" style={{ color: 'var(--color-text)' }}>
+        <span className="text-sm font-medium" style={{ color: 'var(--hud-text)' }}>
           {displayName}
         </span>
         <div className="flex items-center gap-1.5 shrink-0">
           {!status || status.state === 'idle' ? (
             isDone ? (
-              <CheckCircle2 size={14} style={{ color: 'var(--color-accent)' }} />
+              <CheckCircle2 size={14} style={{ color: 'var(--hud-accent)' }} />
             ) : (
-              <Loader2 size={14} className="animate-spin" style={{ color: 'var(--color-text-tertiary)' }} />
+              <Loader2 size={14} className="animate-spin" style={{ color: 'var(--hud-text-tertiary)' }} />
             )
           ) : status.state === 'syncing' ? (
-            <Loader2 size={14} className="animate-spin" style={{ color: 'var(--color-accent)' }} />
+            <Loader2 size={14} className="animate-spin" style={{ color: 'var(--hud-accent)' }} />
           ) : status.state === 'paused' ? (
-            <Loader2 size={14} style={{ color: 'var(--color-text-tertiary)' }} />
+            <Loader2 size={14} style={{ color: 'var(--hud-text-tertiary)' }} />
           ) : (
-            <AlertCircle size={14} style={{ color: 'var(--color-error)' }} />
+            <AlertCircle size={14} style={{ color: 'var(--hud-danger)' }} />
           )}
-          <span className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
+          <span className="text-xs" style={{ color: 'var(--hud-text-tertiary)' }}>
             {status?.state === 'syncing'
               ? `${status.items_synced} / ${status.items_total}`
               : isDone
@@ -62,19 +62,19 @@ function ProgressRow({
       </div>
       <div
         className="h-1.5 rounded-full overflow-hidden"
-        style={{ background: 'var(--color-bg-tertiary)' }}
+        style={{ background: 'var(--hud-bg-tertiary)' }}
       >
         <div
           className="h-full rounded-full transition-all duration-500"
           style={{
             background:
-              status?.state === 'error' ? 'var(--color-error)' : 'var(--color-accent)',
+              status?.state === 'error' ? 'var(--hud-danger)' : 'var(--hud-accent)',
             width: `${pct}%`,
           }}
         />
       </div>
       {status?.error && (
-        <p className="text-xs" style={{ color: 'var(--color-error)' }}>
+        <p className="text-xs" style={{ color: 'var(--hud-danger)' }}>
           {status.error}
         </p>
       )}
@@ -131,10 +131,10 @@ export function IngestDashboard({
     <div className="flex flex-col h-full">
       {/* Header */}
       <div className="mb-6">
-        <h2 className="text-xl font-bold mb-1" style={{ color: 'var(--color-text)' }}>
+        <h2 className="text-xl font-bold mb-1" style={{ color: 'var(--hud-text)' }}>
           {allDone ? 'Sync complete' : 'Syncing your data...'}
         </h2>
-        <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
+        <p className="text-sm" style={{ color: 'var(--hud-text-dim)' }}>
           {allDone
             ? `Indexed ${totalSynced} items across ${connectedIds.length} source${connectedIds.length !== 1 ? 's' : ''}.`
             : 'This may take a few minutes depending on your data volume.'}
@@ -156,20 +156,20 @@ export function IngestDashboard({
       </div>
 
       {/* Footer */}
-      <div className="pt-4 border-t" style={{ borderColor: 'var(--color-border)' }}>
+      <div className="pt-4 border-t" style={{ borderColor: 'var(--hud-border)' }}>
         <button
           onClick={onReady}
           className="w-full py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-all"
           style={{
-            background: 'var(--color-accent)',
-            color: 'var(--color-on-accent)',
+            background: 'var(--hud-accent)',
+            color: 'var(--hud-text-inverse)',
           }}
         >
           {!allDone && <Loader2 size={16} className="animate-spin" />}
           Start Researching →
         </button>
         {!allDone && (
-          <p className="text-center text-xs mt-2" style={{ color: 'var(--color-text-tertiary)' }}>
+          <p className="text-center text-xs mt-2" style={{ color: 'var(--hud-text-tertiary)' }}>
             Sync will continue in the background
           </p>
         )}

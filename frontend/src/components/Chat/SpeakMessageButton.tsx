@@ -26,7 +26,7 @@ export function SpeakMessageButton({ messageId, content }: Props) {
         onClick={() => (busy ? stop() : speak(messageId, content))}
         className="p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
         style={{
-          color: busy ? 'var(--color-accent)' : 'var(--color-text-tertiary)',
+          color: busy ? 'var(--hud-accent)' : 'var(--hud-text-tertiary)',
           opacity: busy ? 1 : undefined,
         }}
         title={
@@ -42,7 +42,7 @@ export function SpeakMessageButton({ messageId, content }: Props) {
         {busy ? <Square size={14} /> : <Volume2 size={14} />}
       </button>
       {messageError && (
-        <span role="alert" className="text-xs" style={{ color: 'var(--color-error)' }}>
+        <span role="alert" className="text-xs" style={{ color: 'var(--hud-danger)' }}>
           {messageError}
         </span>
       )}

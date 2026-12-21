@@ -10,6 +10,37 @@
 
 @layer base {
   :root {
+    /* HUD Neon Design Tokens (global scope — replaces .machina-dashboard scoping) */
+    --hud-cyan: #51c5fd;
+    --hud-cyan-bright: #8be8ff;
+    --hud-cyan-dim: rgba(81, 197, 253, 0.48);
+    --hud-cyan-faint: rgba(81, 197, 253, 0.08);
+    --hud-cyan-glow: rgba(81, 197, 253, 0.6);
+    --hud-cyan-deep: #2474a3;
+    --hud-neon-purple: #8e6dfc;
+    --hud-neon-pink: #fe2c80;
+    --hud-neon-red: #ff6142;
+    --hud-bg: #03080c;
+    --hud-bg-elevated: #061218;
+    --hud-bg-secondary: #061218;
+    --hud-bg-tertiary: #0a1a22;
+    --hud-panel: rgba(6, 18, 24, 0.92);
+    --hud-surface: rgba(6, 18, 24, 0.92);
+    --hud-panel-border: rgba(81, 197, 253, 0.18);
+    --hud-border: rgba(81, 197, 253, 0.18);
+    --hud-border-subtle: rgba(81, 197, 253, 0.08);
+    --hud-text: #d6f3ff;
+    --hud-text-secondary: #8d8d93;
+    --hud-text-dim: rgba(214, 243, 255, 0.55);
+    --hud-text-tertiary: rgba(214, 243, 255, 0.35);
+    --hud-text-inverse: #ffffff;
+    --hud-accent: #8e6dfc;
+    --hud-accent-subtle: rgba(81, 197, 253, 0.08);
+    --hud-warning: #ffcc00;
+    --hud-danger: #ff6142;
+    --hud-success: #45efc2;
+
+    /* Legacy --color-* tokens (kept for backward compat during migration) */
     --color-bg: #f9f9f9;
     --color-bg-secondary: #f4f4f5;
     --color-bg-tertiary: #e4e4e7;
@@ -23,10 +54,10 @@
     --color-text-tertiary: #a1a1aa;
     --color-text-inverse: #fafafa;
 
-    --color-accent: #0891b2;
-    --color-accent-hover: #0e7490;
-    --color-accent-subtle: rgba(8, 145, 178, 0.08);
-    --color-accent-glow: rgba(8, 145, 178, 0.25);
+    --color-accent: #51c5fd;
+    --color-accent-hover: #2474a3;
+    --color-accent-subtle: rgba(81, 197, 253, 0.08);
+    --color-accent-glow: rgba(81, 197, 253, 0.25);
 
     --color-accent-amber: #f59e0b;
     --color-accent-amber-hover: #d97706;
@@ -34,7 +65,7 @@
     --color-accent-purple: #8b5cf6;
     --color-accent-purple-hover: #7c3aed;
     --color-accent-purple-subtle: rgba(139, 92, 246, 0.1);
-    --color-accent-blue-subtle: rgba(8, 145, 178, 0.08);
+    --color-accent-blue-subtle: rgba(81, 197, 253, 0.08);
 
     --color-success: #16a34a;
     --color-warning: #ca8a04;
@@ -44,7 +75,7 @@
     --color-input-bg: #ffffff;
     --color-input-border: #d4d4d8;
 
-    --color-user-bubble: #0891b2;
+    --color-user-bubble: #51c5fd;
     --color-user-bubble-text: #ffffff;
     --color-on-accent: #ffffff;
     --color-disabled-bg: #e4e4e7;
@@ -69,6 +100,37 @@
   }
 
   .dark {
+    /* HUD Neon Design Tokens (dark mode) */
+    --hud-cyan: #51c5fd;
+    --hud-cyan-bright: #8be8ff;
+    --hud-cyan-dim: rgba(81, 197, 253, 0.48);
+    --hud-cyan-faint: rgba(81, 197, 253, 0.08);
+    --hud-cyan-glow: rgba(81, 197, 253, 0.6);
+    --hud-cyan-deep: #2474a3;
+    --hud-neon-purple: #8e6dfc;
+    --hud-neon-pink: #fe2c80;
+    --hud-neon-red: #ff6142;
+    --hud-bg: #03080c;
+    --hud-bg-elevated: #061218;
+    --hud-bg-secondary: #061218;
+    --hud-bg-tertiary: #0a1a22;
+    --hud-panel: rgba(6, 18, 24, 0.92);
+    --hud-surface: rgba(6, 18, 24, 0.92);
+    --hud-panel-border: rgba(81, 197, 253, 0.18);
+    --hud-border: rgba(81, 197, 253, 0.18);
+    --hud-border-subtle: rgba(81, 197, 253, 0.08);
+    --hud-text: #d6f3ff;
+    --hud-text-secondary: #8d8d93;
+    --hud-text-dim: rgba(214, 243, 255, 0.55);
+    --hud-text-tertiary: rgba(214, 243, 255, 0.35);
+    --hud-text-inverse: #ffffff;
+    --hud-accent: #8e6dfc;
+    --hud-accent-subtle: rgba(81, 197, 253, 0.08);
+    --hud-warning: #ffcc00;
+    --hud-danger: #ff6142;
+    --hud-success: #45efc2;
+
+    /* Legacy --color-* tokens (kept for backward compat during migration) */
     --color-bg: #0a0a0b;
     --color-bg-secondary: #121214;
     --color-bg-tertiary: #18181b;
@@ -82,10 +144,10 @@
     --color-text-tertiary: #5c5c63;
     --color-text-inverse: #0a0a0b;
 
-    --color-accent: #22d3ee;
-    --color-accent-hover: #67e8f9;
-    --color-accent-subtle: rgba(34, 211, 238, 0.1);
-    --color-accent-glow: rgba(34, 211, 238, 0.3);
+    --color-accent: #51c5fd;
+    --color-accent-hover: #8be8ff;
+    --color-accent-subtle: rgba(81, 197, 253, 0.1);
+    --color-accent-glow: rgba(81, 197, 253, 0.3);
 
     --color-accent-amber: #f5a524;
     --color-accent-amber-hover: #fbbf24;
@@ -117,6 +179,28 @@
 
   @media (prefers-color-scheme: dark) {
     :root:not(.light) {
+      /* HUD Neon Design Tokens (dark mode) */
+      --hud-cyan: #51c5fd;
+      --hud-cyan-bright: #8be8ff;
+      --hud-cyan-dim: rgba(81, 197, 253, 0.48);
+      --hud-cyan-faint: rgba(81, 197, 253, 0.08);
+      --hud-cyan-glow: rgba(81, 197, 253, 0.6);
+      --hud-cyan-deep: #2474a3;
+      --hud-neon-purple: #8e6dfc;
+      --hud-neon-pink: #fe2c80;
+      --hud-neon-red: #ff6142;
+      --hud-bg: #03080c;
+      --hud-bg-elevated: #061218;
+      --hud-panel: rgba(6, 18, 24, 0.92);
+      --hud-panel-border: rgba(81, 197, 253, 0.18);
+      --hud-text: #d6f3ff;
+      --hud-text-dim: rgba(214, 243, 255, 0.55);
+      --hud-accent: #8e6dfc;
+      --hud-warning: #ffcc00;
+      --hud-danger: #ff6142;
+      --hud-success: #45efc2;
+
+      /* Legacy --color-* tokens (kept for backward compat during migration) */
       --color-bg: #0a0a0b;
       --color-bg-secondary: #121214;
       --color-bg-tertiary: #18181b;
@@ -130,10 +214,10 @@
       --color-text-tertiary: #5c5c63;
       --color-text-inverse: #0a0a0b;
 
-      --color-accent: #22d3ee;
-      --color-accent-hover: #67e8f9;
-      --color-accent-subtle: rgba(34, 211, 238, 0.1);
-      --color-accent-glow: rgba(34, 211, 238, 0.3);
+      --color-accent: #51c5fd;
+      --color-accent-hover: #8be8ff;
+      --color-accent-subtle: rgba(81, 197, 253, 0.1);
+      --color-accent-glow: rgba(81, 197, 253, 0.3);
 
       --color-accent-amber: #f5a524;
       --color-accent-amber-hover: #fbbf24;

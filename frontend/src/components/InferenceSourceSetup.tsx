@@ -53,25 +53,25 @@ export async function persistAndStartInferenceSource(
 
 function SetupFrame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 flex items-center justify-center" style={{ background: 'var(--color-bg)' }}>
+    <div className="fixed inset-0 flex items-center justify-center" style={{ background: 'var(--hud-bg)' }}>
       <div className="w-full max-w-lg px-6">
         <div className="text-center mb-8">
           <div
             className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4"
-            style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-accent)' }}
+            style={{ background: 'var(--hud-accent-subtle)', color: 'var(--hud-accent)' }}
           >
             <Cpu size={32} />
           </div>
-          <h1 className="text-2xl font-bold mb-1" style={{ color: 'var(--color-text)' }}>
+          <h1 className="text-2xl font-bold mb-1" style={{ color: 'var(--hud-text)' }}>
             Choose your inference source
           </h1>
-          <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
+          <p className="text-sm" style={{ color: 'var(--hud-text-dim)' }}>
             Nothing is installed, started, or downloaded until you confirm a choice.
           </p>
         </div>
         <div
           className="p-6 rounded-2xl"
-          style={{ background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)' }}
+          style={{ background: 'var(--hud-bg-secondary)', border: '1px solid var(--hud-border)' }}
         >
           {children}
         </div>
@@ -92,14 +92,14 @@ export function InferenceSourceChooser({
           type="button"
           onClick={() => onChoose('ollama')}
           className="flex items-start gap-4 p-4 rounded-xl text-left transition-all cursor-pointer"
-          style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+          style={{ background: 'var(--hud-surface)', border: '1px solid var(--hud-border)' }}
         >
-          <Cpu size={22} className="shrink-0 mt-0.5" style={{ color: 'var(--color-accent)' }} />
+          <Cpu size={22} className="shrink-0 mt-0.5" style={{ color: 'var(--hud-accent)' }} />
           <span>
-            <span className="block text-sm font-semibold" style={{ color: 'var(--color-text)' }}>
+            <span className="block text-sm font-semibold" style={{ color: 'var(--hud-text)' }}>
               Local Ollama
             </span>
-            <span className="block text-xs mt-1" style={{ color: 'var(--color-text-secondary)' }}>
+            <span className="block text-xs mt-1" style={{ color: 'var(--hud-text-dim)' }}>
               Run models on this computer. Requires a separate confirmation before Ollama starts or a model downloads.
             </span>
           </span>
@@ -108,14 +108,14 @@ export function InferenceSourceChooser({
           type="button"
           onClick={() => onChoose('custom')}
           className="flex items-start gap-4 p-4 rounded-xl text-left transition-all cursor-pointer"
-          style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+          style={{ background: 'var(--hud-surface)', border: '1px solid var(--hud-border)' }}
         >
-          <Server size={22} className="shrink-0 mt-0.5" style={{ color: 'var(--color-accent)' }} />
+          <Server size={22} className="shrink-0 mt-0.5" style={{ color: 'var(--hud-accent)' }} />
           <span>
-            <span className="block text-sm font-semibold" style={{ color: 'var(--color-text)' }}>
+            <span className="block text-sm font-semibold" style={{ color: 'var(--hud-text)' }}>
               OpenAI-compatible server
             </span>
-            <span className="block text-xs mt-1" style={{ color: 'var(--color-text-secondary)' }}>
+            <span className="block text-xs mt-1" style={{ color: 'var(--hud-text-dim)' }}>
               Connect to LM Studio, vLLM, SGLang, llama.cpp, MLX, or another compatible endpoint. Ollama stays off.
             </span>
           </span>
@@ -132,7 +132,7 @@ function BackButton({ onClick, label = 'Back', disabled = false }: { onClick: ()
       onClick={onClick}
       disabled={disabled}
       className="flex items-center gap-1.5 text-sm mb-5 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-      style={{ color: 'var(--color-text-secondary)' }}
+      style={{ color: 'var(--hud-text-dim)' }}
     >
       <ArrowLeft size={15} />
       {label}
@@ -154,9 +154,9 @@ export function InferenceRecoveryButton({
       disabled={recovering}
       className="w-full mt-4 py-2.5 px-4 rounded-xl text-sm font-medium cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
       style={{
-        color: 'var(--color-text-secondary)',
-        border: '1px solid var(--color-border)',
-        background: 'var(--color-surface)',
+        color: 'var(--hud-text-dim)',
+        border: '1px solid var(--hud-border)',
+        background: 'var(--hud-surface)',
       }}
     >
       {recovering ? 'Stopping setup...' : 'Change inference source'}
@@ -179,21 +179,21 @@ export function OllamaConsent({
     <SetupFrame>
       <BackButton onClick={onBack} disabled={busy} />
       <div className="flex items-start gap-3 mb-5">
-        <Download size={22} className="shrink-0 mt-0.5" style={{ color: 'var(--color-accent)' }} />
+        <Download size={22} className="shrink-0 mt-0.5" style={{ color: 'var(--hud-accent)' }} />
         <div>
-          <h2 className="text-base font-semibold mb-1" style={{ color: 'var(--color-text)' }}>
+          <h2 className="text-base font-semibold mb-1" style={{ color: 'var(--hud-text)' }}>
             Allow local model setup?
           </h2>
-          <p className="text-sm leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+          <p className="text-sm leading-relaxed" style={{ color: 'var(--hud-text-dim)' }}>
             OpenJarvis will start Ollama and may download one model selected for this computer. Model downloads can use several gigabytes of disk space and network data.
           </p>
         </div>
       </div>
       <div
         className="flex items-start gap-2.5 px-3.5 py-3 rounded-lg text-xs mb-5"
-        style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-text-secondary)' }}
+        style={{ background: 'var(--hud-accent-subtle)', color: 'var(--hud-text-dim)' }}
       >
-        <ShieldCheck size={16} className="shrink-0" style={{ color: 'var(--color-accent)' }} />
+        <ShieldCheck size={16} className="shrink-0" style={{ color: 'var(--hud-accent)' }} />
         Going back leaves Ollama stopped and does not save this choice.
       </div>
       {error && <SetupError message={error} />}
@@ -202,7 +202,7 @@ export function OllamaConsent({
         onClick={onConfirm}
         disabled={busy}
         className="w-full py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-70"
-        style={{ background: 'var(--color-accent)', color: 'white' }}
+        style={{ background: 'var(--hud-accent)', color: 'white' }}
       >
         {busy && <Loader2 size={16} className="animate-spin" />}
         {busy ? 'Starting local setup...' : 'Use Ollama and continue'}
@@ -217,9 +217,9 @@ function SetupError({ message }: { message: string }) {
       role="alert"
       className="px-3.5 py-3 rounded-lg text-sm mb-4"
       style={{
-        background: 'color-mix(in srgb, var(--color-error) 10%, transparent)',
-        border: '1px solid color-mix(in srgb, var(--color-error) 20%, transparent)',
-        color: 'var(--color-error)',
+        background: 'color-mix(in srgb, var(--hud-danger) 10%, transparent)',
+        border: '1px solid color-mix(in srgb, var(--hud-danger) 20%, transparent)',
+        color: 'var(--hud-danger)',
       }}
     >
       {message}
@@ -255,9 +255,9 @@ export function CustomEndpointSetup({
   };
 
   const fieldStyle = {
-    background: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    border: '1px solid var(--color-border)',
+    background: 'var(--hud-surface)',
+    color: 'var(--hud-text)',
+    border: '1px solid var(--hud-border)',
   };
 
   return (
@@ -265,14 +265,14 @@ export function CustomEndpointSetup({
       <BackButton onClick={onCancel} label="Cancel" disabled={busy} />
       <form onSubmit={submit} className="flex flex-col gap-4">
         <div>
-          <h2 className="text-base font-semibold mb-1" style={{ color: 'var(--color-text)' }}>
+          <h2 className="text-base font-semibold mb-1" style={{ color: 'var(--hud-text)' }}>
             Connect your server
           </h2>
-          <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+          <p className="text-xs" style={{ color: 'var(--hud-text-dim)' }}>
             OpenJarvis will connect only after you submit this form. Ollama will not start or download models.
           </p>
         </div>
-        <label className="text-xs font-medium" style={{ color: 'var(--color-text-secondary)' }}>
+        <label className="text-xs font-medium" style={{ color: 'var(--hud-text-dim)' }}>
           Server URL
           <input
             aria-label="Server URL"
@@ -284,7 +284,7 @@ export function CustomEndpointSetup({
             style={fieldStyle}
           />
         </label>
-        <label className="text-xs font-medium" style={{ color: 'var(--color-text-secondary)' }}>
+        <label className="text-xs font-medium" style={{ color: 'var(--hud-text-dim)' }}>
           Model ID
           <input
             aria-label="Model ID"
@@ -297,7 +297,7 @@ export function CustomEndpointSetup({
             style={fieldStyle}
           />
         </label>
-        <label className="text-xs font-medium" style={{ color: 'var(--color-text-secondary)' }}>
+        <label className="text-xs font-medium" style={{ color: 'var(--hud-text-dim)' }}>
           Server type
           <select
             aria-label="Server type"
@@ -313,7 +313,7 @@ export function CustomEndpointSetup({
             <option value="mlx">MLX</option>
           </select>
         </label>
-        <label className="text-xs font-medium" style={{ color: 'var(--color-text-secondary)' }}>
+        <label className="text-xs font-medium" style={{ color: 'var(--hud-text-dim)' }}>
           API key (optional)
           <input
             aria-label="API key"
@@ -330,7 +330,7 @@ export function CustomEndpointSetup({
           type="submit"
           disabled={busy || !host.trim() || !model.trim()}
           className="w-full py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-          style={{ background: 'var(--color-accent)', color: 'white' }}
+          style={{ background: 'var(--hud-accent)', color: 'white' }}
         >
           {busy && <Loader2 size={16} className="animate-spin" />}
           {busy ? 'Connecting...' : 'Save and connect'}

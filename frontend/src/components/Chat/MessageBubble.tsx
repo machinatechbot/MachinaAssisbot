@@ -67,15 +67,15 @@ function CodeBlockPre({ children, ...props }: any) {
     >
       <div
         className="flex items-center justify-between px-4 py-1.5 text-xs"
-        style={{ background: 'var(--color-bg-tertiary)', color: 'var(--color-text-tertiary)' }}
+        style={{ background: 'var(--hud-bg-elevated)', color: 'var(--hud-text-dim)' }}
       >
         <span className="font-mono">{lang || 'code'}</span>
         <button
           onClick={handleCopy}
           className="flex items-center gap-1 px-2 py-0.5 rounded transition-colors cursor-pointer"
-          style={{ color: 'var(--color-text-tertiary)' }}
-          onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--color-text-secondary)')}
-          onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--color-text-tertiary)')}
+          style={{ color: 'var(--hud-text-dim)' }}
+          onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--hud-text-dim)')}
+          onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--hud-text-dim)')}
         >
           {copied ? <Check size={12} /> : <Copy size={12} />}
           {copied ? 'Copied' : 'Copy'}
@@ -101,7 +101,7 @@ function CopyMessageButton({ content }: { content: string }) {
     <button
       onClick={handleCopy}
       className="p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-      style={{ color: 'var(--color-text-tertiary)' }}
+      style={{ color: 'var(--hud-text-dim)' }}
       title="Copy message"
     >
       {copied ? <Check size={14} /> : <Copy size={14} />}
@@ -137,8 +137,8 @@ export function MessageBubble({ message, isLive = false }: Props) {
           dir="auto"
           className="max-w-[85%] px-4 py-2.5 text-sm leading-relaxed"
           style={{
-            background: 'var(--color-user-bubble)',
-            color: 'var(--color-user-bubble-text)',
+            background: 'var(--hud-cyan-faint)',
+            color: 'var(--hud-text)',
             borderRadius: 'var(--radius-xl) var(--radius-xl) var(--radius-sm) var(--radius-xl)',
             whiteSpace: 'pre-wrap',
             wordBreak: 'break-word',

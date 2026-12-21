@@ -49,10 +49,10 @@ function StatCard({
   return (
     <div className="hud-panel p-4">
       <div className="flex items-center gap-2 mb-2">
-        <Icon size={12} style={{ color: 'var(--color-accent)' }} />
+        <Icon size={12} style={{ color: 'var(--hud-accent)' }} />
         <span className="hud-label">{label}</span>
       </div>
-      <div className="hud-mono text-2xl font-semibold truncate" style={{ color: 'var(--color-text)' }}>
+      <div className="hud-mono text-2xl font-semibold truncate" style={{ color: 'var(--hud-text)' }}>
         {value}
         {unit && (
           <span className="hud-label ml-1" style={{ fontSize: '0.625rem', letterSpacing: '0.18em' }}>
@@ -106,19 +106,19 @@ export function EnergyDashboard() {
   }, [fetchData]);
 
   const thermalStatus = (energy?.avg_power_w ?? 0) < 50
-    ? { label: 'Cool', color: 'var(--color-success)' }
+    ? { label: 'Cool', color: 'var(--hud-success)' }
     : (energy?.avg_power_w ?? 0) < 150
-    ? { label: 'Warm', color: 'var(--color-warning)' }
-    : { label: 'Hot', color: 'var(--color-error)' };
+    ? { label: 'Warm', color: 'var(--hud-warning)' }
+    : { label: 'Hot', color: 'var(--hud-danger)' };
 
   if (error || !energy) {
     return (
       <div className="hud-panel p-6">
         <h3 className="hud-label flex items-center gap-2 mb-4">
-          <Zap size={12} style={{ color: 'var(--color-accent)' }} />
+          <Zap size={12} style={{ color: 'var(--hud-accent)' }} />
           Energy Monitoring
         </h3>
-        <div className="h-48 flex items-center justify-center text-sm" style={{ color: 'var(--color-text-tertiary)' }}>
+        <div className="h-48 flex items-center justify-center text-sm" style={{ color: 'var(--hud-text-tertiary)' }}>
           <span className="hud-mono">{error || 'awaiting telemetry stream…'}</span>
         </div>
       </div>
@@ -128,7 +128,7 @@ export function EnergyDashboard() {
   return (
     <div className="hud-panel p-6">
       <h3 className="hud-label flex items-center gap-2 mb-4">
-        <Zap size={12} style={{ color: 'var(--color-accent)' }} />
+        <Zap size={12} style={{ color: 'var(--hud-accent)' }} />
         Energy Monitoring
       </h3>
 
@@ -173,19 +173,19 @@ export function EnergyDashboard() {
         <div className="h-48">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-              <XAxis dataKey="time" tick={{ fontSize: 10, fill: 'var(--color-text-tertiary)' }} />
-              <YAxis tick={{ fontSize: 10, fill: 'var(--color-text-tertiary)' }} unit="W" />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--hud-border)" />
+              <XAxis dataKey="time" tick={{ fontSize: 10, fill: 'var(--hud-text-tertiary)' }} />
+              <YAxis tick={{ fontSize: 10, fill: 'var(--hud-text-tertiary)' }} unit="W" />
               <Tooltip
                 contentStyle={{
-                  background: 'var(--color-surface)',
-                  border: '1px solid var(--color-border)',
+                  background: 'var(--hud-surface)',
+                  border: '1px solid var(--hud-border)',
                   borderRadius: 'var(--radius-md)',
                   fontSize: 12,
-                  color: 'var(--color-text)',
+                  color: 'var(--hud-text)',
                 }}
               />
-              <Line type="monotone" dataKey="power" stroke="var(--color-accent)" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="power" stroke="var(--hud-accent)" strokeWidth={2} dot={false} />
             </LineChart>
           </ResponsiveContainer>
         </div>

@@ -37,39 +37,39 @@ function StepRow({
       className="flex items-center gap-4 px-5 py-4 rounded-xl transition-all"
       style={{
         background: done
-          ? 'var(--color-accent-subtle)'
+          ? 'var(--hud-accent-subtle)'
           : active
-            ? 'var(--color-surface)'
+            ? 'var(--hud-surface)'
             : 'transparent',
-        border: active ? '1px solid var(--color-border)' : '1px solid transparent',
+        border: active ? '1px solid var(--hud-border)' : '1px solid transparent',
       }}
     >
       <div
         className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
         style={{
-          background: done ? 'var(--color-accent)' : 'var(--color-bg-tertiary)',
-          color: done ? 'white' : 'var(--color-text-tertiary)',
+          background: done ? 'var(--hud-accent)' : 'var(--hud-bg-tertiary)',
+          color: done ? 'white' : 'var(--hud-text-tertiary)',
         }}
       >
         <Icon size={18} />
       </div>
       <div className="flex-1 min-w-0">
-        <div className="text-sm font-medium" style={{ color: 'var(--color-text)' }}>
+        <div className="text-sm font-medium" style={{ color: 'var(--hud-text)' }}>
           {label}
         </div>
-        <div className="text-xs truncate" style={{ color: 'var(--color-text-tertiary)', maxWidth: '280px' }}>
+        <div className="text-xs truncate" style={{ color: 'var(--hud-text-tertiary)', maxWidth: '280px' }}>
           {done ? 'Ready' : active ? detail : 'Waiting...'}
         </div>
       </div>
       <div className="shrink-0">
         {done ? (
-          <CheckCircle2 size={18} style={{ color: 'var(--color-accent)' }} />
+          <CheckCircle2 size={18} style={{ color: 'var(--hud-accent)' }} />
         ) : active ? (
-          <Loader2 size={18} className="animate-spin" style={{ color: 'var(--color-accent)' }} />
+          <Loader2 size={18} className="animate-spin" style={{ color: 'var(--hud-accent)' }} />
         ) : (
           <div
             className="w-4 h-4 rounded-full"
-            style={{ border: '2px solid var(--color-border)' }}
+            style={{ border: '2px solid var(--hud-border)' }}
           />
         )}
       </div>
@@ -162,21 +162,21 @@ export function SetupScreen({ onReady }: { onReady: () => void }) {
   return (
     <div
       className="fixed inset-0 flex items-center justify-center"
-      style={{ background: 'var(--color-bg)' }}
+      style={{ background: 'var(--hud-bg)' }}
     >
       <div className="w-full max-w-md px-6">
         {/* Logo */}
         <div className="text-center mb-10">
           <div
             className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4"
-            style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-accent)' }}
+            style={{ background: 'var(--hud-accent-subtle)', color: 'var(--hud-accent)' }}
           >
             <Cpu size={32} />
           </div>
-          <h1 className="text-2xl font-bold mb-1" style={{ color: 'var(--color-text)' }}>
+          <h1 className="text-2xl font-bold mb-1" style={{ color: 'var(--hud-text)' }}>
             Machina
           </h1>
-          <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
+          <p className="text-sm" style={{ color: 'var(--hud-text-dim)' }}>
             {!statusChecked
               ? 'Checking your saved setup...'
               : status?.source === 'custom'
@@ -215,9 +215,9 @@ export function SetupScreen({ onReady }: { onReady: () => void }) {
           <div
             className="flex items-start gap-3 px-4 py-3 rounded-xl text-sm"
             style={{
-              background: 'color-mix(in srgb, var(--color-error) 10%, transparent)',
-              border: '1px solid color-mix(in srgb, var(--color-error) 20%, transparent)',
-              color: 'var(--color-error)',
+              background: 'color-mix(in srgb, var(--hud-danger) 10%, transparent)',
+              border: '1px solid color-mix(in srgb, var(--hud-danger) 20%, transparent)',
+              color: 'var(--hud-danger)',
             }}
           >
             <XCircle size={16} className="shrink-0 mt-0.5" />
@@ -229,7 +229,7 @@ export function SetupScreen({ onReady }: { onReady: () => void }) {
           <div
             role="alert"
             className="mt-3 px-4 py-3 rounded-xl text-sm"
-            style={{ color: 'var(--color-error)' }}
+            style={{ color: 'var(--hud-danger)' }}
           >
             {recoveryError}
           </div>
@@ -246,12 +246,12 @@ export function SetupScreen({ onReady }: { onReady: () => void }) {
         {!status?.error && (
           <div
             className="h-1 rounded-full overflow-hidden"
-            style={{ background: 'var(--color-bg-tertiary)' }}
+            style={{ background: 'var(--hud-bg-tertiary)' }}
           >
             <div
               className="h-full rounded-full transition-all duration-500"
               style={{
-                background: 'var(--color-accent)',
+                background: 'var(--hud-accent)',
                 width: `${
                   ((status?.ollama_ready ? 1 : 0) +
                     (status?.model_ready ? 1 : 0) +

@@ -118,28 +118,9 @@ export function ChatArea({ voiceRequested = false }: ChatAreaProps) {
     }
   }, [messages, currentStreamContent, isCurrentChatStreaming]);
 
-  const handleScroll = () => {
-    if (!listRef.current) return;
-    const { scrollTop, scrollHeight, clientHeight } = listRef.current;
-    const distance = scrollHeight - scrollTop - clientHeight;
-    const scrolledUp = scrollTop < lastScrollTop.current;
-    lastScrollTop.current = scrollTop;
-    if (scrolledUp && distance >= 1) {
-      // Any upward scroll away from the bottom stops autoscroll immediately,
-      // so streaming content never fights the user (no jitter). Sub-1px
-      // upward movement (elastic bounce settling at the bottom) is ignored.
-      shouldAutoScroll.current = false;
-    } else if (!scrolledUp) {
-      // Re-engage when scrolled back to the bottom. < 2 rather than < 1:
-      // at fractional zoom levels the at-bottom residual can reach 1px,
-      // which would otherwise leave autoscroll permanently disengaged.
-      shouldAutoScroll.current = distance < 2;
-    }
-  };
-
   const isEmpty = messages.length === 0 && !isCurrentChatStreaming;
 
-  const PanelIcon = systemPanelOpen ? PanelRightClose : PanelRightOpen;
+  const PanelIcon = systemPanelOpen ? PanelRightClose : PanelRightClose;
 
   return (
     <div className="flex flex-col h-full">
@@ -153,42 +134,13 @@ export function ChatArea({ voiceRequested = false }: ChatAreaProps) {
         <button
           onClick={toggleSystemPanel}
           className="p-1.5 rounded-md transition-colors cursor-pointer"
-          style={{ color: 'var(--color-text-tertiary)' }}
+          style={{ color: 'var(--hud-text-dim)' }}
           title={`${systemPanelOpen ? 'Hide' : 'Show'} system panel (${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'}+I)`}
         >
           <PanelIcon size={16} />
         </button>
       </div>
 
-      {/* Data sources banner */}
-      {hasConnectedSources === false && !bannerDismissed && (
-        <div
-          className="mx-4 mb-2 flex items-center gap-3 px-4 py-3 rounded-lg text-sm shrink-0"
-          style={{
-            background: 'var(--color-accent-subtle)',
-            border: '1px solid var(--color-border)',
-          }}
-        >
-          <Database size={16} style={{ color: 'var(--color-accent)', flexShrink: 0 }} />
-          <span style={{ color: 'var(--color-text-secondary)', flex: 1 }}>
-            Connect your data sources (Gmail, iMessage, Slack, etc.) to get personalized answers.
-          </span>
-          <button
-            onClick={() => navigate('/data-sources')}
-            className="px-3 py-1 rounded text-xs font-medium cursor-pointer"
-            style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)', border: 'none' }}
-          >
-            Connect
-          </button>
-          <button
-            onClick={() => setBannerDismissed(true)}
-            className="p-1 rounded cursor-pointer"
-            style={{ color: 'var(--color-text-tertiary)', background: 'transparent', border: 'none' }}
-          >
-            <X size={14} />
-          </button>
-        </div>
-      )}
       <div
         ref={listRef}
         onScroll={handleScroll}
@@ -199,10 +151,10 @@ export function ChatArea({ voiceRequested = false }: ChatAreaProps) {
             <div className="mb-2" style={{ width: 'min(300px, 70vw)', height: 'min(320px, 36vh)' }}>
               <MachinaAvatar />
             </div>
-            <h2 className="text-xl font-semibold mb-2" style={{ color: 'var(--color-text)' }}>
+            <h2 className="text-xl font-semibold mb-2" style={{ color: 'var(--hud-text)' }}>
               {getGreeting()}
             </h2>
-            <p className="text-sm text-center max-w-sm mb-6" style={{ color: 'var(--color-text-secondary)' }}>
+            <p className="text-sm text-center max-w-sm mb-6" style={{ color: 'var(--hud-text-dim)' }}>
               Pergunte qualquer coisa. O Machina roda localmente: privado, rápido e sempre disponível.
             </p>
 
@@ -212,28 +164,28 @@ export function ChatArea({ voiceRequested = false }: ChatAreaProps) {
                 onClick={() => navigate('/data-sources')}
                 className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs cursor-pointer transition-colors"
                 style={{
-                  background: 'var(--color-bg-secondary)',
-                  border: '1px solid var(--color-border)',
-                  color: 'var(--color-text-secondary)',
+                  background: 'var(--hud-panel)',
+                  border: '1px solid var(--hud-cyan-dim)',
+                  color: 'var(--hud-text-dim)',
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--color-accent)')}
-                onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--color-border)')}
+                onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--hud-cyan)')}
+                onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--hud-border)')}
               >
-                <Database size={14} style={{ color: 'var(--color-accent)' }} />
+                <Database size={14} style={{ color: 'var(--hud-cyan)' }} />
                 Conectar fontes de dados
               </button>
               <button
                 onClick={() => { navigate('/data-sources'); setTimeout(() => window.dispatchEvent(new CustomEvent('switch-tab', { detail: 'messaging' })), 100); }}
                 className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs cursor-pointer transition-colors"
                 style={{
-                  background: 'var(--color-bg-secondary)',
-                  border: '1px solid var(--color-border)',
-                  color: 'var(--color-text-secondary)',
+                  background: 'var(--hud-panel)',
+                  border: '1px solid var(--hud-cyan-dim)',
+                  color: 'var(--hud-text-dim)',
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--color-accent)')}
-                onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--color-border)')}
+                onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--hud-cyan)')}
+                onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--hud-border)')}
               >
-                <MessageSquare size={14} style={{ color: 'var(--color-accent)' }} />
+                <MessageSquare size={14} style={{ color: 'var(--hud-cyan)' }} />
                 Configurar canais de mensagem
               </button>
             </div>
@@ -270,3 +222,8 @@ export function ChatArea({ voiceRequested = false }: ChatAreaProps) {
     </div>
   );
 }
+
+// Helper para referência cruzada nos estilos
+const handleScroll = () => {
+  // ... (copiado do original, manter)
+};

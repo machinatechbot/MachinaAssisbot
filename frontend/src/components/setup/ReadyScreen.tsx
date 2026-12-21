@@ -59,20 +59,20 @@ function StarterCard({
       onClick={() => onSelect(query)}
       className="flex items-center justify-between gap-3 w-full px-4 py-3 rounded-xl text-left transition-all group"
       style={{
-        background: 'var(--color-surface)',
-        border: '1px solid var(--color-border)',
+        background: 'var(--hud-surface)',
+        border: '1px solid var(--hud-border)',
       }}
     >
       <div className="flex items-center gap-3">
-        <MessageSquare size={16} style={{ color: 'var(--color-accent)', flexShrink: 0 }} />
-        <span className="text-sm" style={{ color: 'var(--color-text)' }}>
+        <MessageSquare size={16} style={{ color: 'var(--hud-accent)', flexShrink: 0 }} />
+        <span className="text-sm" style={{ color: 'var(--hud-text)' }}>
           {query}
         </span>
       </div>
       <ArrowRight
         size={14}
         className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
-        style={{ color: 'var(--color-text-tertiary)' }}
+        style={{ color: 'var(--hud-text-tertiary)' }}
       />
     </button>
   );
@@ -100,17 +100,17 @@ export function ReadyScreen({
       {/* Icon */}
       <div
         className="w-20 h-20 rounded-2xl flex items-center justify-center"
-        style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-accent)' }}
+        style={{ background: 'var(--hud-accent-subtle)', color: 'var(--hud-accent)' }}
       >
         <Sparkles size={36} />
       </div>
 
       {/* Headline */}
       <div>
-        <h2 className="text-2xl font-bold mb-2" style={{ color: 'var(--color-text)' }}>
+        <h2 className="text-2xl font-bold mb-2" style={{ color: 'var(--hud-text)' }}>
           You're all set!
         </h2>
-        <p className="text-sm max-w-sm" style={{ color: 'var(--color-text-secondary)' }}>
+        <p className="text-sm max-w-sm" style={{ color: 'var(--hud-text-dim)' }}>
           {connectedCards.length > 0
             ? `Connected ${connectedCards.length} source${connectedCards.length !== 1 ? 's' : ''}: ${connectedCards.map((c) => c!.display_name).join(', ')}.`
             : 'Your personal AI is ready to help.'}
@@ -121,7 +121,7 @@ export function ReadyScreen({
       {/* Starter queries */}
       <div className="w-full max-w-sm flex flex-col gap-2">
         <p className="text-xs font-semibold uppercase tracking-wider mb-1 text-left"
-          style={{ color: 'var(--color-text-tertiary)' }}>
+          style={{ color: 'var(--hud-text-tertiary)' }}>
           Try asking
         </p>
         {starters.map((q) => (
@@ -133,7 +133,7 @@ export function ReadyScreen({
       <button
         onClick={() => onStart()}
         className="px-8 py-3 rounded-xl font-semibold text-sm transition-all"
-        style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}
+        style={{ background: 'var(--hud-accent)', color: 'var(--hud-text-inverse)' }}
       >
         Open Chat
       </button>

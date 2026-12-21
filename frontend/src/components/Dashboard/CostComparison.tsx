@@ -14,10 +14,10 @@ export function CostComparison() {
     return (
       <div className="hud-panel p-6">
         <h3 className="hud-label flex items-center gap-2 mb-4">
-          <DollarSign size={12} style={{ color: 'var(--color-success)' }} />
+          <DollarSign size={12} style={{ color: 'var(--hud-success)' }} />
           Cost Comparison
         </h3>
-        <div className="h-48 flex items-center justify-center text-sm" style={{ color: 'var(--color-text-tertiary)' }}>
+        <div className="h-48 flex items-center justify-center text-sm" style={{ color: 'var(--hud-text-tertiary)' }}>
           <span className="hud-mono">awaiting first inference…</span>
         </div>
       </div>
@@ -30,29 +30,29 @@ export function CostComparison() {
   return (
     <div className="hud-panel p-6">
       <h3 className="hud-label flex items-center gap-2 mb-4">
-        <DollarSign size={12} style={{ color: 'var(--color-success)' }} />
+        <DollarSign size={12} style={{ color: 'var(--hud-success)' }} />
         Cost Comparison*
       </h3>
 
       {/* Local stats */}
       <div
         className="flex items-center gap-3 p-3 rounded-lg mb-3"
-        style={{ background: 'var(--color-accent-subtle)', border: '1px solid var(--color-accent)' }}
+        style={{ background: 'var(--hud-accent-subtle)', border: '1px solid var(--hud-accent)' }}
       >
-        <HardDrive size={18} style={{ color: 'var(--color-accent)' }} />
+        <HardDrive size={18} style={{ color: 'var(--hud-accent)' }} />
         <div className="flex-1">
-          <div className="text-sm font-medium" style={{ color: 'var(--color-text)' }}>
+          <div className="text-sm font-medium" style={{ color: 'var(--hud-text)' }}>
             Local (your hardware)
           </div>
-          <div className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+          <div className="text-xs" style={{ color: 'var(--hud-text-dim)' }}>
             {savings.total_calls} requests &middot; {savings.total_tokens.toLocaleString()} tokens
           </div>
         </div>
         <div className="text-right">
-          <div className="text-lg font-semibold" style={{ color: 'var(--color-success)' }}>
+          <div className="text-lg font-semibold" style={{ color: 'var(--hud-success)' }}>
             ${savings.local_cost.toFixed(4)}
           </div>
-          <div className="text-[10px]" style={{ color: 'var(--color-text-tertiary)' }}>
+          <div className="text-[10px]" style={{ color: 'var(--hud-text-tertiary)' }}>
             electricity only
           </div>
         </div>
@@ -67,20 +67,20 @@ export function CostComparison() {
             <div
               key={provider.name}
               className="flex items-center gap-3 p-3 rounded-lg"
-              style={{ background: 'var(--color-bg-secondary)' }}
+              style={{ background: 'var(--hud-bg-secondary)' }}
             >
-              <Cloud size={16} style={{ color: 'var(--color-text-tertiary)' }} />
+              <Cloud size={16} style={{ color: 'var(--hud-text-tertiary)' }} />
               <div className="flex-1">
-                <div className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
+                <div className="text-sm" style={{ color: 'var(--hud-text-dim)' }}>
                   {provider.name}
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-sm font-mono" style={{ color: 'var(--color-text)' }}>
+                <div className="text-sm font-mono" style={{ color: 'var(--hud-text)' }}>
                   ${cost.toFixed(4)}
                 </div>
                 {saved > 0 && (
-                  <div className="text-[10px] flex items-center gap-0.5 justify-end" style={{ color: 'var(--color-success)' }}>
+                  <div className="text-[10px] flex items-center gap-0.5 justify-end" style={{ color: 'var(--hud-success)' }}>
                     <TrendingDown size={10} />
                     ${saved.toFixed(4)} saved
                   </div>
@@ -91,8 +91,8 @@ export function CostComparison() {
         })}
       </div>
 
-      <div className="mt-3 pt-3" style={{ borderTop: '1px solid var(--color-border)' }}>
-        <p className="text-[10px] leading-relaxed" style={{ color: 'var(--color-text-tertiary)' }}>
+      <div className="mt-3 pt-3" style={{ borderTop: '1px solid var(--hud-border)' }}>
+        <p className="text-[10px] leading-relaxed" style={{ color: 'var(--hud-text-tertiary)' }}>
           *Savings estimates assume local models (e.g. Qwen, Nemotron, Kimi) produce roughly the same number of tokens per request, on average, as closed-source cloud models.
         </p>
       </div>

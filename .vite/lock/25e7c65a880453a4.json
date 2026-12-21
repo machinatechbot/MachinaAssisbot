@@ -1,0 +1,14 @@
+{
+  "command": "dev",
+  "root": "C:/OpenJarvis-main",
+  "configFile": null,
+  "mode": "development",
+  "pid": 96344,
+  "startTime": "win32:639327555641343370",
+  "urls": {
+    "local": [
+      "http://127.0.0.1:5173/"
+    ],
+    "network": []
+  }
+}

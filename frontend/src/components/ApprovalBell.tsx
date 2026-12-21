@@ -4,10 +4,10 @@ import { approveAction, denyAction, fetchPendingApprovals } from '../lib/api';
 import type { PendingApproval } from '../lib/api';
 
 const TIER_STYLES: Record<string, { label: string; color: string; bg: string }> = {
-  trivial: { label: 'Trivial', color: 'var(--color-text-secondary)', bg: 'color-mix(in srgb, var(--color-text-secondary) 10%, transparent)' },
+  trivial: { label: 'Trivial', color: 'var(--hud-text-dim)', bg: 'color-mix(in srgb, var(--hud-text-dim) 10%, transparent)' },
   low:     { label: 'Low',     color: '#3b82f6',                    bg: 'rgba(59,130,246,0.12)' },
-  medium:  { label: 'Medium',  color: 'var(--color-warning)',       bg: 'color-mix(in srgb, var(--color-warning) 12%, transparent)' },
-  high:    { label: 'High',    color: 'var(--color-error)',         bg: 'color-mix(in srgb, var(--color-error) 12%, transparent)' },
+  medium:  { label: 'Medium',  color: 'var(--hud-warning)',       bg: 'color-mix(in srgb, var(--hud-warning) 12%, transparent)' },
+  high:    { label: 'High',    color: 'var(--hud-danger)',         bg: 'color-mix(in srgb, var(--hud-danger) 12%, transparent)' },
 };
 
 function timeAgo(iso: string): string {
@@ -83,11 +83,11 @@ export function ApprovalBell() {
         title="Agent approvals"
         aria-label="Agent approvals"
         style={{
-          color: count > 0 ? 'var(--color-text)' : 'var(--color-text-secondary)',
+          color: count > 0 ? 'var(--hud-text)' : 'var(--hud-text-dim)',
           background: open
-            ? 'var(--color-bg-tertiary)'
+            ? 'var(--hud-bg-tertiary)'
             : count > 0
-            ? 'color-mix(in srgb, var(--color-error) 8%, transparent)'
+            ? 'color-mix(in srgb, var(--hud-danger) 8%, transparent)'
             : 'transparent',
         }}
       >
@@ -95,7 +95,7 @@ export function ApprovalBell() {
         {count > 0 && (
           <span
             className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 flex items-center justify-center rounded-full text-[10px] font-bold px-1 leading-none"
-            style={{ background: 'var(--color-error)', color: '#fff' }}
+            style={{ background: 'var(--hud-danger)', color: '#fff' }}
           >
             {count > 99 ? '99+' : count}
           </span>
@@ -109,18 +109,18 @@ export function ApprovalBell() {
           style={{
             width: '340px',
             maxHeight: '500px',
-            background: 'var(--color-bg-secondary)',
-            border: '1px solid var(--color-border)',
+            background: 'var(--hud-bg-secondary)',
+            border: '1px solid var(--hud-border)',
           }}
         >
           {/* Header */}
           <div
             className="flex items-center justify-between px-4 py-3 shrink-0"
-            style={{ borderBottom: '1px solid var(--color-border)' }}
+            style={{ borderBottom: '1px solid var(--hud-border)' }}
           >
             <div className="flex items-center gap-2">
-              <Bell size={13} style={{ color: 'var(--color-accent)' }} />
-              <span className="text-sm font-semibold" style={{ color: 'var(--color-text)' }}>
+              <Bell size={13} style={{ color: 'var(--hud-accent)' }} />
+              <span className="text-sm font-semibold" style={{ color: 'var(--hud-text)' }}>
                 Agent Approvals
               </span>
             </div>
@@ -128,8 +128,8 @@ export function ApprovalBell() {
               <span
                 className="text-[11px] font-medium px-2 py-0.5 rounded-full"
                 style={{
-                  background: 'color-mix(in srgb, var(--color-error) 12%, transparent)',
-                  color: 'var(--color-error)',
+                  background: 'color-mix(in srgb, var(--hud-danger) 12%, transparent)',
+                  color: 'var(--hud-danger)',
                 }}
               >
                 {count} pending
@@ -141,8 +141,8 @@ export function ApprovalBell() {
           <div className="overflow-y-auto flex-1">
             {count === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 gap-2">
-                <CheckCircle size={26} style={{ color: 'var(--color-text-secondary)', opacity: 0.35 }} />
-                <span className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
+                <CheckCircle size={26} style={{ color: 'var(--hud-text-dim)', opacity: 0.35 }} />
+                <span className="text-sm" style={{ color: 'var(--hud-text-dim)' }}>
                   No pending approvals
                 </span>
               </div>
@@ -158,14 +158,14 @@ export function ApprovalBell() {
                     key={action.id}
                     className="px-4 py-3"
                     style={{
-                      borderBottom: idx < count - 1 ? '1px solid var(--color-border)' : 'none',
+                      borderBottom: idx < count - 1 ? '1px solid var(--hud-border)' : 'none',
                     }}
                   >
                     {/* Row 1: action type + tier + time */}
                     <div className="flex items-center justify-between mb-1.5">
                       <span
                         className="text-[11px] font-mono font-semibold"
-                        style={{ color: 'var(--color-accent)' }}
+                        style={{ color: 'var(--hud-accent)' }}
                       >
                         {action.action_type}
                       </span>
@@ -178,7 +178,7 @@ export function ApprovalBell() {
                         </span>
                         <span
                           className="text-[10px] flex items-center gap-0.5"
-                          style={{ color: 'var(--color-text-secondary)' }}
+                          style={{ color: 'var(--hud-text-dim)' }}
                         >
                           <Clock size={9} />
                           {timeAgo(action.created_at)}
@@ -189,7 +189,7 @@ export function ApprovalBell() {
                     {/* Description */}
                     <p
                       className="text-[13px] mb-2.5 leading-snug"
-                      style={{ color: 'var(--color-text)' }}
+                      style={{ color: 'var(--hud-text)' }}
                     >
                       {action.description}
                     </p>
@@ -198,7 +198,7 @@ export function ApprovalBell() {
                     {hasPayload && (
                       <button
                         className="flex items-center gap-1 text-[11px] mb-2 cursor-pointer"
-                        style={{ color: 'var(--color-text-secondary)' }}
+                        style={{ color: 'var(--hud-text-dim)' }}
                         onClick={() =>
                           setExpanded(e => ({ ...e, [action.id]: !e[action.id] }))
                         }
@@ -212,8 +212,8 @@ export function ApprovalBell() {
                       <pre
                         className="text-[10px] rounded-lg p-2.5 mb-2.5 overflow-x-auto"
                         style={{
-                          background: 'var(--color-bg-tertiary)',
-                          color: 'var(--color-text-secondary)',
+                          background: 'var(--hud-bg-tertiary)',
+                          color: 'var(--hud-text-dim)',
                           fontFamily: 'monospace',
                           whiteSpace: 'pre-wrap',
                           wordBreak: 'break-all',
@@ -231,9 +231,9 @@ export function ApprovalBell() {
                         disabled={isLoading}
                         className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-semibold transition-opacity cursor-pointer disabled:opacity-40"
                         style={{
-                          background: 'color-mix(in srgb, var(--color-success) 12%, transparent)',
-                          color: 'var(--color-success)',
-                          border: '1px solid color-mix(in srgb, var(--color-success) 22%, transparent)',
+                          background: 'color-mix(in srgb, var(--hud-success) 12%, transparent)',
+                          color: 'var(--hud-success)',
+                          border: '1px solid color-mix(in srgb, var(--hud-success) 22%, transparent)',
                         }}
                       >
                         <CheckCircle size={12} />
@@ -244,9 +244,9 @@ export function ApprovalBell() {
                         disabled={isLoading}
                         className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-semibold transition-opacity cursor-pointer disabled:opacity-40"
                         style={{
-                          background: 'color-mix(in srgb, var(--color-error) 12%, transparent)',
-                          color: 'var(--color-error)',
-                          border: '1px solid color-mix(in srgb, var(--color-error) 22%, transparent)',
+                          background: 'color-mix(in srgb, var(--hud-danger) 12%, transparent)',
+                          color: 'var(--hud-danger)',
+                          border: '1px solid color-mix(in srgb, var(--hud-danger) 22%, transparent)',
                         }}
                       >
                         <XCircle size={12} />

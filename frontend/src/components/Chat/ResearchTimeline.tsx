@@ -42,7 +42,7 @@ function StatusLine({ text }: { text: string }) {
   return (
     <div
       className="text-xs leading-relaxed animate-pulse"
-      style={{ color: 'var(--color-text-tertiary)' }}
+      style={{ color: 'var(--hud-text-dim)' }}
     >
       {text}…
     </div>
@@ -72,11 +72,11 @@ function TimelineStep({
         className="absolute left-0 top-[7px] w-1.5 h-1.5 rounded-full"
         style={{
           background: active
-            ? 'var(--color-accent)'
-            : 'var(--color-text-tertiary)',
+            ? 'var(--hud-cyan)'
+            : 'var(--hud-text-dim)',
           opacity: active ? 1 : 0.6,
           transform: 'translateX(-3px)',
-          boxShadow: active ? '0 0 0 3px var(--color-accent-subtle)' : 'none',
+          boxShadow: active ? '0 0 0 3px var(--hud-cyan-faint)' : 'none',
           transition: 'background 200ms, box-shadow 200ms',
         }}
       />
@@ -84,7 +84,7 @@ function TimelineStep({
       <div
         className="text-[10px] uppercase tracking-[0.08em] mb-0.5"
         style={{
-          color: active ? 'var(--color-accent)' : 'var(--color-text-tertiary)',
+          color: active ? 'var(--hud-cyan)' : 'var(--hud-text-dim)',
         }}
       >
         Search {index}
@@ -92,7 +92,7 @@ function TimelineStep({
 
       <div
         className="text-sm"
-        style={{ color: 'var(--color-text)', fontWeight: 450 }}
+        style={{ color: 'var(--hud-text)', fontWeight: 450 }}
       >
         “{trace.query}”
       </div>
@@ -100,7 +100,7 @@ function TimelineStep({
       {meta.length > 0 && (
         <div
           className="text-[11px] mt-0.5"
-          style={{ color: 'var(--color-text-tertiary)' }}
+          style={{ color: 'var(--hud-text-dim)' }}
         >
           {meta.join(' · ')}
         </div>
@@ -109,17 +109,17 @@ function TimelineStep({
       {active ? (
         <div
           className="mt-2 h-px overflow-hidden relative"
-          style={{ background: 'var(--color-border)' }}
+          style={{ background: 'var(--hud-panel-border)' }}
         >
           <div
             className="research-shimmer absolute inset-y-0 w-1/4"
-            style={{ background: 'var(--color-accent)' }}
+            style={{ background: 'var(--hud-cyan)' }}
           />
         </div>
       ) : trace.numHits != null ? (
         <div
           className="text-[11px] mt-1"
-          style={{ color: 'var(--color-text-tertiary)' }}
+          style={{ color: 'var(--hud-text-dim)' }}
         >
           {trace.numHits} {trace.numHits === 1 ? 'result' : 'results'}
         </div>
@@ -128,7 +128,7 @@ function TimelineStep({
       {trace.topTitles && trace.topTitles.length > 0 && (
         <div
           className="text-[11px] mt-0.5 truncate"
-          style={{ color: 'var(--color-text-tertiary)', opacity: 0.75 }}
+          style={{ color: 'var(--hud-text-dim)', opacity: 0.75 }}
         >
           {trace.topTitles.slice(0, 2).join(' · ')}
         </div>
@@ -166,9 +166,9 @@ export function ResearchTimeline({ traces, isLive, hasContent }: Props) {
           <div
             className="absolute left-0 top-[7px] w-1.5 h-1.5 rounded-full"
             style={{
-              background: 'var(--color-accent)',
+              background: 'var(--hud-cyan)',
               transform: 'translateX(-3px)',
-              boxShadow: '0 0 0 3px var(--color-accent-subtle)',
+              boxShadow: '0 0 0 3px var(--hud-cyan-faint)',
             }}
           />
           <StatusLine text="Analyzing query" />
@@ -187,7 +187,7 @@ export function ResearchTimeline({ traces, isLive, hasContent }: Props) {
         onClick={() => setExpanded((e) => !e)}
         className="flex items-center gap-2 text-[11px] mb-2 cursor-pointer transition-colors"
         style={{
-          color: 'var(--color-text-tertiary)',
+          color: 'var(--hud-text-dim)',
           background: 'transparent',
           border: 'none',
           padding: 0,
@@ -203,7 +203,7 @@ export function ResearchTimeline({ traces, isLive, hasContent }: Props) {
           <div
             aria-hidden
             className="absolute top-1 bottom-1 left-0 w-px"
-            style={{ background: 'var(--color-border)' }}
+            style={{ background: 'var(--hud-panel-border)' }}
           />
           <div className="flex flex-col gap-3">
             {traces.map((t, i) => (
@@ -220,9 +220,9 @@ export function ResearchTimeline({ traces, isLive, hasContent }: Props) {
                 <div
                   className="absolute left-0 top-[7px] w-1.5 h-1.5 rounded-full"
                   style={{
-                    background: 'var(--color-accent)',
+                    background: 'var(--hud-cyan)',
                     transform: 'translateX(-3px)',
-                    boxShadow: '0 0 0 3px var(--color-accent-subtle)',
+                    boxShadow: '0 0 0 3px var(--hud-cyan-faint)',
                   }}
                 />
                 <StatusLine text="Synthesizing findings" />

@@ -8,9 +8,9 @@ interface Props {
 }
 
 const statusConfig = {
-  running: { icon: Loader2, color: 'var(--color-accent)' },
-  success: { icon: CheckCircle2, color: 'var(--color-success)' },
-  error: { icon: XCircle, color: 'var(--color-error)' },
+  running: { icon: Loader2, color: 'var(--hud-cyan)' },
+  success: { icon: CheckCircle2, color: 'var(--hud-success)' },
+  error: { icon: XCircle, color: 'var(--hud-danger)' },
 };
 
 function previewArgs(raw: string): string {
@@ -45,8 +45,8 @@ export function ToolCallCard({ toolCall }: Props) {
     <div
       className="rounded-md text-xs overflow-hidden"
       style={{
-        border: '1px solid var(--color-border-subtle, var(--color-border))',
-        background: 'var(--color-bg-tertiary, var(--color-bg-secondary))',
+        border: '1px solid var(--hud-panel-border)',
+        background: 'var(--hud-bg-elevated)',
         fontFamily:
           'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace',
       }}
@@ -57,9 +57,9 @@ export function ToolCallCard({ toolCall }: Props) {
         style={{ background: 'transparent' }}
       >
         {expanded ? (
-          <ChevronDown size={11} style={{ color: 'var(--color-text-tertiary)', flexShrink: 0 }} />
+          <ChevronDown size={11} style={{ color: 'var(--hud-text-tertiary)', flexShrink: 0 }} />
         ) : (
-          <ChevronRight size={11} style={{ color: 'var(--color-text-tertiary)', flexShrink: 0 }} />
+          <ChevronRight size={11} style={{ color: 'var(--hud-text-tertiary)', flexShrink: 0 }} />
         )}
         <StatusIcon
           size={11}
@@ -67,14 +67,14 @@ export function ToolCallCard({ toolCall }: Props) {
           className={toolCall.status === 'running' ? 'animate-spin' : ''}
         />
         <span
-          style={{ color: 'var(--color-text)', fontWeight: 500, flexShrink: 0 }}
+          style={{ color: 'var(--hud-text)', fontWeight: 500, flexShrink: 0 }}
         >
           {toolCall.tool}
         </span>
         {preview && !expanded && (
           <span
             className="truncate"
-            style={{ color: 'var(--color-text-tertiary)', fontSize: 10.5 }}
+            style={{ color: 'var(--hud-text-dim)', fontSize: 10.5 }}
           >
             {preview}
           </span>
@@ -83,7 +83,7 @@ export function ToolCallCard({ toolCall }: Props) {
         {toolCall.latency != null && (
           <span
             style={{
-              color: 'var(--color-text-tertiary)',
+              color: 'var(--hud-text-tertiary)',
               fontSize: 10,
               flexShrink: 0,
             }}
@@ -97,13 +97,13 @@ export function ToolCallCard({ toolCall }: Props) {
       {expanded && (
         <div
           className="px-2.5 pb-2 pt-0.5"
-          style={{ borderTop: '1px solid var(--color-border-subtle, var(--color-border))' }}
+          style={{ borderTop: '1px solid var(--hud-border-subtle)' }}
         >
           {argumentsText && (
             <div className="mt-1.5">
               <div
                 style={{
-                  color: 'var(--color-text-tertiary)',
+                  color: 'var(--hud-text-tertiary)',
                   fontSize: 9.5,
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em',
@@ -115,8 +115,8 @@ export function ToolCallCard({ toolCall }: Props) {
               <pre
                 className="p-1.5 rounded overflow-auto"
                 style={{
-                  background: 'var(--color-code-bg, rgba(0,0,0,0.2))',
-                  color: 'var(--color-text-secondary)',
+                  background: 'rgba(0,0,0,0.2)',
+                  color: 'var(--hud-text-dim)',
                   fontSize: 11,
                   lineHeight: 1.4,
                   maxHeight: 120,
@@ -132,7 +132,7 @@ export function ToolCallCard({ toolCall }: Props) {
             <div className="mt-1.5">
               <div
                 style={{
-                  color: 'var(--color-text-tertiary)',
+                  color: 'var(--hud-text-tertiary)',
                   fontSize: 9.5,
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em',
@@ -144,8 +144,8 @@ export function ToolCallCard({ toolCall }: Props) {
               <pre
                 className="p-1.5 rounded overflow-auto"
                 style={{
-                  background: 'var(--color-code-bg, rgba(0,0,0,0.2))',
-                  color: 'var(--color-text-secondary)',
+                  background: 'rgba(0,0,0,0.2)',
+                  color: 'var(--hud-text-dim)',
                   fontSize: 11,
                   lineHeight: 1.4,
                   maxHeight: 180,

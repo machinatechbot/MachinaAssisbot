@@ -101,8 +101,9 @@ def _ollama_request_options(
     if kwargs.get("num_gpu") is not None:
         options["num_gpu"] = int(kwargs["num_gpu"])
     else:
-        # Default to GPU for RTX 3060 (12GB VRAM) - avoids CPU RAM OOM
-        options["num_gpu"] = 1
+        # Let Ollama auto-detect GPU offloading. Explicit num_gpu=1 only
+        # offloads one layer and can force the rest of a 9B model onto CPU.
+        options["num_gpu"] = -1
     return options
 
 

@@ -8,19 +8,19 @@ export function StreamingDots({ phase }: Props) {
       <div className="flex gap-1">
         <span
           className="w-1.5 h-1.5 rounded-full animate-bounce"
-          style={{ background: 'var(--color-text-tertiary)', animationDelay: '0ms' }}
+          style={{ background: 'var(--hud-text-dim)', animationDelay: '0ms' }}
         />
         <span
           className="w-1.5 h-1.5 rounded-full animate-bounce"
-          style={{ background: 'var(--color-text-tertiary)', animationDelay: '150ms' }}
+          style={{ background: 'var(--hud-text-dim)', animationDelay: '150ms' }}
         />
         <span
           className="w-1.5 h-1.5 rounded-full animate-bounce"
-          style={{ background: 'var(--color-text-tertiary)', animationDelay: '300ms' }}
+          style={{ background: 'var(--hud-text-dim)', animationDelay: '300ms' }}
         />
       </div>
       {phase && (
-        <span className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
+        <span className="text-xs" style={{ color: 'var(--hud-text-dim)' }}>
           {phase}
         </span>
       )}

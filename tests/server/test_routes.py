@@ -1027,6 +1027,40 @@ class TestIdentityPromptInjection:
         assert msgs[0].role.value == "system"
         assert "OpenJarvis" in msgs[0].content
 
+    def test_direct_passes_live_thinking_default(self):
+        captured: list = []
+        engine = _make_capturing_engine(captured)
+        client = TestClient(create_app(engine, "test-model", config=_identity_config()))
+
+        resp = client.post(
+            "/v1/chat/completions",
+            json={
+                "model": "test-model",
+                "messages": [{"role": "user", "content": "Olá"}],
+            },
+        )
+
+        assert resp.status_code == 200
+        assert engine.generate.call_args.kwargs["think"] is False
+
+    def test_direct_passes_thinking_for_code(self):
+        captured: list = []
+        engine = _make_capturing_engine(captured)
+        client = TestClient(create_app(engine, "test-model", config=_identity_config()))
+
+        resp = client.post(
+            "/v1/chat/completions",
+            json={
+                "model": "test-model",
+                "messages": [
+                    {"role": "user", "content": "Escreva uma função Python"}
+                ],
+            },
+        )
+
+        assert resp.status_code == 200
+        assert engine.generate.call_args.kwargs["think"] is True
+
     def test_direct_no_double_injection_when_client_supplies_system(self):
         captured: list = []
         engine = _make_capturing_engine(captured)

@@ -47,9 +47,8 @@ const KNOWN_EVENTS = new Set<string>([
   'usage_daily_summary',
 ]);
 
-// Hardcoded app version — should match the backend.
-// TODO: wire to Vite define() so this comes from package.json at build time.
-const APP_VERSION = '0.1.0';
+// APP_VERSION é injetado em build/dev via Vite define (vite.config.ts lê package.json).
+declare const APP_VERSION: string;
 
 export interface AnalyticsIdentity {
   enabled: boolean;

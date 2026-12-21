@@ -6,6 +6,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 import fs from 'fs';
 import { execSync } from 'child_process';
 
+const pkg = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf8'));
+
 // Custom plugin to compile machinaAvatar.ts and copy overlay.html + machina.glb to dist
 function copyMachinaAvatar() {
   return {
@@ -62,6 +64,9 @@ const apiTarget = process.env.OPENJARVIS_VITE_PROXY_TARGET
   || 'http://localhost:8000';
 
 export default defineConfig({
+  define: {
+    APP_VERSION: JSON.stringify(pkg.version),
+  },
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
@@ -87,7 +92,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
-        navigateFallbackDenylist: [/^\/v1\//, /^\/health/, /^\/dashboard/, /^\/api\//],
+        navigateFallbackDenylist: [/^\/v1\//, /^\/health/, /^\/api\//],
       },
     }),
   ],
@@ -120,12 +125,12 @@ export default defineConfig({
       // opens — no error, no close event, just silence — and every live agent
       // view sits empty in dev while working in a production build.
       '/v1': {
-        target: apiTarget,
+        target: 'http://localhost:5701',
         changeOrigin: true,
         ws: true,
       },
-      '/health': apiTarget,
-      '/api': apiTarget,
+      '/health': 'http://localhost:5701',
+      '/api': 'http://localhost:5701',
     },
   },
 });

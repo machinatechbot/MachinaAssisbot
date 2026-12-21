@@ -106,8 +106,8 @@ export function AudioPlayer({ src }: AudioPlayerProps) {
     <div
       className="flex items-center gap-3 px-4 py-3 rounded-xl mb-3"
       style={{
-        background: 'var(--color-surface)',
-        border: '1px solid var(--color-border)',
+        background: 'var(--hud-panel)',
+        border: '1px solid var(--hud-panel-border)',
       }}
     >
       {audioUrl && <audio ref={audioRef} src={audioUrl} preload="metadata" />}
@@ -118,8 +118,8 @@ export function AudioPlayer({ src }: AudioPlayerProps) {
         aria-label={playing ? 'Pause' : 'Play'}
         className="flex items-center justify-center w-9 h-9 rounded-full transition-colors shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
         style={{
-          background: 'var(--color-accent)',
-          color: 'var(--color-on-accent)',
+          background: 'var(--hud-cyan)',
+          color: 'var(--hud-bg)',
           cursor: loading || !!error ? 'not-allowed' : 'pointer',
         }}
       >
@@ -136,10 +136,10 @@ export function AudioPlayer({ src }: AudioPlayerProps) {
 
       <div className="flex flex-col gap-1.5 flex-1 min-w-0">
         <div className="flex items-center gap-2">
-          <Volume2 size={14} style={{ color: 'var(--color-text-tertiary)' }} />
+          <Volume2 size={14} style={{ color: 'var(--hud-text-dim)' }} />
           <span
             className="text-xs font-medium"
-            style={{ color: 'var(--color-text-secondary)' }}
+            style={{ color: 'var(--hud-text-dim)' }}
           >
             Morning Digest
           </span>
@@ -155,21 +155,21 @@ export function AudioPlayer({ src }: AudioPlayerProps) {
 
         <div
           className="h-1.5 rounded-full cursor-pointer"
-          style={{ background: 'var(--color-bg-tertiary)' }}
+          style={{ background: 'var(--hud-bg-elevated)' }}
           onClick={seek}
         >
           <div
             className="h-full rounded-full transition-all"
             style={{
               width: `${progress}%`,
-              background: 'var(--color-accent)',
+              background: 'var(--hud-cyan)',
             }}
           />
         </div>
 
         <div
           className="flex justify-between text-xs"
-          style={{ color: 'var(--color-text-tertiary)' }}
+          style={{ color: 'var(--hud-text-dim)' }}
         >
           <span>{formatTime(currentTime)}</span>
           <span>{duration > 0 ? formatTime(duration) : '--:--'}</span>

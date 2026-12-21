@@ -113,18 +113,22 @@ export function createMachinaAvatar(
   const key = new DirectionalLight(0xffffff, 2.2);
   key.position.set(2, 3, 4);
   scene.add(key);
-  // contorno ciano atras/esquerda
-  const rim = new PointLight(0x22d3ee, 5, 0, 2);
+  // contorno ciano neon atras/esquerda
+  const rim = new PointLight(0x51c5fd, 5, 0, 2);
   rim.position.set(-1.6, 0.6, -1.2);
   scene.add(rim);
   // brilho na frente do rosto, so aparece quando "ativo"
-  const glow = new PointLight(0x22d3ee, 0, 0, 2);
+  const glow = new PointLight(0x51c5fd, 0, 0, 2);
   glow.position.set(0, 0.1, 1.2);
   scene.add(glow);
-  // brilho verde na frente do rosto, so aparece quando "ouvindo" (hotkey)
-  const listenGlow = new PointLight(0x4ade80, 0, 0, 2);
+  // brilho roxo na frente do rosto, so aparece quando "ouvindo" (hotkey)
+  const listenGlow = new PointLight(0x8e6dfc, 0, 0, 2);
   listenGlow.position.set(0, 0.1, 1.2);
   scene.add(listenGlow);
+  // acento rosa do outro lado, completa a paleta neon
+  const accent = new PointLight(0xfe2c80, 3.5, 0, 2);
+  accent.position.set(1.6, -0.4, -1.0);
+  scene.add(accent);
 
   const pivot = new Group(); // gira em torno do centro do modelo
   scene.add(pivot);

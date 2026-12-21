@@ -84,18 +84,18 @@ type AgentStatus =
   | 'stalled';
 
 const STATUS_COLOR: Record<AgentStatus, string> = {
-  idle: 'var(--color-success)',
-  running: 'var(--color-accent)',
-  paused: 'var(--color-text-tertiary)',
-  error: 'var(--color-error)',
-  archived: 'var(--color-text-tertiary)',
-  needs_attention: 'var(--color-warning)',
-  budget_exceeded: 'var(--color-warning)',
-  stalled: 'var(--color-warning)',
+  idle: 'var(--hud-success)',
+  running: 'var(--hud-accent)',
+  paused: 'var(--hud-text-tertiary)',
+  error: 'var(--hud-danger)',
+  archived: 'var(--hud-text-tertiary)',
+  needs_attention: 'var(--hud-warning)',
+  budget_exceeded: 'var(--hud-warning)',
+  stalled: 'var(--hud-warning)',
 };
 
 function statusColor(s: string): string {
-  return STATUS_COLOR[s as AgentStatus] || 'var(--color-text-tertiary)';
+  return STATUS_COLOR[s as AgentStatus] || 'var(--hud-text-tertiary)';
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -291,7 +291,7 @@ const TEMPLATE_INSTRUCTIONS: Record<string, string> = {
 };
 
 function Tooltip({ text }: { text: string }) {
-  return <span className="inline-block ml-1 cursor-help" style={{ color: 'var(--color-text-tertiary)', fontSize: 10 }} title={text}>(?)</span>;
+  return <span className="inline-block ml-1 cursor-help" style={{ color: 'var(--hud-text-tertiary)', fontSize: 10 }} title={text}>(?)</span>;
 }
 
 // ---------------------------------------------------------------------------
@@ -404,7 +404,7 @@ function ToolsPicker({
       <div className="flex items-baseline justify-between mb-1">
         <label
           className="block text-[13px] font-medium"
-          style={{ color: 'var(--color-text-secondary)' }}
+          style={{ color: 'var(--hud-text-dim)' }}
         >
           Tools
         </label>
@@ -416,15 +416,15 @@ function ToolsPicker({
               fontFamily:
                 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace',
               fontSize: 10.5,
-              color: 'var(--color-text-tertiary)',
+              color: 'var(--hud-text-tertiary)',
             }}
           >
-            <span style={{ color: 'var(--color-accent)' }}>
+            <span style={{ color: 'var(--hud-accent)' }}>
               {selected.length}
             </span>
             <span style={{ opacity: 0.5 }}> / {tollableTools.length}</span>
           </span>
-          <span style={{ color: 'var(--color-text-tertiary)', opacity: 0.3 }}>·</span>
+          <span style={{ color: 'var(--hud-text-tertiary)', opacity: 0.3 }}>·</span>
           <button
             type="button"
             onClick={() => onChange(allSelected ? [] : configurable)}
@@ -434,7 +434,7 @@ function ToolsPicker({
               fontFamily:
                 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace',
               fontSize: 10,
-              color: 'var(--color-text-tertiary)',
+              color: 'var(--hud-text-tertiary)',
               background: 'none',
               border: 'none',
               padding: 0,
@@ -443,10 +443,10 @@ function ToolsPicker({
               textUnderlineOffset: 2,
             }}
             onMouseEnter={(e) =>
-              (e.currentTarget.style.color = 'var(--color-text)')
+              (e.currentTarget.style.color = 'var(--hud-text)')
             }
             onMouseLeave={(e) =>
-              (e.currentTarget.style.color = 'var(--color-text-tertiary)')
+              (e.currentTarget.style.color = 'var(--hud-text-tertiary)')
             }
           >
             {allSelected ? 'none' : 'all'}
@@ -455,7 +455,7 @@ function ToolsPicker({
       </div>
       <p
         className="text-[10.5px] mb-2"
-        style={{ color: 'var(--color-text-tertiary)' }}
+        style={{ color: 'var(--hud-text-tertiary)' }}
       >
         What the agent is allowed to call. An empty selection makes a
         chat-only agent.
@@ -464,9 +464,9 @@ function ToolsPicker({
         <div
           className="px-3 py-2 rounded-lg text-xs"
           style={{
-            background: 'var(--color-bg-secondary)',
-            border: '1px solid var(--color-border)',
-            color: 'var(--color-text-tertiary)',
+            background: 'var(--hud-bg-secondary)',
+            border: '1px solid var(--hud-border)',
+            color: 'var(--hud-text-tertiary)',
           }}
         >
           Loading available tools…
@@ -475,8 +475,8 @@ function ToolsPicker({
         <div
           className="rounded-lg overflow-hidden"
           style={{
-            background: 'var(--color-bg-secondary)',
-            border: '1px solid var(--color-border)',
+            background: 'var(--hud-bg-secondary)',
+            border: '1px solid var(--hud-border)',
           }}
           onMouseLeave={() => setHovered(null)}
         >
@@ -492,7 +492,7 @@ function ToolsPicker({
                     fontFamily:
                       'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace',
                     fontSize: 9.5,
-                    color: 'var(--color-text-tertiary)',
+                    color: 'var(--hud-text-tertiary)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.1em',
                   }}
@@ -502,7 +502,7 @@ function ToolsPicker({
                   <span
                     className="flex-1"
                     style={{
-                      borderBottom: '1px dashed var(--color-border)',
+                      borderBottom: '1px dashed var(--hud-border)',
                       marginBottom: 3,
                       opacity: 0.5,
                     }}
@@ -532,18 +532,18 @@ function ToolsPicker({
                           alignItems: 'center',
                           gap: 5,
                           background: isSelected
-                            ? 'color-mix(in srgb, var(--color-accent) 14%, transparent)'
-                            : 'var(--color-bg)',
+                            ? 'color-mix(in srgb, var(--hud-accent) 14%, transparent)'
+                            : 'var(--hud-bg)',
                           color: disabled
-                            ? 'var(--color-text-tertiary)'
+                            ? 'var(--hud-text-tertiary)'
                             : isSelected
-                              ? 'var(--color-accent)'
-                              : 'var(--color-text-secondary)',
+                              ? 'var(--hud-accent)'
+                              : 'var(--hud-text-dim)',
                           border: disabled
-                            ? '1px dashed var(--color-border)'
-                            : `1px solid ${isSelected ? 'var(--color-accent)' : 'var(--color-border)'}`,
+                            ? '1px dashed var(--hud-border)'
+                            : `1px solid ${isSelected ? 'var(--hud-accent)' : 'var(--hud-border)'}`,
                           boxShadow: isSelected
-                            ? 'inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 30%, transparent)'
+                            ? 'inset 0 0 0 1px color-mix(in srgb, var(--hud-accent) 30%, transparent)'
                             : 'none',
                           cursor: disabled ? 'not-allowed' : 'pointer',
                           opacity: disabled ? 0.55 : 1,
@@ -561,10 +561,10 @@ function ToolsPicker({
                           style={{
                             opacity: isSelected ? 1 : 0.5,
                             color: disabled
-                              ? 'var(--color-text-tertiary)'
+                              ? 'var(--hud-text-tertiary)'
                               : isSelected
-                                ? 'var(--color-accent)'
-                                : 'var(--color-text-tertiary)',
+                                ? 'var(--hud-accent)'
+                                : 'var(--hud-text-tertiary)',
                             fontSize: 10.5,
                           }}
                         >
@@ -582,12 +582,12 @@ function ToolsPicker({
           <div
             className="flex items-start gap-2 px-2.5 py-1.5"
             style={{
-              borderTop: '1px solid var(--color-border)',
-              background: 'var(--color-bg)',
+              borderTop: '1px solid var(--hud-border)',
+              background: 'var(--hud-bg)',
               fontFamily:
                 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace',
               fontSize: 10.5,
-              color: 'var(--color-text-tertiary)',
+              color: 'var(--hud-text-tertiary)',
               minHeight: 26,
             }}
           >
@@ -595,9 +595,9 @@ function ToolsPicker({
               style={{
                 color: hovered
                   ? hovered.configured
-                    ? 'var(--color-accent)'
+                    ? 'var(--hud-accent)'
                     : '#f59e0b'
-                  : 'var(--color-text-tertiary)',
+                  : 'var(--hud-text-tertiary)',
                 opacity: hovered ? 1 : 0.5,
               }}
             >
@@ -606,7 +606,7 @@ function ToolsPicker({
             {hovered && (
               <span
                 style={{
-                  color: 'var(--color-text)',
+                  color: 'var(--hud-text)',
                   fontWeight: 500,
                 }}
               >
@@ -617,7 +617,7 @@ function ToolsPicker({
               className="min-w-0 whitespace-normal break-words"
               style={{
                 flex: 1,
-                color: 'var(--color-text-tertiary)',
+                color: 'var(--hud-text-tertiary)',
                 lineHeight: 1.4,
               }}
             >
@@ -783,10 +783,10 @@ function LaunchWizard({
   if (wizard.step === 1) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.6)' }}>
-        <div className="rounded-xl p-6 w-full max-w-lg" style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)' }}>
+        <div className="rounded-xl p-6 w-full max-w-lg" style={{ background: 'var(--hud-bg)', border: '1px solid var(--hud-border)' }}>
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-lg font-semibold" style={{ color: 'var(--color-text)' }}>New Agent — Choose Template</h2>
-            <button onClick={onClose} className="p-1 rounded hover:bg-opacity-10" style={{ color: 'var(--color-text-tertiary)' }}><X size={18} /></button>
+            <h2 className="text-lg font-semibold" style={{ color: 'var(--hud-text)' }}>New Agent — Choose Template</h2>
+            <button onClick={onClose} className="p-1 rounded hover:bg-opacity-10" style={{ color: 'var(--hud-text-tertiary)' }}><X size={18} /></button>
           </div>
           <div className="grid grid-cols-2 gap-3">
             {templates.map((tpl) => (
@@ -794,22 +794,22 @@ function LaunchWizard({
                 key={tpl.id}
                 onClick={() => selectTemplate(tpl)}
                 className="text-left p-4 rounded-lg transition-all items-start"
-                style={{ border: '1px solid var(--color-border)', background: 'var(--color-bg-secondary)' }}
-                onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--color-accent)'; e.currentTarget.style.background = 'color-mix(in srgb, var(--color-accent-purple) 6%, transparent)'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--color-border)'; e.currentTarget.style.background = 'var(--color-bg-secondary)'; }}
+                style={{ border: '1px solid var(--hud-border)', background: 'var(--hud-bg-secondary)' }}
+                onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--hud-accent)'; e.currentTarget.style.background = 'color-mix(in srgb, var(--hud-accent-purple) 6%, transparent)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--hud-border)'; e.currentTarget.style.background = 'var(--hud-bg-secondary)'; }}
               >
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-lg">{(tpl as any).icon || '🤖'}</span>
-                  <span className="font-semibold text-sm" style={{ color: 'var(--color-text)' }}>{tpl.name}</span>
+                  <span className="font-semibold text-sm" style={{ color: 'var(--hud-text)' }}>{tpl.name}</span>
                 </div>
-                <div className="text-xs mt-1" style={{ color: 'var(--color-text-tertiary)', textAlign: 'left' }}>{tpl.description}</div>
+                <div className="text-xs mt-1" style={{ color: 'var(--hud-text-tertiary)', textAlign: 'left' }}>{tpl.description}</div>
                 {(tpl as any).tools && (
                   <div className="flex flex-wrap gap-1 mt-2">
                     {((tpl as any).tools as string[]).slice(0, 4).map((t: string) => (
-                      <span key={t} className="text-xs px-1.5 py-0.5 rounded" style={{ background: 'color-mix(in srgb, var(--color-accent-purple) 12%, transparent)', color: 'var(--color-accent-purple)' }}>{t}</span>
+                      <span key={t} className="text-xs px-1.5 py-0.5 rounded" style={{ background: 'color-mix(in srgb, var(--hud-accent-purple) 12%, transparent)', color: 'var(--hud-accent-purple)' }}>{t}</span>
                     ))}
                     {((tpl as any).tools as string[]).length > 4 && (
-                      <span className="text-xs px-1.5 py-0.5 rounded" style={{ color: 'var(--color-text-tertiary)' }}>+{((tpl as any).tools as string[]).length - 4}</span>
+                      <span className="text-xs px-1.5 py-0.5 rounded" style={{ color: 'var(--hud-text-tertiary)' }}>+{((tpl as any).tools as string[]).length - 4}</span>
                     )}
                   </div>
                 )}
@@ -818,15 +818,15 @@ function LaunchWizard({
             <button
               onClick={() => selectTemplate(null)}
               className="text-left p-4 rounded-lg transition-all items-start"
-              style={{ border: '1px solid var(--color-border)', background: 'var(--color-bg-secondary)' }}
-              onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--color-accent)'; e.currentTarget.style.background = 'color-mix(in srgb, var(--color-accent-purple) 6%, transparent)'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--color-border)'; e.currentTarget.style.background = 'var(--color-bg-secondary)'; }}
+              style={{ border: '1px solid var(--hud-border)', background: 'var(--hud-bg-secondary)' }}
+              onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--hud-accent)'; e.currentTarget.style.background = 'color-mix(in srgb, var(--hud-accent-purple) 6%, transparent)'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--hud-border)'; e.currentTarget.style.background = 'var(--hud-bg-secondary)'; }}
             >
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-lg">⚙️</span>
-                <span className="font-semibold text-sm" style={{ color: 'var(--color-text)' }}>Custom Agent</span>
+                <span className="font-semibold text-sm" style={{ color: 'var(--hud-text)' }}>Custom Agent</span>
               </div>
-              <div className="text-xs mt-1" style={{ color: 'var(--color-text-tertiary)', textAlign: 'left' }}>Start from scratch. Pick your own tools, schedule, and behavior.</div>
+              <div className="text-xs mt-1" style={{ color: 'var(--hud-text-tertiary)', textAlign: 'left' }}>Start from scratch. Pick your own tools, schedule, and behavior.</div>
             </button>
           </div>
         </div>
@@ -837,43 +837,43 @@ function LaunchWizard({
   // ── Step 2: Configuration ──
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.6)' }}>
-      <div className="rounded-xl p-6 w-full max-w-lg max-h-[85vh] overflow-y-auto" style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)' }}>
+      <div className="rounded-xl p-6 w-full max-w-lg max-h-[85vh] overflow-y-auto" style={{ background: 'var(--hud-bg)', border: '1px solid var(--hud-border)' }}>
         <div className="flex justify-between items-center mb-4">
           <div className="flex items-center gap-2">
-            <button onClick={() => setWizard((w) => ({ ...w, step: 1 }))} className="p-1 rounded" style={{ color: 'var(--color-text-tertiary)' }}><ChevronLeft size={18} /></button>
-            <h2 className="text-lg font-semibold" style={{ color: 'var(--color-text)' }}>
+            <button onClick={() => setWizard((w) => ({ ...w, step: 1 }))} className="p-1 rounded" style={{ color: 'var(--hud-text-tertiary)' }}><ChevronLeft size={18} /></button>
+            <h2 className="text-lg font-semibold" style={{ color: 'var(--hud-text)' }}>
               {wizard.templateData ? `New ${wizard.templateData.name}` : 'New Custom Agent'}
             </h2>
           </div>
-          <button onClick={onClose} className="p-1 rounded" style={{ color: 'var(--color-text-tertiary)' }}><X size={18} /></button>
+          <button onClick={onClose} className="p-1 rounded" style={{ color: 'var(--hud-text-tertiary)' }}><X size={18} /></button>
         </div>
 
         <div className="space-y-4">
           {/* Name */}
           <div>
-            <label className="block text-sm font-medium mb-1" style={{ color: 'var(--color-text-secondary)' }}>Agent Name</label>
+            <label className="block text-sm font-medium mb-1" style={{ color: 'var(--hud-text-dim)' }}>Agent Name</label>
             <input
               value={wizard.name}
               onChange={(e) => setWizard((w) => ({ ...w, name: e.target.value }))}
               placeholder="e.g. AI Research Tracker"
               className="w-full px-3 py-2 rounded-lg text-sm bg-transparent"
-              style={{ border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+              style={{ border: '1px solid var(--hud-border)', color: 'var(--hud-text)' }}
             />
           </div>
 
           {/* Instruction */}
           <div>
-            <label className="block text-sm font-medium mb-1" style={{ color: 'var(--color-text-secondary)' }}>What should this agent do?</label>
+            <label className="block text-sm font-medium mb-1" style={{ color: 'var(--hud-text-dim)' }}>What should this agent do?</label>
             <textarea
               value={wizard.instruction}
               onChange={(e) => setWizard((w) => ({ ...w, instruction: e.target.value }))}
               placeholder="e.g. Monitor the latest research papers on reasoning and chain-of-thought in LLMs"
               rows={3}
               className="w-full px-3 py-2 rounded-lg text-sm bg-transparent resize-none"
-              style={{ border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+              style={{ border: '1px solid var(--hud-border)', color: 'var(--hud-text)' }}
             />
             {wizard.instruction.includes('[') && (
-              <p className="text-[10px] mt-1" style={{ color: 'var(--color-warning)' }}>
+              <p className="text-[10px] mt-1" style={{ color: 'var(--hud-warning)' }}>
                 Replace the [bracketed text] with your own values
               </p>
             )}
@@ -891,12 +891,12 @@ function LaunchWizard({
           {/* Model + Schedule row */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium mb-1" style={{ color: 'var(--color-text-secondary)' }}>Intelligence</label>
+              <label className="block text-sm font-medium mb-1" style={{ color: 'var(--hud-text-dim)' }}>Intelligence</label>
               <select
                 value={wizard.model}
                 onChange={(e) => setWizard((w) => ({ ...w, model: e.target.value }))}
                 className="w-full px-3 py-2 rounded-lg text-sm"
-                style={{ background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                style={{ background: 'var(--hud-bg-secondary)', border: '1px solid var(--hud-border)', color: 'var(--hud-text)' }}
               >
                 {models.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -906,12 +906,12 @@ function LaunchWizard({
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1" style={{ color: 'var(--color-text-secondary)' }}>Schedule</label>
+              <label className="block text-sm font-medium mb-1" style={{ color: 'var(--hud-text-dim)' }}>Schedule</label>
               <select
                 value={wizard.scheduleType}
                 onChange={(e) => setWizard((w) => ({ ...w, scheduleType: e.target.value, scheduleValue: e.target.value === 'manual' ? '' : w.scheduleValue }))}
                 className="w-full px-3 py-2 rounded-lg text-sm"
-                style={{ background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                style={{ background: 'var(--hud-bg-secondary)', border: '1px solid var(--hud-border)', color: 'var(--hud-text)' }}
               >
                 <option value="manual">Manual (run on demand)</option>
                 <option value="daily">Daily</option>
@@ -924,7 +924,7 @@ function LaunchWizard({
                   value={(() => { const m = wizard.scheduleValue.match(/^0\s+(\d+)\s/); return m ? m[1] : '9'; })()}
                   onChange={(e) => setWizard((w) => ({ ...w, scheduleValue: `0 ${e.target.value} * * *` }))}
                   className="w-full px-3 py-1.5 rounded-lg text-xs mt-1.5"
-                  style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                  style={{ background: 'var(--hud-bg)', border: '1px solid var(--hud-border)', color: 'var(--hud-text)' }}
                 >
                   {Array.from({ length: 24 }, (_, i) => {
                     const label = i === 0 ? '12 AM' : i < 12 ? `${i} AM` : i === 12 ? '12 PM' : `${i - 12} PM`;
@@ -952,9 +952,9 @@ function LaunchWizard({
                           }}
                           className="px-1.5 py-1 rounded text-xs font-medium"
                           style={{
-                            background: isSelected ? 'var(--color-accent)' : 'var(--color-bg)',
-                            color: isSelected ? 'var(--color-on-accent)' : 'var(--color-text-tertiary)',
-                            border: `1px solid ${isSelected ? 'var(--color-accent)' : 'var(--color-border)'}`,
+                            background: isSelected ? 'var(--hud-accent)' : 'var(--hud-bg)',
+                            color: isSelected ? 'var(--hud-text-inverse)' : 'var(--hud-text-tertiary)',
+                            border: `1px solid ${isSelected ? 'var(--hud-accent)' : 'var(--hud-border)'}`,
                           }}
                         >
                           {day}
@@ -970,7 +970,7 @@ function LaunchWizard({
                       setWizard((w) => ({ ...w, scheduleValue: `0 ${e.target.value} * * ${days}` }));
                     }}
                     className="w-full px-3 py-1.5 rounded-lg text-xs"
-                    style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                    style={{ background: 'var(--hud-bg)', border: '1px solid var(--hud-border)', color: 'var(--hud-text)' }}
                   >
                     {Array.from({ length: 24 }, (_, i) => {
                       const label = i === 0 ? '12 AM' : i < 12 ? `${i} AM` : i === 12 ? '12 PM' : `${i - 12} PM`;
@@ -981,7 +981,7 @@ function LaunchWizard({
               )}
               {wizard.scheduleType === 'hourly' && (
                 <div className="flex items-center gap-2 mt-1.5">
-                  <span className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>Every</span>
+                  <span className="text-xs" style={{ color: 'var(--hud-text-tertiary)' }}>Every</span>
                   <input
                     type="number" min="1" max="24"
                     value={(() => { const secs = parseInt(wizard.scheduleValue || '0', 10); return secs > 0 ? Math.round(secs / 3600) : 1; })()}
@@ -990,9 +990,9 @@ function LaunchWizard({
                       setWizard((w) => ({ ...w, scheduleValue: String(hrs * 3600) }));
                     }}
                     className="w-14 px-2 py-1 rounded text-xs text-center"
-                    style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                    style={{ background: 'var(--hud-bg)', border: '1px solid var(--hud-border)', color: 'var(--hud-text)' }}
                   />
-                  <span className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>hours</span>
+                  <span className="text-xs" style={{ color: 'var(--hud-text-tertiary)' }}>hours</span>
                 </div>
               )}
               {wizard.scheduleType === 'cron' && (
@@ -1001,7 +1001,7 @@ function LaunchWizard({
                   onChange={(e) => setWizard((w) => ({ ...w, scheduleValue: e.target.value }))}
                   placeholder="0 9 * * *"
                   className="w-full px-3 py-1.5 rounded-lg text-xs bg-transparent mt-1.5"
-                  style={{ border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                  style={{ border: '1px solid var(--hud-border)', color: 'var(--hud-text)' }}
                 />
               )}
             </div>
@@ -1010,28 +1010,28 @@ function LaunchWizard({
           {/* Tools tags */}
           {wizard.selectedTools.length > 0 && (
             <div>
-              <label className="block text-sm font-medium mb-1" style={{ color: 'var(--color-text-secondary)' }}>
-                Tools <span style={{ color: 'var(--color-text-tertiary)', fontWeight: 400 }}>(from template)</span>
+              <label className="block text-sm font-medium mb-1" style={{ color: 'var(--hud-text-dim)' }}>
+                Tools <span style={{ color: 'var(--hud-text-tertiary)', fontWeight: 400 }}>(from template)</span>
               </label>
               <div className="flex flex-wrap gap-1.5">
                 {wizard.selectedTools.map((t) => (
-                  <span key={t} className="text-xs px-2 py-1 rounded" style={{ background: 'color-mix(in srgb, var(--color-accent-purple) 12%, transparent)', color: 'var(--color-accent-purple)' }}>{t}</span>
+                  <span key={t} className="text-xs px-2 py-1 rounded" style={{ background: 'color-mix(in srgb, var(--hud-accent-purple) 12%, transparent)', color: 'var(--hud-accent-purple)' }}>{t}</span>
                 ))}
               </div>
             </div>
           )}
 
           {/* Advanced Settings */}
-          <details className="rounded-lg" style={{ border: '1px solid var(--color-border)' }}>
-            <summary className="px-3 py-2 cursor-pointer text-sm font-medium" style={{ color: 'var(--color-text-tertiary)' }}>
+          <details className="rounded-lg" style={{ border: '1px solid var(--hud-border)' }}>
+            <summary className="px-3 py-2 cursor-pointer text-sm font-medium" style={{ color: 'var(--hud-text-tertiary)' }}>
               Advanced Settings <span className="text-xs font-normal">(optional)</span>
             </summary>
-            <div className="px-3 pb-3 pt-1 space-y-3" style={{ borderTop: '1px solid var(--color-border)' }}>
+            <div className="px-3 pb-3 pt-1 space-y-3" style={{ borderTop: '1px solid var(--hud-border)' }}>
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div>
-                  <label className="block text-xs mb-1" style={{ color: 'var(--color-text-tertiary)' }}>Memory Extraction<Tooltip text="How the agent remembers context between runs" /></label>
+                  <label className="block text-xs mb-1" style={{ color: 'var(--hud-text-tertiary)' }}>Memory Extraction<Tooltip text="How the agent remembers context between runs" /></label>
                   <select value={wizard.memoryExtraction} onChange={(e) => setWizard((w) => ({ ...w, memoryExtraction: e.target.value }))}
-                    className="w-full px-2 py-1 rounded text-xs" style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}>
+                    className="w-full px-2 py-1 rounded text-xs" style={{ background: 'var(--hud-bg)', border: '1px solid var(--hud-border)', color: 'var(--hud-text)' }}>
                     <option value="structured_json">Structured JSON</option>
                     <option value="causality_graph">Causality Graph</option>
                     <option value="scratchpad">Scratchpad</option>
@@ -1039,18 +1039,18 @@ function LaunchWizard({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs mb-1" style={{ color: 'var(--color-text-tertiary)' }}>Observation Compression<Tooltip text="How the agent summarizes long tool outputs" /></label>
+                  <label className="block text-xs mb-1" style={{ color: 'var(--hud-text-tertiary)' }}>Observation Compression<Tooltip text="How the agent summarizes long tool outputs" /></label>
                   <select value={wizard.observationCompression} onChange={(e) => setWizard((w) => ({ ...w, observationCompression: e.target.value }))}
-                    className="w-full px-2 py-1 rounded text-xs" style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}>
+                    className="w-full px-2 py-1 rounded text-xs" style={{ background: 'var(--hud-bg)', border: '1px solid var(--hud-border)', color: 'var(--hud-text)' }}>
                     <option value="summarize">Summarize</option>
                     <option value="truncate">Truncate</option>
                     <option value="none">None</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs mb-1" style={{ color: 'var(--color-text-tertiary)' }}>Retrieval Strategy<Tooltip text="How the agent searches your knowledge base" /></label>
+                  <label className="block text-xs mb-1" style={{ color: 'var(--hud-text-tertiary)' }}>Retrieval Strategy<Tooltip text="How the agent searches your knowledge base" /></label>
                   <select value={wizard.retrievalStrategy} onChange={(e) => setWizard((w) => ({ ...w, retrievalStrategy: e.target.value }))}
-                    className="w-full px-2 py-1 rounded text-xs" style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}>
+                    className="w-full px-2 py-1 rounded text-xs" style={{ background: 'var(--hud-bg)', border: '1px solid var(--hud-border)', color: 'var(--hud-text)' }}>
                     <option value="sqlite">BM25 (SQLite FTS5)</option>
                     <option value="hybrid">Hybrid (BM25 + Semantic)</option>
                     <option value="colbert">ColBERTv2</option>
@@ -1058,35 +1058,35 @@ function LaunchWizard({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs mb-1" style={{ color: 'var(--color-text-tertiary)' }}>Task Decomposition<Tooltip text="How the agent breaks complex tasks into steps" /></label>
+                  <label className="block text-xs mb-1" style={{ color: 'var(--hud-text-tertiary)' }}>Task Decomposition<Tooltip text="How the agent breaks complex tasks into steps" /></label>
                   <select value={wizard.taskDecomposition} onChange={(e) => setWizard((w) => ({ ...w, taskDecomposition: e.target.value }))}
-                    className="w-full px-2 py-1 rounded text-xs" style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}>
+                    className="w-full px-2 py-1 rounded text-xs" style={{ background: 'var(--hud-bg)', border: '1px solid var(--hud-border)', color: 'var(--hud-text)' }}>
                     <option value="hierarchical">Hierarchical</option>
                     <option value="phased">Phased</option>
                     <option value="monolithic">Monolithic</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs mb-1" style={{ color: 'var(--color-text-tertiary)' }}>Max Turns</label>
+                  <label className="block text-xs mb-1" style={{ color: 'var(--hud-text-tertiary)' }}>Max Turns</label>
                   <input type="number" value={wizard.maxTurns} onChange={(e) => setWizard((w) => ({ ...w, maxTurns: parseInt(e.target.value, 10) || 25 }))}
-                    className="w-full px-2 py-1 rounded text-xs" style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }} />
+                    className="w-full px-2 py-1 rounded text-xs" style={{ background: 'var(--hud-bg)', border: '1px solid var(--hud-border)', color: 'var(--hud-text)' }} />
                 </div>
                 <div>
-                  <label className="block text-xs mb-1" style={{ color: 'var(--color-text-tertiary)' }}>Temperature</label>
+                  <label className="block text-xs mb-1" style={{ color: 'var(--hud-text-tertiary)' }}>Temperature</label>
                   <input type="number" step="0.1" min="0" max="2" value={wizard.temperature}
                     onChange={(e) => setWizard((w) => ({ ...w, temperature: parseFloat(e.target.value) || 0.3 }))}
-                    className="w-full px-2 py-1 rounded text-xs" style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }} />
+                    className="w-full px-2 py-1 rounded text-xs" style={{ background: 'var(--hud-bg)', border: '1px solid var(--hud-border)', color: 'var(--hud-text)' }} />
                 </div>
                 <div>
-                  <label className="block text-xs mb-1" style={{ color: 'var(--color-text-tertiary)' }}>Budget ($)</label>
+                  <label className="block text-xs mb-1" style={{ color: 'var(--hud-text-tertiary)' }}>Budget ($)</label>
                   <input type="number" step="0.01" value={wizard.budget} onChange={(e) => setWizard((w) => ({ ...w, budget: e.target.value }))}
                     placeholder="Unlimited"
-                    className="w-full px-2 py-1 rounded text-xs" style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }} />
+                    className="w-full px-2 py-1 rounded text-xs" style={{ background: 'var(--hud-bg)', border: '1px solid var(--hud-border)', color: 'var(--hud-text)' }} />
                 </div>
                 <div>
-                  <label className="block text-xs mb-1" style={{ color: 'var(--color-text-tertiary)' }}>Schedule Type</label>
+                  <label className="block text-xs mb-1" style={{ color: 'var(--hud-text-tertiary)' }}>Schedule Type</label>
                   <select value={wizard.scheduleType} onChange={(e) => setWizard((w) => ({ ...w, scheduleType: e.target.value, scheduleValue: e.target.value === 'manual' ? '' : w.scheduleValue }))}
-                    className="w-full px-2 py-1 rounded text-xs" style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}>
+                    className="w-full px-2 py-1 rounded text-xs" style={{ background: 'var(--hud-bg)', border: '1px solid var(--hud-border)', color: 'var(--hud-text)' }}>
                     <option value="manual">Manual</option>
                     <option value="daily">Daily</option>
                     <option value="weekly">Weekly</option>
@@ -1104,11 +1104,11 @@ function LaunchWizard({
               onClick={handleLaunch}
               disabled={launching || !wizard.name.trim()}
               className="flex-1 py-2.5 rounded-lg text-sm font-semibold"
-              style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)', opacity: launching || !wizard.name.trim() ? 0.5 : 1 }}
+              style={{ background: 'var(--hud-accent)', color: 'var(--hud-text-inverse)', opacity: launching || !wizard.name.trim() ? 0.5 : 1 }}
             >
               {launching ? 'Creating...' : 'Launch Agent'}
             </button>
-            <button onClick={onClose} className="px-4 py-2.5 rounded-lg text-sm" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }}>
+            <button onClick={onClose} className="px-4 py-2.5 rounded-lg text-sm" style={{ border: '1px solid var(--hud-border)', color: 'var(--hud-text-dim)' }}>
               Cancel
             </button>
           </div>
@@ -1148,7 +1148,7 @@ function OverflowMenu({
           setOpen((v) => !v);
         }}
         className="p-1 rounded cursor-pointer"
-        style={{ color: 'var(--color-text-tertiary)' }}
+        style={{ color: 'var(--hud-text-tertiary)' }}
         title="More actions"
       >
         <MoreHorizontal size={14} />
@@ -1156,7 +1156,7 @@ function OverflowMenu({
       {open && (
         <div
           className="absolute right-0 top-6 z-20 rounded-lg py-1 min-w-[120px]"
-          style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)', boxShadow: '0 4px 12px rgba(0,0,0,0.15)' }}
+          style={{ background: 'var(--hud-bg)', border: '1px solid var(--hud-border)', boxShadow: '0 4px 12px rgba(0,0,0,0.15)' }}
         >
           <button
             onClick={(e) => {
@@ -1165,7 +1165,7 @@ function OverflowMenu({
               setOpen(false);
             }}
             className="w-full text-left px-3 py-1.5 text-xs cursor-pointer flex items-center gap-2"
-            style={{ color: 'var(--color-error)' }}
+            style={{ color: 'var(--hud-danger)' }}
           >
             <Trash2 size={12} /> Delete
           </button>
@@ -1208,15 +1208,15 @@ function AgentCard({
     <div
       onClick={onClick}
       className="p-4 rounded-lg cursor-pointer transition-colors"
-      style={{ background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)' }}
-      onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--color-accent)')}
-      onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--color-border)')}
+      style={{ background: 'var(--hud-bg-secondary)', border: '1px solid var(--hud-border)' }}
+      onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--hud-accent)')}
+      onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--hud-border)')}
     >
       {/* Row 1: Name + status dot */}
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2 min-w-0">
-          <Bot size={16} style={{ color: 'var(--color-accent)', flexShrink: 0 }} />
-          <span className="font-medium text-sm truncate" style={{ color: 'var(--color-text)' }}>
+          <Bot size={16} style={{ color: 'var(--hud-accent)', flexShrink: 0 }} />
+          <span className="font-medium text-sm truncate" style={{ color: 'var(--hud-text)' }}>
             {agent.name}
           </span>
         </div>
@@ -1224,14 +1224,14 @@ function AgentCard({
       </div>
 
       {/* Row 2: Schedule + last run */}
-      <div className="text-xs mb-2 flex items-center gap-3" style={{ color: 'var(--color-text-tertiary)' }}>
+      <div className="text-xs mb-2 flex items-center gap-3" style={{ color: 'var(--hud-text-tertiary)' }}>
         <span>{formatAgentSchedule(agent)}</span>
         <span>·</span>
         <span>Last run: {formatRelativeTime(agent.last_run_at)}</span>
       </div>
 
       {/* Row 3: Stats */}
-      <div className="flex items-center gap-4 mb-3 text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+      <div className="flex items-center gap-4 mb-3 text-xs" style={{ color: 'var(--hud-text-dim)' }}>
         <span className="flex items-center gap-1">
           <Activity size={11} />
           {agent.total_runs ?? 0} runs
@@ -1245,23 +1245,23 @@ function AgentCard({
       {/* Budget progress bar */}
       {(agent.config?.max_cost as number) > 0 && (
         <div className="mb-3">
-          <div className="flex justify-between text-xs mb-1" style={{ color: 'var(--color-text-tertiary)' }}>
+          <div className="flex justify-between text-xs mb-1" style={{ color: 'var(--hud-text-tertiary)' }}>
             <span>Budget</span>
             <span>
               {formatCost(agent.total_cost)} / ${(agent.config?.max_cost as number).toFixed(0)}
             </span>
           </div>
-          <div className="w-full rounded-full h-1.5" style={{ background: 'var(--color-bg)' }}>
+          <div className="w-full rounded-full h-1.5" style={{ background: 'var(--hud-bg)' }}>
             <div
               className="h-1.5 rounded-full transition-all"
               style={{
                 width: `${Math.min(100, ((agent.total_cost ?? 0) / (agent.config?.max_cost as number)) * 100)}%`,
                 background:
                   ((agent.total_cost ?? 0) / (agent.config?.max_cost as number)) > 0.9
-                    ? 'var(--color-error)'
+                    ? 'var(--hud-danger)'
                     : ((agent.total_cost ?? 0) / (agent.config?.max_cost as number)) > 0.75
-                      ? 'var(--color-warning)'
-                      : 'var(--color-success)',
+                      ? 'var(--hud-warning)'
+                      : 'var(--hud-success)',
               }}
             />
           </div>
@@ -1273,7 +1273,7 @@ function AgentCard({
         <button
           onClick={(e) => { e.stopPropagation(); onChat(agent.id); }}
           className="p-1.5 rounded cursor-pointer transition-colors"
-          style={{ background: 'var(--color-bg-tertiary)', color: 'var(--color-text-secondary)' }}
+          style={{ background: 'var(--hud-bg-tertiary)', color: 'var(--hud-text-dim)' }}
           title="Chat with agent"
         >
           <MessageSquare size={13} />
@@ -1281,7 +1281,7 @@ function AgentCard({
         <button
           onClick={(e) => { e.stopPropagation(); onEdit(agent.id); }}
           className="p-1.5 rounded cursor-pointer transition-colors"
-          style={{ background: 'var(--color-bg-tertiary)', color: 'var(--color-text-secondary)' }}
+          style={{ background: 'var(--hud-bg-tertiary)', color: 'var(--hud-text-dim)' }}
           title="Edit agent"
         >
           <Pencil size={13} />
@@ -1289,7 +1289,7 @@ function AgentCard({
         <button
           onClick={() => onRun(agent.id)}
           className="flex items-center gap-1 px-2 py-1 rounded text-xs cursor-pointer transition-colors"
-          style={{ background: 'var(--color-accent)' + '15', color: 'var(--color-accent)' }}
+          style={{ background: 'var(--hud-accent)' + '15', color: 'var(--hud-accent)' }}
           title="Run now"
         >
           <Zap size={11} /> Run Now
@@ -1298,7 +1298,7 @@ function AgentCard({
           <button
             onClick={() => onPause(agent.id)}
             className="p-1 rounded cursor-pointer"
-            style={{ color: 'var(--color-text-secondary)' }}
+            style={{ color: 'var(--hud-text-dim)' }}
             title="Pause"
           >
             <Pause size={13} />
@@ -1308,7 +1308,7 @@ function AgentCard({
           <button
             onClick={() => onResume(agent.id)}
             className="p-1 rounded cursor-pointer"
-            style={{ color: 'var(--color-success)' }}
+            style={{ color: 'var(--hud-success)' }}
             title="Resume"
           >
             <Play size={13} />
@@ -1318,7 +1318,7 @@ function AgentCard({
           <button
             onClick={() => onRecover(agent.id)}
             className="flex items-center gap-1 px-2 py-1 rounded text-xs cursor-pointer"
-            style={{ background: 'var(--color-error)20', color: 'var(--color-error)' }}
+            style={{ background: 'var(--hud-danger)20', color: 'var(--hud-danger)' }}
             title="Recover agent"
           >
             <AlertTriangle size={11} /> Recover
@@ -1353,15 +1353,15 @@ function AgentInstructionSection({ agent, onAgentUpdated }: { agent: ManagedAgen
   return (
     <div
       className="p-3 rounded-lg"
-      style={{ background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)' }}
+      style={{ background: 'var(--hud-bg-secondary)', border: '1px solid var(--hud-border)' }}
     >
       <div className="flex items-center gap-2 mb-2">
-        <h3 className="text-sm font-semibold" style={{ color: 'var(--color-text)' }}>Instruction</h3>
+        <h3 className="text-sm font-semibold" style={{ color: 'var(--hud-text)' }}>Instruction</h3>
         {!editing && (
           <button
             onClick={() => { setDraft(currentInstruction); setEditing(true); }}
             className="text-xs px-2 py-0.5 rounded cursor-pointer"
-            style={{ color: 'var(--color-accent)', border: '1px solid var(--color-accent)', opacity: 0.8 }}
+            style={{ color: 'var(--hud-accent)', border: '1px solid var(--hud-accent)', opacity: 0.8 }}
           >
             Edit
           </button>
@@ -1375,15 +1375,15 @@ function AgentInstructionSection({ agent, onAgentUpdated }: { agent: ManagedAgen
             onChange={(e) => setDraft(e.target.value)}
             rows={3}
             className="w-full px-3 py-2 rounded-lg text-sm bg-transparent resize-none"
-            style={{ border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+            style={{ border: '1px solid var(--hud-border)', color: 'var(--hud-text)' }}
           />
           <div className="flex gap-2">
-            <button onClick={save} className="text-xs px-3 py-1 rounded font-medium cursor-pointer" style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}>Save</button>
-            <button onClick={() => setEditing(false)} className="text-xs px-3 py-1 rounded cursor-pointer" style={{ color: 'var(--color-text-tertiary)', border: '1px solid var(--color-border)' }}>Cancel</button>
+            <button onClick={save} className="text-xs px-3 py-1 rounded font-medium cursor-pointer" style={{ background: 'var(--hud-accent)', color: 'var(--hud-text-inverse)' }}>Save</button>
+            <button onClick={() => setEditing(false)} className="text-xs px-3 py-1 rounded cursor-pointer" style={{ color: 'var(--hud-text-tertiary)', border: '1px solid var(--hud-border)' }}>Cancel</button>
           </div>
         </div>
       ) : (
-        <p className="text-sm" style={{ color: currentInstruction ? 'var(--color-text)' : 'var(--color-text-tertiary)' }}>
+        <p className="text-sm" style={{ color: currentInstruction ? 'var(--hud-text)' : 'var(--hud-text-tertiary)' }}>
           {currentInstruction || '(No instruction set — click Edit to add one)'}
         </p>
       )}
@@ -1457,15 +1457,15 @@ function AgentConfigGrid({ agent, onAgentUpdated }: { agent: ManagedAgent; onAge
   }
 
   const modelStatusDot = modelAvailable === 'available'
-    ? 'var(--color-success)'
+    ? 'var(--hud-success)'
     : modelAvailable === 'unavailable'
-      ? 'var(--color-error)'
-      : 'var(--color-text-tertiary)';
+      ? 'var(--hud-danger)'
+      : 'var(--hud-text-tertiary)';
 
   const rows: [string, React.ReactNode][] = [
     ['Intelligence', editingModel ? (
       changingModel ? (
-        <span className="text-sm" style={{ color: 'var(--color-text-tertiary)' }}>Switching model...</span>
+        <span className="text-sm" style={{ color: 'var(--hud-text-tertiary)' }}>Switching model...</span>
       ) : (
         <select
           autoFocus
@@ -1473,12 +1473,12 @@ function AgentConfigGrid({ agent, onAgentUpdated }: { agent: ManagedAgent; onAge
           onChange={(e) => changeModel(e.target.value)}
           onBlur={() => setEditingModel(false)}
           className="text-sm rounded px-1 py-0.5"
-          style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+          style={{ background: 'var(--hud-bg)', border: '1px solid var(--hud-border)', color: 'var(--hud-text)' }}
         >
           {models.map((m) => {
             const installed = isModelInstalled(m);
             return (
-              <option key={m} value={m} style={!installed ? { color: 'var(--color-text-tertiary)' } : undefined}>
+              <option key={m} value={m} style={!installed ? { color: 'var(--hud-text-tertiary)' } : undefined}>
                 {m}{!installed ? ' (not installed)' : ''}
               </option>
             );
@@ -1502,16 +1502,16 @@ function AgentConfigGrid({ agent, onAgentUpdated }: { agent: ManagedAgent; onAge
                 : 'Could not check model status'
           }
         />
-        <span style={{ color: 'var(--color-text)' }}>{currentModel}</span>
+        <span style={{ color: 'var(--hud-text)' }}>{currentModel}</span>
         {modelAvailable === 'unavailable' && (
-          <span className="text-xs" style={{ color: 'var(--color-error)' }}>Not available</span>
+          <span className="text-xs" style={{ color: 'var(--hud-danger)' }}>Not available</span>
         )}
         <button
           onClick={startEditingModel}
           className="text-xs px-2 py-0.5 rounded cursor-pointer"
           style={{
-            color: modelAvailable === 'unavailable' ? 'var(--color-error)' : 'var(--color-accent)',
-            border: `1px solid ${modelAvailable === 'unavailable' ? 'var(--color-error)' : 'var(--color-accent)'}`,
+            color: modelAvailable === 'unavailable' ? 'var(--hud-danger)' : 'var(--hud-accent)',
+            border: `1px solid ${modelAvailable === 'unavailable' ? 'var(--hud-danger)' : 'var(--hud-accent)'}`,
             opacity: 0.8,
           }}
         >
@@ -1530,8 +1530,8 @@ function AgentConfigGrid({ agent, onAgentUpdated }: { agent: ManagedAgent; onAge
     <div className="grid grid-cols-2 gap-x-6 gap-y-1.5">
       {rows.map(([label, value]) => (
         <div key={label as string} className="flex gap-2 items-center text-sm">
-          <span className="font-medium" style={{ color: 'var(--color-text-secondary)', minWidth: 110 }}>{label}</span>
-          <span style={{ color: 'var(--color-text)' }}>{value}</span>
+          <span className="font-medium" style={{ color: 'var(--hud-text-dim)', minWidth: 110 }}>{label}</span>
+          <span style={{ color: 'var(--hud-text)' }}>{value}</span>
         </div>
       ))}
     </div>
@@ -1794,20 +1794,20 @@ function InteractTab({ agentId, agentStatus, onRunStateChange }: { agentId: stri
       <div className="flex items-center justify-between mb-2">
         <div
           className="flex items-center gap-2 text-sm font-medium"
-          style={{ color: 'var(--color-text)' }}
+          style={{ color: 'var(--hud-text)' }}
         >
-          <Activity size={14} style={{ color: 'var(--color-accent)' }} />
+          <Activity size={14} style={{ color: 'var(--hud-accent)' }} />
           Activity trace
         </div>
         <div
           className="flex items-center gap-2 text-xs"
-          style={{ color: 'var(--color-text-tertiary)' }}
+          style={{ color: 'var(--hud-text-tertiary)' }}
         >
           {isBusy ? (
             <>
               <span
                 className="inline-block w-2 h-2 rounded-full animate-pulse"
-                style={{ background: 'var(--color-accent)' }}
+                style={{ background: 'var(--hud-accent)' }}
               />
               Running{elapsedMs > 0 ? ` · ${(elapsedMs / 1000).toFixed(1)}s` : ''}
             </>
@@ -1826,15 +1826,15 @@ function InteractTab({ agentId, agentStatus, onRunStateChange }: { agentId: stri
       <div
         className="flex-1 overflow-y-auto rounded-lg p-3 space-y-3"
         style={{
-          background: 'var(--color-bg-secondary)',
-          border: '1px solid var(--color-border)',
+          background: 'var(--hud-bg-secondary)',
+          border: '1px solid var(--hud-border)',
           maxHeight: 'calc(100vh - 360px)',
           minHeight: 200,
         }}
       >
         {question && (
-          <div className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
-            <span style={{ color: 'var(--color-text-secondary)' }}>Question:</span> {question}
+          <div className="text-xs" style={{ color: 'var(--hud-text-tertiary)' }}>
+            <span style={{ color: 'var(--hud-text-dim)' }}>Question:</span> {question}
           </div>
         )}
 
@@ -1843,8 +1843,8 @@ function InteractTab({ agentId, agentStatus, onRunStateChange }: { agentId: stri
             className="text-sm px-3 py-2 rounded-lg"
             style={{
               background: 'rgba(255,80,80,0.08)',
-              border: '1px solid var(--color-error)',
-              color: 'var(--color-error)',
+              border: '1px solid var(--hud-danger)',
+              color: 'var(--hud-danger)',
             }}
           >
             {errorMsg}
@@ -1861,11 +1861,11 @@ function InteractTab({ agentId, agentStatus, onRunStateChange }: { agentId: stri
                 <div
                   key={it.id}
                   className="flex items-center gap-2 text-sm"
-                  style={{ color: 'var(--color-text-secondary)' }}
+                  style={{ color: 'var(--hud-text-dim)' }}
                 >
                   <span
                     className="inline-block w-2 h-2 rounded-full animate-pulse"
-                    style={{ background: 'var(--color-accent)' }}
+                    style={{ background: 'var(--hud-accent)' }}
                   />
                   {it.label}
                 </div>
@@ -1873,9 +1873,9 @@ function InteractTab({ agentId, agentStatus, onRunStateChange }: { agentId: stri
             )}
             <div
               className="flex items-center gap-2 text-sm"
-              style={{ color: 'var(--color-text-secondary)' }}
+              style={{ color: 'var(--hud-text-dim)' }}
             >
-              <Loader2 size={13} className="animate-spin" style={{ color: 'var(--color-accent)' }} />
+              <Loader2 size={13} className="animate-spin" style={{ color: 'var(--hud-accent)' }} />
               {activity || 'Agent is working…'}
             </div>
           </>
@@ -1893,12 +1893,12 @@ function InteractTab({ agentId, agentStatus, onRunStateChange }: { agentId: stri
               <div
                 className="px-3 py-2 rounded-lg text-sm"
                 style={{
-                  background: 'var(--color-bg)',
-                  border: '1px solid var(--color-border)',
-                  color: 'var(--color-text)',
+                  background: 'var(--hud-bg)',
+                  border: '1px solid var(--hud-border)',
+                  color: 'var(--hud-text)',
                 }}
               >
-                <div className="text-xs mb-1" style={{ color: 'var(--color-text-tertiary)' }}>
+                <div className="text-xs mb-1" style={{ color: 'var(--hud-text-tertiary)' }}>
                   Result
                 </div>
                 <div className="prose prose-sm prose-invert max-w-none">
@@ -1909,7 +1909,7 @@ function InteractTab({ agentId, agentStatus, onRunStateChange }: { agentId: stri
               traceSteps.length === 0 && (
                 <div
                   className="text-sm text-center py-8"
-                  style={{ color: 'var(--color-text-tertiary)' }}
+                  style={{ color: 'var(--hud-text-tertiary)' }}
                 >
                   No runs yet. Ask a question below to run the agent.
                 </div>
@@ -1921,7 +1921,7 @@ function InteractTab({ agentId, agentStatus, onRunStateChange }: { agentId: stri
       </div>
 
       {/* ── Follow-up chat input ───────────────────────────── */}
-      <div className="mt-3 pt-3" style={{ borderTop: '1px solid var(--color-border)' }}>
+      <div className="mt-3 pt-3" style={{ borderTop: '1px solid var(--hud-border)' }}>
         <textarea
           value={input}
           onChange={(e) => setInput(e.target.value)}
@@ -1935,14 +1935,14 @@ function InteractTab({ agentId, agentStatus, onRunStateChange }: { agentId: stri
           disabled={isBusy}
           className="w-full px-3 py-2 rounded-lg text-sm bg-transparent outline-none resize-none"
           style={{
-            border: '1px solid var(--color-border)',
-            color: 'var(--color-text)',
+            border: '1px solid var(--hud-border)',
+            color: 'var(--hud-text)',
             minHeight: 64,
             opacity: isBusy ? 0.6 : 1,
           }}
         />
         <div className="flex items-center justify-between mt-2">
-          <span className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
+          <span className="text-xs" style={{ color: 'var(--hud-text-tertiary)' }}>
             Sends your question as an ad-hoc run — results appear in the trace above.
           </span>
           <button
@@ -1950,8 +1950,8 @@ function InteractTab({ agentId, agentStatus, onRunStateChange }: { agentId: stri
             disabled={isBusy || !input.trim()}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm cursor-pointer font-medium"
             style={{
-              background: 'var(--color-accent)',
-              color: 'var(--color-on-accent)',
+              background: 'var(--hud-accent)',
+              color: 'var(--hud-text-inverse)',
               opacity: isBusy || !input.trim() ? 0.5 : 1,
             }}
           >
@@ -2039,7 +2039,7 @@ function ChannelsTab({ agentId }: { agentId: string }) {
   return (
     <div style={{ padding: 16 }}>
       <div style={{
-        color: 'var(--color-text-secondary)',
+        color: 'var(--hud-text-dim)',
         fontSize: 12, marginBottom: 12,
       }}>
         Data sources your agent can search across
@@ -2060,8 +2060,8 @@ function ChannelsTab({ agentId }: { agentId: string }) {
             <div
               key={c.connector_id}
               style={{
-                background: 'var(--color-bg-secondary)',
-                border: '1px solid color-mix(in srgb, var(--color-success) 22%, transparent)',
+                background: 'var(--hud-bg-secondary)',
+                border: '1px solid color-mix(in srgb, var(--hud-success) 22%, transparent)',
                 borderRadius: 6,
                 overflow: 'hidden',
                 gridColumn: isReconnecting ? '1 / -1' : undefined,
@@ -2076,7 +2076,7 @@ function ChannelsTab({ agentId }: { agentId: string }) {
                   <div style={{ fontSize: 14, fontWeight: 600 }}>
                     {c.display_name}
                   </div>
-                  <div style={{ fontSize: 12, color: c.chunks > 0 ? 'var(--color-success)' : 'var(--color-warning)' }}>
+                  <div style={{ fontSize: 12, color: c.chunks > 0 ? 'var(--hud-success)' : 'var(--hud-warning)' }}>
                     {c.chunks > 0
                       ? `${c.chunks.toLocaleString()} ${unit}`
                       : 'Connected — no data synced yet'}
@@ -2087,8 +2087,8 @@ function ChannelsTab({ agentId }: { agentId: string }) {
                   style={{
                     fontSize: 10, padding: '3px 10px',
                     background: 'transparent',
-                    color: 'var(--color-text-secondary)',
-                    border: '1px solid var(--color-border)',
+                    color: 'var(--hud-text-dim)',
+                    border: '1px solid var(--hud-border)',
                     borderRadius: 4, cursor: 'pointer',
                   }}
                 >
@@ -2097,11 +2097,11 @@ function ChannelsTab({ agentId }: { agentId: string }) {
               </div>
               {isReconnecting && meta?.steps && (
                 <div style={{
-                  borderTop: '1px solid var(--color-border)',
+                  borderTop: '1px solid var(--hud-border)',
                   padding: 12,
                 }}>
                   <div style={{
-                    fontSize: 12, color: 'var(--color-warning)',
+                    fontSize: 12, color: 'var(--hud-warning)',
                     marginBottom: 8,
                   }}>
                     Re-enter credentials to reconnect this source.
@@ -2110,14 +2110,14 @@ function ChannelsTab({ agentId }: { agentId: string }) {
                     <div
                       key={i}
                       style={{
-                        background: 'var(--color-bg)',
-                        border: '1px solid var(--color-border)',
+                        background: 'var(--hud-bg)',
+                        border: '1px solid var(--hud-border)',
                         borderRadius: 6, padding: 10,
                         marginBottom: 8,
                       }}
                     >
                       <div style={{
-                        color: 'var(--color-accent-purple)', fontSize: 10,
+                        color: 'var(--hud-accent-purple)', fontSize: 10,
                         fontWeight: 600, marginBottom: 3,
                       }}>
                         STEP {i + 1}
@@ -2131,7 +2131,7 @@ function ChannelsTab({ agentId }: { agentId: string }) {
                           target="_blank"
                           rel="noopener noreferrer"
                           style={{
-                            color: 'var(--color-accent)', fontSize: 11,
+                            color: 'var(--hud-accent)', fontSize: 11,
                             textDecoration: 'underline',
                           }}
                         >
@@ -2170,8 +2170,8 @@ function ChannelsTab({ agentId }: { agentId: string }) {
               <div
                 key={c.connector_id}
                 style={{
-                  background: 'var(--color-bg-secondary)',
-                  border: '1px dashed var(--color-border)',
+                  background: 'var(--hud-bg-secondary)',
+                  border: '1px dashed var(--hud-border)',
                   borderRadius: 6, overflow: 'hidden',
                   opacity: isExpanded ? 1 : 0.6,
                   gridColumn: isExpanded ? '1 / -1' : undefined,
@@ -2190,16 +2190,16 @@ function ChannelsTab({ agentId }: { agentId: string }) {
                   <span style={{ fontSize: 20 }}>{iconMap[c.connector_id] || '\uD83D\uDD17'}</span>
                   <div style={{ flex: 1 }}>
                     <div style={{ fontSize: 14, fontWeight: 600,
-                      color: 'var(--color-text-secondary)' }}>
+                      color: 'var(--hud-text-dim)' }}>
                       {c.display_name}
                     </div>
                     <div style={{ fontSize: 12,
-                      color: 'var(--color-text-secondary)' }}>
+                      color: 'var(--hud-text-dim)' }}>
                       Not connected
                     </div>
                   </div>
                   <span style={{
-                    color: 'var(--color-accent-purple)', fontSize: 11, fontWeight: 500,
+                    color: 'var(--hud-accent-purple)', fontSize: 11, fontWeight: 500,
                   }}>
                     {isExpanded ? '\u2715 Close' : '+ Add'}
                   </span>
@@ -2208,21 +2208,21 @@ function ChannelsTab({ agentId }: { agentId: string }) {
                 {/* Inline setup panel */}
                 {isExpanded && meta?.steps && (
                   <div style={{
-                    borderTop: '1px solid var(--color-border)',
+                    borderTop: '1px solid var(--hud-border)',
                     padding: 12,
                   }}>
                     {meta.steps.map((step, i) => (
                       <div
                         key={i}
                         style={{
-                          background: 'var(--color-bg)',
-                          border: '1px solid var(--color-border)',
+                          background: 'var(--hud-bg)',
+                          border: '1px solid var(--hud-border)',
                           borderRadius: 6, padding: 10,
                           marginBottom: 8,
                         }}
                       >
                         <div style={{
-                          color: 'var(--color-accent-purple)', fontSize: 10,
+                          color: 'var(--hud-accent-purple)', fontSize: 10,
                           fontWeight: 600, marginBottom: 3,
                         }}>
                           STEP {i + 1}
@@ -2238,7 +2238,7 @@ function ChannelsTab({ agentId }: { agentId: string }) {
                             target="_blank"
                             rel="noopener noreferrer"
                             style={{
-                              color: 'var(--color-accent)', fontSize: 11,
+                              color: 'var(--hud-accent)', fontSize: 11,
                               textDecoration: 'underline',
                             }}
                           >
@@ -2257,7 +2257,7 @@ function ChannelsTab({ agentId }: { agentId: string }) {
                       />
                     )}
                     <div style={{
-                      fontSize: 10, color: 'var(--color-text-secondary)',
+                      fontSize: 10, color: 'var(--hud-text-dim)',
                       textAlign: 'center', marginTop: 8,
                     }}>
                       {'\uD83D\uDD12'} Read-only access {'\u00B7'} No data leaves your device
@@ -2316,9 +2316,9 @@ function InlineConnectForm({
           type={f.type || 'text'}
           style={{
             width: '100%', padding: '7px 10px',
-            background: 'var(--color-bg)',
-            border: '1px solid var(--color-border)',
-            borderRadius: 4, color: 'var(--color-text)',
+            background: 'var(--hud-bg)',
+            border: '1px solid var(--hud-border)',
+            borderRadius: 4, color: 'var(--hud-text)',
             fontSize: 12, marginBottom: 6,
             boxSizing: 'border-box',
           }}
@@ -2329,8 +2329,8 @@ function InlineConnectForm({
         disabled={loading || !allFilled}
         style={{
           width: '100%', padding: 8,
-          background: loading || !allFilled ? 'var(--color-disabled-bg)' : 'var(--color-accent-purple)',
-          color: 'var(--color-on-accent)', border: 'none',
+          background: loading || !allFilled ? 'var(--hud-bg-tertiary)' : 'var(--hud-accent-purple)',
+          color: 'var(--hud-text-inverse)', border: 'none',
           borderRadius: 6, fontSize: 12, cursor: 'pointer',
         }}
       >
@@ -2415,33 +2415,33 @@ function SendBlueWebhookStep({
   };
 
   return (
-    <div style={{ borderTop: '1px solid var(--color-border)', padding: 14, background: 'var(--color-bg)' }}>
+    <div style={{ borderTop: '1px solid var(--hud-border)', padding: 14, background: 'var(--hud-bg)' }}>
       <div style={{
-        background: 'color-mix(in srgb, var(--color-success) 10%, var(--color-bg))', border: '1px solid color-mix(in srgb, var(--color-success) 22%, transparent)',
+        background: 'color-mix(in srgb, var(--hud-success) 10%, var(--hud-bg))', border: '1px solid color-mix(in srgb, var(--hud-success) 22%, transparent)',
         borderRadius: 6, padding: 12, marginBottom: 12, textAlign: 'center',
       }}>
-        <div style={{ fontSize: 11, color: 'var(--color-success)', fontWeight: 600, marginBottom: 4 }}>
+        <div style={{ fontSize: 11, color: 'var(--hud-success)', fontWeight: 600, marginBottom: 4 }}>
           {'\u2713'} Your agent is now reachable via iMessage / SMS
         </div>
-        <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--color-success)' }}>{selectedNumber}</div>
+        <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--hud-success)' }}>{selectedNumber}</div>
       </div>
 
       {/* Webhook / ngrok step */}
       <div style={{ marginTop: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-          <span style={{ background: 'var(--color-accent-purple)', color: 'var(--color-on-accent)', borderRadius: '50%', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>4</span>
+          <span style={{ background: 'var(--hud-accent-purple)', color: 'var(--hud-text-inverse)', borderRadius: '50%', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>4</span>
           <span style={{ fontSize: 12, fontWeight: 600 }}>Set up webhook to receive texts</span>
         </div>
         <div style={{
           fontSize: 11, lineHeight: 1.6,
-          color: 'var(--color-text-secondary)',
+          color: 'var(--hud-text-dim)',
           padding: '8px 10px', marginBottom: 10,
-          background: 'var(--color-bg-secondary)',
+          background: 'var(--hud-bg-secondary)',
           borderRadius: 6,
-          borderLeft: '3px solid var(--color-accent, var(--color-accent-purple))',
+          borderLeft: '3px solid var(--hud-accent-purple)',
         }}>
-          <div><strong>1.</strong> Open a terminal and run: <code style={{ color: 'var(--color-accent)', background: 'var(--color-bg)', padding: '1px 4px', borderRadius: 3 }}>ngrok http 8000</code></div>
-          <div style={{ marginTop: 4 }}><strong>2.</strong> Copy the <code style={{ color: 'var(--color-accent)', background: 'var(--color-bg)', padding: '1px 4px', borderRadius: 3 }}>https://</code> forwarding URL</div>
+          <div><strong>1.</strong> Open a terminal and run: <code style={{ color: 'var(--hud-accent)', background: 'var(--hud-bg)', padding: '1px 4px', borderRadius: 3 }}>ngrok http 8000</code></div>
+          <div style={{ marginTop: 4 }}><strong>2.</strong> Copy the <code style={{ color: 'var(--hud-accent)', background: 'var(--hud-bg)', padding: '1px 4px', borderRadius: 3 }}>https://</code> forwarding URL</div>
           <div style={{ marginTop: 4 }}><strong>3.</strong> Paste it below and click "Register Webhook"</div>
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
@@ -2450,9 +2450,9 @@ function SendBlueWebhookStep({
             onChange={(e) => { setWebhookUrl(e.target.value); setWebhookStatus('idle'); }}
             placeholder="https://abc123.ngrok-free.app"
             style={{
-              flex: 1, padding: '7px 10px', background: 'var(--color-bg-secondary)',
-              border: '1px solid var(--color-border)', borderRadius: 4,
-              color: 'var(--color-text)', fontSize: 12, boxSizing: 'border-box' as const,
+              flex: 1, padding: '7px 10px', background: 'var(--hud-bg-secondary)',
+              border: '1px solid var(--hud-border)', borderRadius: 4,
+              color: 'var(--hud-text)', fontSize: 12, boxSizing: 'border-box' as const,
             }}
           />
           <button
@@ -2460,8 +2460,8 @@ function SendBlueWebhookStep({
             disabled={!webhookUrl.trim() || webhookStatus === 'registering'}
             style={{
               fontSize: 11, padding: '7px 14px', whiteSpace: 'nowrap' as const,
-              background: webhookStatus === 'done' ? 'var(--color-success)' : 'var(--color-accent-purple)',
-              color: 'var(--color-on-accent)', border: 'none', borderRadius: 5,
+              background: webhookStatus === 'done' ? 'var(--hud-success)' : 'var(--hud-accent-purple)',
+              color: 'var(--hud-text-inverse)', border: 'none', borderRadius: 5,
               cursor: 'pointer', fontWeight: 600,
               opacity: !webhookUrl.trim() || webhookStatus === 'registering' ? 0.5 : 1,
             }}
@@ -2473,17 +2473,17 @@ function SendBlueWebhookStep({
           </button>
         </div>
         {webhookStatus === 'done' && (
-          <div style={{ fontSize: 11, color: 'var(--color-success)', marginTop: 6 }}>
+          <div style={{ fontSize: 11, color: 'var(--hud-success)', marginTop: 6 }}>
             Webhook registered! Incoming texts will be forwarded to your agent.
           </div>
         )}
         {webhookStatus === 'error' && (
-          <div style={{ fontSize: 11, color: 'var(--color-error)', marginTop: 6 }}>
+          <div style={{ fontSize: 11, color: 'var(--hud-danger)', marginTop: 6 }}>
             Failed to register. Check your ngrok URL and try again.
           </div>
         )}
-        <div style={{ fontSize: 10, color: 'var(--color-text-tertiary)', marginTop: 8 }}>
-          Don't have ngrok? <a href="https://ngrok.com/download" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--color-accent)', textDecoration: 'underline' }}>Download it free</a>
+        <div style={{ fontSize: 10, color: 'var(--hud-text-tertiary)', marginTop: 8 }}>
+          Don't have ngrok? <a href="https://ngrok.com/download" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--hud-accent)', textDecoration: 'underline' }}>Download it free</a>
         </div>
       </div>
     </div>
@@ -2541,26 +2541,26 @@ function SendBlueWizard({
   };
 
   const cardStyle: React.CSSProperties = {
-    background: 'var(--color-bg-secondary)',
-    border: isActive ? '1px solid color-mix(in srgb, var(--color-success) 22%, transparent)' : '1px dashed var(--color-border)',
+    background: 'var(--hud-bg-secondary)',
+    border: isActive ? '1px solid color-mix(in srgb, var(--hud-success) 22%, transparent)' : '1px dashed var(--hud-border)',
     borderRadius: 8, marginBottom: 10, overflow: 'hidden',
   };
 
   const btnPrimary: React.CSSProperties = {
-    fontSize: 12, padding: '7px 18px', background: 'var(--color-accent-purple)', color: 'var(--color-on-accent)',
+    fontSize: 12, padding: '7px 18px', background: 'var(--hud-accent-purple)', color: 'var(--hud-text-inverse)',
     border: 'none', borderRadius: 5, cursor: 'pointer', fontWeight: 600,
   };
 
   const btnSecondary: React.CSSProperties = {
     fontSize: 11, padding: '5px 14px', background: 'transparent',
-    color: 'var(--color-text-secondary)', border: '1px solid var(--color-border)',
+    color: 'var(--hud-text-dim)', border: '1px solid var(--hud-border)',
     borderRadius: 4, cursor: 'pointer',
   };
 
   const inputStyle: React.CSSProperties = {
-    width: '100%', padding: '7px 10px', background: 'var(--color-bg-secondary)',
-    border: '1px solid var(--color-border)', borderRadius: 4,
-    color: 'var(--color-text)', fontSize: 12, boxSizing: 'border-box',
+    width: '100%', padding: '7px 10px', background: 'var(--hud-bg-secondary)',
+    border: '1px solid var(--hud-border)', borderRadius: 4,
+    color: 'var(--hud-text)', fontSize: 12, boxSizing: 'border-box',
   };
 
   const handleVerify = async () => {
@@ -2638,7 +2638,7 @@ function SendBlueWizard({
           <span style={{ fontSize: 18, marginRight: 10 }}>{'\uD83D\uDCAC'}</span>
           <div style={{ flex: 1 }}>
             <div style={{ fontWeight: 600, fontSize: 13 }}>iMessage / SMS</div>
-            <div style={{ fontSize: 11, color: healthy ? 'var(--color-success)' : 'var(--color-warning)' }}>
+            <div style={{ fontSize: 11, color: healthy ? 'var(--hud-success)' : 'var(--hud-warning)' }}>
               {healthy ? `Active on ${activeNumber}` : `Disconnected — ${activeNumber}`}
             </div>
           </div>
@@ -2653,8 +2653,8 @@ function SendBlueWizard({
               </button>
             )}
             <span style={{
-              background: healthy ? 'color-mix(in srgb, var(--color-success) 22%, transparent)' : 'color-mix(in srgb, var(--color-warning) 18%, var(--color-bg))',
-              color: healthy ? 'var(--color-success)' : 'var(--color-warning)',
+              background: healthy ? 'color-mix(in srgb, var(--hud-success) 22%, transparent)' : 'color-mix(in srgb, var(--hud-warning) 18%, var(--hud-bg))',
+              color: healthy ? 'var(--hud-success)' : 'var(--hud-warning)',
               padding: '2px 8px', borderRadius: 10, fontSize: 10, fontWeight: 600,
             }}>{healthy ? 'Active' : 'Disconnected'}</span>
             <button onClick={() => setExpanded(true)} style={btnSecondary}>
@@ -2674,20 +2674,20 @@ function SendBlueWizard({
           <span style={{ fontSize: 18, marginRight: 10 }}>{'\uD83D\uDCAC'}</span>
           <div style={{ flex: 1 }}>
             <div style={{ fontWeight: 600, fontSize: 13 }}>iMessage / SMS</div>
-            <div style={{ fontSize: 11, color: 'var(--color-success)' }}>Active on {activeNumber}</div>
+            <div style={{ fontSize: 11, color: 'var(--hud-success)' }}>Active on {activeNumber}</div>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button onClick={() => setExpanded(false)} style={btnSecondary}>Collapse</button>
-            <button onClick={() => onRemove(binding!.id)} style={{ ...btnSecondary, color: 'var(--color-error)' }}>Remove</button>
+            <button onClick={() => onRemove(binding!.id)} style={{ ...btnSecondary, color: 'var(--hud-danger)' }}>Remove</button>
           </div>
         </div>
-        <div style={{ borderTop: '1px solid var(--color-border)', padding: 14, background: 'var(--color-bg)' }}>
+        <div style={{ borderTop: '1px solid var(--hud-border)', padding: 14, background: 'var(--hud-bg)' }}>
           <div style={{ fontSize: 12, marginBottom: 10, lineHeight: 1.6 }}>
             {'\u2192'} Text <strong>{activeNumber}</strong> from any phone to talk to your agent.
             Responses arrive as iMessage (blue bubbles) when possible, SMS otherwise.
           </div>
 
-          <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginBottom: 8, fontWeight: 600 }}>
+          <div style={{ fontSize: 11, color: 'var(--hud-text-dim)', marginBottom: 8, fontWeight: 600 }}>
             Send a test message
           </div>
           <div style={{ display: 'flex', gap: 6 }}>
@@ -2705,7 +2705,7 @@ function SendBlueWizard({
               {testSent ? 'Sent!' : 'Send Test'}
             </button>
           </div>
-          {error && <div style={{ color: 'var(--color-error)', fontSize: 11, marginTop: 6 }}>{error}</div>}
+          {error && <div style={{ color: 'var(--hud-danger)', fontSize: 11, marginTop: 6 }}>{error}</div>}
         </div>
       </div>
     );
@@ -2722,13 +2722,13 @@ function SendBlueWizard({
         <span style={{ fontSize: 18, marginRight: 10 }}>{'\uD83D\uDCAC'}</span>
         <div style={{ flex: 1 }}>
           <div style={{ fontWeight: 600, fontSize: 13 }}>iMessage / SMS</div>
-          <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
+          <div style={{ fontSize: 11, color: 'var(--hud-text-dim)' }}>
             Your agent gets its own phone number — text it via iMessage or SMS
           </div>
         </div>
         <button
           onClick={(e) => { e.stopPropagation(); setStep(step === 'idle' ? 'creds' : 'idle'); }}
-          style={{ fontSize: 10, padding: '3px 12px', background: 'var(--color-accent-purple)', color: 'var(--color-on-accent)', border: 'none', borderRadius: 5, cursor: 'pointer', fontWeight: 600 }}
+          style={{ fontSize: 10, padding: '3px 12px', background: 'var(--hud-accent-purple)', color: 'var(--hud-text-inverse)', border: 'none', borderRadius: 5, cursor: 'pointer', fontWeight: 600 }}
         >
           {step === 'idle' ? 'Set Up' : 'Cancel'}
         </button>
@@ -2736,9 +2736,9 @@ function SendBlueWizard({
 
       {/* Step 1: Sign up + enter credentials */}
       {(step === 'creds' || step === 'verifying') && (
-        <div style={{ borderTop: '1px solid var(--color-border)', padding: 14, background: 'var(--color-bg)' }}>
+        <div style={{ borderTop: '1px solid var(--hud-border)', padding: 14, background: 'var(--hud-bg)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-            <span style={{ background: 'var(--color-accent-purple)', color: 'var(--color-on-accent)', borderRadius: '50%', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>1</span>
+            <span style={{ background: 'var(--hud-accent-purple)', color: 'var(--hud-text-inverse)', borderRadius: '50%', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>1</span>
             <span style={{ fontSize: 12, fontWeight: 600 }}>Create a SendBlue account</span>
           </div>
           <button
@@ -2749,31 +2749,31 @@ function SendBlueWizard({
           </button>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-            <span style={{ background: 'var(--color-accent-purple)', color: 'var(--color-on-accent)', borderRadius: '50%', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>2</span>
+            <span style={{ background: 'var(--hud-accent-purple)', color: 'var(--hud-text-inverse)', borderRadius: '50%', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>2</span>
             <span style={{ fontSize: 12, fontWeight: 600 }}>Paste your API credentials</span>
           </div>
-          <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginBottom: 8 }}>
+          <div style={{ fontSize: 11, color: 'var(--hud-text-dim)', marginBottom: 8 }}>
             Go to your{' '}
-            <a href="https://dashboard.sendblue.co/api-credentials" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--color-accent)', textDecoration: 'underline' }}>
+            <a href="https://dashboard.sendblue.co/api-credentials" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--hud-accent)', textDecoration: 'underline' }}>
               SendBlue API Credentials page
             </a>{' '}
             and copy the API Key and API Secret.
           </div>
 
           <div style={{ marginBottom: 8 }}>
-            <label style={{ display: 'block', fontSize: 11, color: 'var(--color-text-secondary)', marginBottom: 3, fontWeight: 500 }}>
+            <label style={{ display: 'block', fontSize: 11, color: 'var(--hud-text-dim)', marginBottom: 3, fontWeight: 500 }}>
               API Key ID *
             </label>
             <input value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="Your API key ID" style={inputStyle} />
           </div>
           <div style={{ marginBottom: 12 }}>
-            <label style={{ display: 'block', fontSize: 11, color: 'var(--color-text-secondary)', marginBottom: 3, fontWeight: 500 }}>
+            <label style={{ display: 'block', fontSize: 11, color: 'var(--hud-text-dim)', marginBottom: 3, fontWeight: 500 }}>
               API Secret Key *
             </label>
             <input value={apiSecret} onChange={(e) => setApiSecret(e.target.value)} placeholder="Your API secret key" type="password" style={inputStyle} />
           </div>
 
-          {error && <div style={{ color: 'var(--color-error)', fontSize: 11, marginBottom: 8 }}>{error}</div>}
+          {error && <div style={{ color: 'var(--hud-danger)', fontSize: 11, marginBottom: 8 }}>{error}</div>}
 
           <button
             onClick={handleVerify}
@@ -2787,20 +2787,20 @@ function SendBlueWizard({
 
       {/* Step 2: Number found — confirm + connect */}
       {(step === 'verified' || step === 'connecting') && (
-        <div style={{ borderTop: '1px solid var(--color-border)', padding: 14, background: 'var(--color-bg)' }}>
+        <div style={{ borderTop: '1px solid var(--hud-border)', padding: 14, background: 'var(--hud-bg)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-            <span style={{ background: 'var(--color-success)', color: 'var(--color-on-accent)', borderRadius: '50%', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>{'\u2713'}</span>
-            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-success)' }}>Credentials verified</span>
+            <span style={{ background: 'var(--hud-success)', color: 'var(--hud-text-inverse)', borderRadius: '50%', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>{'\u2713'}</span>
+            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--hud-success)' }}>Credentials verified</span>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-            <span style={{ background: 'var(--color-accent-purple)', color: 'var(--color-on-accent)', borderRadius: '50%', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>3</span>
+            <span style={{ background: 'var(--hud-accent-purple)', color: 'var(--hud-text-inverse)', borderRadius: '50%', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>3</span>
             <span style={{ fontSize: 12, fontWeight: 600 }}>Your agent's phone number</span>
           </div>
 
           {numbers.length > 1 ? (
             <div style={{ marginBottom: 12 }}>
-              <label style={{ display: 'block', fontSize: 11, color: 'var(--color-text-secondary)', marginBottom: 3, fontWeight: 500 }}>
+              <label style={{ display: 'block', fontSize: 11, color: 'var(--hud-text-dim)', marginBottom: 3, fontWeight: 500 }}>
                 Select a number for your agent
               </label>
               <select
@@ -2813,28 +2813,28 @@ function SendBlueWizard({
             </div>
           ) : numbers.length === 1 ? (
             <div style={{
-              background: 'var(--color-bg-secondary)', border: '1px solid color-mix(in srgb, var(--color-success) 22%, transparent)',
+              background: 'var(--hud-bg-secondary)', border: '1px solid color-mix(in srgb, var(--hud-success) 22%, transparent)',
               borderRadius: 6, padding: '10px 12px', marginBottom: 12,
               display: 'flex', alignItems: 'center', gap: 8,
             }}>
               <span style={{ fontSize: 20 }}>{'\uD83D\uDCF1'}</span>
               <div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-success)' }}>{selectedNumber}</div>
-                <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>This will be your agent's phone number</div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--hud-success)' }}>{selectedNumber}</div>
+                <div style={{ fontSize: 11, color: 'var(--hud-text-dim)' }}>This will be your agent's phone number</div>
               </div>
             </div>
           ) : (
             <div style={{ marginBottom: 12 }}>
               <div style={{
-                fontSize: 11, color: 'var(--color-text-secondary)',
+                fontSize: 11, color: 'var(--hud-text-dim)',
                 marginBottom: 8, lineHeight: 1.5,
-                padding: '8px 10px', background: 'var(--color-bg-secondary)',
-                borderRadius: 6, borderLeft: '3px solid var(--color-accent-purple)',
+                padding: '8px 10px', background: 'var(--hud-bg-secondary)',
+                borderRadius: 6, borderLeft: '3px solid var(--hud-accent-purple)',
               }}>
                 Copy the phone number shown under <strong>"Send from"</strong> in your SendBlue dashboard
                 and paste it below. On the free tier this is a shared number.
               </div>
-              <label style={{ display: 'block', fontSize: 11, color: 'var(--color-text-secondary)', marginBottom: 3, fontWeight: 500 }}>
+              <label style={{ display: 'block', fontSize: 11, color: 'var(--hud-text-dim)', marginBottom: 3, fontWeight: 500 }}>
                 SendBlue phone number *
               </label>
               <input
@@ -2846,7 +2846,7 @@ function SendBlueWizard({
             </div>
           )}
 
-          {error && <div style={{ color: 'var(--color-error)', fontSize: 11, marginBottom: 8 }}>{error}</div>}
+          {error && <div style={{ color: 'var(--hud-danger)', fontSize: 11, marginBottom: 8 }}>{error}</div>}
 
           <button
             onClick={handleConnect}
@@ -2916,16 +2916,16 @@ function MessagingTab({ agentId }: { agentId: string }) {
 
   const inputStyle: React.CSSProperties = {
     width: '100%', padding: '6px 10px',
-    background: 'var(--color-bg-secondary)',
-    border: '1px solid var(--color-border)',
-    borderRadius: 4, color: 'var(--color-text)',
+    background: 'var(--hud-bg-secondary)',
+    border: '1px solid var(--hud-border)',
+    borderRadius: 4, color: 'var(--hud-text)',
     fontSize: 12, boxSizing: 'border-box',
   };
 
   return (
     <div style={{ padding: 16 }}>
       <div style={{
-        color: 'var(--color-text-secondary)',
+        color: 'var(--hud-text-dim)',
         fontSize: 12, marginBottom: 14,
       }}>
         Connect a messaging channel so you can talk to your agent from your phone or other devices.
@@ -2941,7 +2941,7 @@ function MessagingTab({ agentId }: { agentId: string }) {
 
       {/* Divider */}
       <div style={{
-        fontSize: 10, color: 'var(--color-text-secondary)',
+        fontSize: 10, color: 'var(--hud-text-dim)',
         textTransform: 'uppercase', letterSpacing: 1,
         margin: '14px 0 8px', fontWeight: 600,
       }}>
@@ -2962,10 +2962,10 @@ function MessagingTab({ agentId }: { agentId: string }) {
           <div
             key={ch.type}
             style={{
-              background: 'var(--color-bg-secondary)',
+              background: 'var(--hud-bg-secondary)',
               border: binding
-                ? '1px solid color-mix(in srgb, var(--color-success) 22%, transparent)'
-                : '1px dashed var(--color-border)',
+                ? '1px solid color-mix(in srgb, var(--hud-success) 22%, transparent)'
+                : '1px dashed var(--hud-border)',
               borderRadius: 8, marginBottom: 10,
               overflow: 'hidden',
             }}
@@ -2980,7 +2980,7 @@ function MessagingTab({ agentId }: { agentId: string }) {
                 <div style={{ fontWeight: 600, fontSize: 13 }}>{ch.name}</div>
                 <div style={{
                   fontSize: 11,
-                  color: binding ? 'var(--color-success)' : 'var(--color-text-secondary)',
+                  color: binding ? 'var(--hud-success)' : 'var(--hud-text-dim)',
                 }}>
                   {binding ? ch.activeLabel(cfg) : ch.description}
                 </div>
@@ -2988,7 +2988,7 @@ function MessagingTab({ agentId }: { agentId: string }) {
               {binding ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{
-                    background: 'color-mix(in srgb, var(--color-success) 22%, transparent)', color: 'var(--color-success)',
+                    background: 'color-mix(in srgb, var(--hud-success) 22%, transparent)', color: 'var(--hud-success)',
                     padding: '2px 8px', borderRadius: 10,
                     fontSize: 10, fontWeight: 600,
                   }}>Active</span>
@@ -2997,8 +2997,8 @@ function MessagingTab({ agentId }: { agentId: string }) {
                     style={{
                       fontSize: 10, padding: '2px 8px',
                       background: 'transparent',
-                      color: 'var(--color-text-secondary)',
-                      border: '1px solid var(--color-border)',
+                      color: 'var(--hud-text-dim)',
+                      border: '1px solid var(--hud-border)',
                       borderRadius: 4, cursor: 'pointer',
                     }}
                   >Remove</button>
@@ -3011,7 +3011,7 @@ function MessagingTab({ agentId }: { agentId: string }) {
                   }}
                   style={{
                     fontSize: 10, padding: '3px 12px',
-                    background: 'var(--color-accent-purple)', color: 'var(--color-on-accent)',
+                    background: 'var(--hud-accent-purple)', color: 'var(--hud-text-inverse)',
                     border: 'none', borderRadius: 5,
                     cursor: 'pointer', fontWeight: 600,
                   }}
@@ -3024,12 +3024,12 @@ function MessagingTab({ agentId }: { agentId: string }) {
             {/* Active state: how to use */}
             {binding && (
               <div style={{
-                borderTop: '1px solid var(--color-border)',
+                borderTop: '1px solid var(--hud-border)',
                 padding: '10px 14px',
-                background: 'var(--color-bg)',
+                background: 'var(--hud-bg)',
               }}>
                 <div style={{
-                  fontSize: 11, color: 'var(--color-text-secondary)',
+                  fontSize: 11, color: 'var(--hud-text-dim)',
                   display: 'flex', alignItems: 'flex-start', gap: 6,
                 }}>
                   <span style={{ flexShrink: 0 }}>{'\u2192'}</span>
@@ -3041,19 +3041,19 @@ function MessagingTab({ agentId }: { agentId: string }) {
             {/* Setup form */}
             {isSetup && (
               <div style={{
-                borderTop: '1px solid var(--color-border)',
+                borderTop: '1px solid var(--hud-border)',
                 padding: '14px',
-                background: 'var(--color-bg)',
+                background: 'var(--hud-bg)',
               }}>
                 {/* Setup instructions */}
                 <div style={{
                   fontSize: 11, lineHeight: 1.5,
-                  color: 'var(--color-text-secondary)',
+                  color: 'var(--hud-text-dim)',
                   marginBottom: 12,
                   padding: '8px 10px',
-                  background: 'var(--color-bg-secondary)',
+                  background: 'var(--hud-bg-secondary)',
                   borderRadius: 6,
-                  borderLeft: '3px solid var(--color-accent, var(--color-accent-purple))',
+                  borderLeft: '3px solid var(--hud-accent-purple)',
                 }}>
                   {ch.setupSteps.map((step, i) => {
                     if (step.startsWith('COPYABLE:')) {
@@ -3062,8 +3062,8 @@ function MessagingTab({ agentId }: { agentId: string }) {
                         <div key={i} style={{ marginBottom: 6, marginTop: 4 }}>
                           <div style={{
                             position: 'relative',
-                            background: 'var(--color-bg)',
-                            border: '1px solid var(--color-border)',
+                            background: 'var(--hud-bg)',
+                            border: '1px solid var(--hud-border)',
                             borderRadius: 4, padding: '8px 10px',
                             fontSize: 10, fontFamily: 'monospace',
                             wordBreak: 'break-all', lineHeight: 1.4,
@@ -3075,7 +3075,7 @@ function MessagingTab({ agentId }: { agentId: string }) {
                               style={{
                                 position: 'sticky', float: 'right', top: 0,
                                 fontSize: 10, padding: '2px 8px',
-                                background: 'var(--color-accent-purple)', color: 'var(--color-on-accent)',
+                                background: 'var(--hud-accent-purple)', color: 'var(--hud-text-inverse)',
                                 border: 'none', borderRadius: 3,
                                 cursor: 'pointer', fontWeight: 600,
                               }}
@@ -3097,7 +3097,7 @@ function MessagingTab({ agentId }: { agentId: string }) {
                   <div key={field.key} style={{ marginBottom: 8 }}>
                     <label style={{
                       display: 'block', fontSize: 11,
-                      color: 'var(--color-text-secondary)',
+                      color: 'var(--hud-text-dim)',
                       marginBottom: 3, fontWeight: 500,
                     }}>
                       {field.label}{field.required ? ' *' : ''}
@@ -3118,7 +3118,7 @@ function MessagingTab({ agentId }: { agentId: string }) {
                   disabled={loading || !canConnect}
                   style={{
                     fontSize: 12, padding: '7px 20px',
-                    background: 'var(--color-accent-purple)', color: 'var(--color-on-accent)',
+                    background: 'var(--hud-accent-purple)', color: 'var(--hud-text-inverse)',
                     border: 'none', borderRadius: 5,
                     cursor: 'pointer', fontWeight: 600,
                     opacity: loading || !canConnect ? 0.5 : 1,
@@ -3165,12 +3165,12 @@ function LearningTab({ agentId, learningEnabled }: { agentId: string; learningEn
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="text-sm font-medium" style={{ color: 'var(--color-text)' }}>Learning</span>
+          <span className="text-sm font-medium" style={{ color: 'var(--hud-text)' }}>Learning</span>
           <span
             className="text-xs px-2 py-0.5 rounded-full"
             style={{
-              background: learningEnabled ? 'var(--color-success)20' : 'var(--color-bg-secondary)',
-              color: learningEnabled ? 'var(--color-success)' : 'var(--color-text-tertiary)',
+              background: learningEnabled ? 'var(--hud-success)20' : 'var(--hud-bg-secondary)',
+              color: learningEnabled ? 'var(--hud-success)' : 'var(--hud-text-tertiary)',
             }}
           >
             {learningEnabled ? 'Enabled' : 'Disabled'}
@@ -3181,8 +3181,8 @@ function LearningTab({ agentId, learningEnabled }: { agentId: string; learningEn
           disabled={triggering}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs cursor-pointer font-medium"
           style={{
-            background: 'var(--color-accent)',
-            color: 'var(--color-on-accent)',
+            background: 'var(--hud-accent)',
+            color: 'var(--hud-text-inverse)',
             opacity: triggering ? 0.6 : 1,
           }}
         >
@@ -3191,7 +3191,7 @@ function LearningTab({ agentId, learningEnabled }: { agentId: string; learningEn
         </button>
       </div>
       {logs.length === 0 ? (
-        <div className="text-sm text-center py-8" style={{ color: 'var(--color-text-tertiary)' }}>
+        <div className="text-sm text-center py-8" style={{ color: 'var(--hud-text-tertiary)' }}>
           No learning events yet. Run the agent or trigger learning manually.
         </div>
       ) : (
@@ -3200,21 +3200,21 @@ function LearningTab({ agentId, learningEnabled }: { agentId: string; learningEn
             <div
               key={entry.id}
               className="rounded-lg p-3 text-sm"
-              style={{ background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)' }}
+              style={{ background: 'var(--hud-bg-secondary)', border: '1px solid var(--hud-border)' }}
             >
               <div className="flex items-center justify-between mb-1">
                 <span
                   className="text-xs px-2 py-0.5 rounded"
-                  style={{ background: 'var(--color-accent)' + '20', color: 'var(--color-accent)' }}
+                  style={{ background: 'var(--hud-accent)' + '20', color: 'var(--hud-accent)' }}
                 >
                   {entry.event_type}
                 </span>
-                <span className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
+                <span className="text-xs" style={{ color: 'var(--hud-text-tertiary)' }}>
                   {formatRelativeTime(entry.created_at)}
                 </span>
               </div>
               {entry.description && (
-                <p style={{ color: 'var(--color-text-secondary)' }}>{entry.description}</p>
+                <p style={{ color: 'var(--hud-text-dim)' }}>{entry.description}</p>
               )}
             </div>
           ))}
@@ -3273,12 +3273,12 @@ function LogsTab({ agentId }: { agentId: string }) {
   ].sort((a, b) => b.ts - a.ts);
 
   const learningEventColor = (eventType: string) => {
-    if (eventType === 'query_start') return 'var(--color-accent)';
-    if (eventType === 'query_complete') return 'var(--color-success)';
-    if (eventType === 'tool_call') return 'var(--color-warning)';
-    if (eventType === 'tool_result') return 'var(--color-accent-purple)';
-    if (eventType === 'query_error') return 'var(--color-error)';
-    return 'var(--color-text-secondary)';
+    if (eventType === 'query_start') return 'var(--hud-accent)';
+    if (eventType === 'query_complete') return 'var(--hud-success)';
+    if (eventType === 'tool_call') return 'var(--hud-warning)';
+    if (eventType === 'tool_result') return 'var(--hud-accent-purple)';
+    if (eventType === 'query_error') return 'var(--hud-danger)';
+    return 'var(--hud-text-dim)';
   };
 
   const learningEventLabel = (eventType: string) => {
@@ -3293,15 +3293,15 @@ function LogsTab({ agentId }: { agentId: string }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-medium" style={{ color: 'var(--color-text)' }}>
+        <span className="text-sm font-medium" style={{ color: 'var(--hud-text)' }}>
           Activity Log
         </span>
-        <span className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
+        <span className="text-xs" style={{ color: 'var(--hud-text-tertiary)' }}>
           {timeline.length} entr{timeline.length !== 1 ? 'ies' : 'y'} (auto-refreshing)
         </span>
       </div>
       {timeline.length === 0 ? (
-        <div className="text-sm text-center py-8" style={{ color: 'var(--color-text-tertiary)' }}>
+        <div className="text-sm text-center py-8" style={{ color: 'var(--hud-text-tertiary)' }}>
           No activity yet. Send a message or run the agent to generate logs.
         </div>
       ) : (
@@ -3313,7 +3313,7 @@ function LogsTab({ agentId }: { agentId: string }) {
                 <div
                   key={`learn-${e.id}`}
                   className="rounded-lg p-3 text-sm"
-                  style={{ background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)' }}
+                  style={{ background: 'var(--hud-bg-secondary)', border: '1px solid var(--hud-border)' }}
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -3331,11 +3331,11 @@ function LogsTab({ agentId }: { agentId: string }) {
                         {learningEventLabel(e.event_type)}
                       </span>
                     </div>
-                    <span className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
+                    <span className="text-xs" style={{ color: 'var(--hud-text-tertiary)' }}>
                       {formatRelativeTime(e.created_at)}
                     </span>
                   </div>
-                  <div className="mt-1 text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+                  <div className="mt-1 text-xs" style={{ color: 'var(--hud-text-dim)' }}>
                     {e.description}
                   </div>
                 </div>
@@ -3354,19 +3354,19 @@ function LogsTab({ agentId }: { agentId: string }) {
               <div
                 key={`trace-${t.id}`}
                 className="rounded-lg p-3 text-sm cursor-pointer"
-                style={{ background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)' }}
+                style={{ background: 'var(--hud-bg-secondary)', border: '1px solid var(--hud-border)' }}
                 onClick={() => isError && errorDetail && setExpandedTrace(isExpanded ? null : t.id)}
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span
                       className="w-2 h-2 rounded-full inline-block"
-                      style={{ background: t.outcome === 'success' ? 'var(--color-success)' : 'var(--color-error)' }}
+                      style={{ background: t.outcome === 'success' ? 'var(--hud-success)' : 'var(--hud-danger)' }}
                     />
-                    <span style={{ color: 'var(--color-text)' }}>{t.outcome}</span>
+                    <span style={{ color: 'var(--hud-text)' }}>{t.outcome}</span>
                     <span
                       className="text-[10px] px-1.5 py-0.5 rounded font-medium"
-                      style={{ background: 'var(--color-bg)', color: 'var(--color-text-secondary)' }}
+                      style={{ background: 'var(--hud-bg)', color: 'var(--hud-text-dim)' }}
                     >
                       Trace
                     </span>
@@ -3374,33 +3374,33 @@ function LogsTab({ agentId }: { agentId: string }) {
                       <span
                         className="text-[10px] px-1.5 py-0.5 rounded font-medium"
                         style={{
-                          background: errorDetail.error_type === 'fatal' ? 'var(--color-error)20' :
-                            errorDetail.error_type === 'escalate' ? 'var(--color-warning)20' : 'var(--color-accent)20',
-                          color: errorDetail.error_type === 'fatal' ? 'var(--color-error)' :
-                            errorDetail.error_type === 'escalate' ? 'var(--color-warning)' : 'var(--color-accent)',
+                          background: errorDetail.error_type === 'fatal' ? 'var(--hud-danger)20' :
+                            errorDetail.error_type === 'escalate' ? 'var(--hud-warning)20' : 'var(--hud-accent)20',
+                          color: errorDetail.error_type === 'fatal' ? 'var(--hud-danger)' :
+                            errorDetail.error_type === 'escalate' ? 'var(--hud-warning)' : 'var(--hud-accent)',
                         }}
                       >
                         {errorDetail.error_type}
                       </span>
                     )}
                   </div>
-                  <span className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
+                  <span className="text-xs" style={{ color: 'var(--hud-text-tertiary)' }}>
                     {formatRelativeTime(t.started_at)}
                   </span>
                 </div>
-                <div className="flex items-center gap-3 mt-1 text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
+                <div className="flex items-center gap-3 mt-1 text-xs" style={{ color: 'var(--hud-text-tertiary)' }}>
                   <span>{t.duration.toFixed(1)}s</span>
                   <span>{t.steps} step{t.steps !== 1 ? 's' : ''}</span>
                 </div>
                 {isExpanded && errorDetail && (
-                  <div className="mt-2 pt-2 space-y-1.5 text-xs" style={{ borderTop: '1px solid var(--color-border)' }}>
+                  <div className="mt-2 pt-2 space-y-1.5 text-xs" style={{ borderTop: '1px solid var(--hud-border)' }}>
                     <div>
-                      <span className="font-medium" style={{ color: 'var(--color-text-secondary)' }}>Error: </span>
-                      <span style={{ color: 'var(--color-text)' }}>{errorDetail.error_message}</span>
+                      <span className="font-medium" style={{ color: 'var(--hud-text-dim)' }}>Error: </span>
+                      <span style={{ color: 'var(--hud-text)' }}>{errorDetail.error_message}</span>
                     </div>
                     <div>
-                      <span className="font-medium" style={{ color: 'var(--color-text-secondary)' }}>Action: </span>
-                      <span style={{ color: 'var(--color-text)' }}>{errorDetail.suggested_action}</span>
+                      <span className="font-medium" style={{ color: 'var(--hud-text-dim)' }}>Action: </span>
+                      <span style={{ color: 'var(--hud-text)' }}>{errorDetail.suggested_action}</span>
                     </div>
                   </div>
                 )}
@@ -3547,7 +3547,7 @@ export function AgentsPage() {
 
   if (loading) {
     return (
-      <div className="flex-1 flex items-center justify-center" style={{ color: 'var(--color-text-tertiary)' }}>
+      <div className="flex-1 flex items-center justify-center" style={{ color: 'var(--hud-text-tertiary)' }}>
         Loading agents...
       </div>
     );
@@ -3579,7 +3579,7 @@ export function AgentsPage() {
         <button
           onClick={() => setSelectedAgentId(null)}
           className="flex items-center gap-1 mb-4 text-sm cursor-pointer"
-          style={{ color: 'var(--color-text-secondary)' }}
+          style={{ color: 'var(--hud-text-dim)' }}
         >
           <ChevronLeft size={16} /> Back to agents
         </button>
@@ -3587,14 +3587,14 @@ export function AgentsPage() {
         {/* Header */}
         <div className="flex items-start justify-between mb-6">
           <div className="flex items-center gap-3">
-            <Bot size={24} style={{ color: 'var(--color-accent)' }} />
+            <Bot size={24} style={{ color: 'var(--hud-accent)' }} />
             <div>
-              <h1 className="text-xl font-semibold" style={{ color: 'var(--color-text)' }}>
+              <h1 className="text-xl font-semibold" style={{ color: 'var(--hud-text)' }}>
                 {selectedAgent.name}
               </h1>
               <div className="flex items-center gap-2 mt-1">
                 <StatusBadge status={selectedAgent.status} />
-                <span className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
+                <span className="text-xs" style={{ color: 'var(--hud-text-tertiary)' }}>
                   {selectedAgent.agent_type}
                 </span>
               </div>
@@ -3605,7 +3605,7 @@ export function AgentsPage() {
             {detailTab === 'interact' ? (
               <span
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs"
-                style={{ background: 'var(--color-success)20', color: 'var(--color-success)', border: '1px solid var(--color-success)40' }}
+                style={{ background: 'var(--hud-success)20', color: 'var(--hud-success)', border: '1px solid var(--hud-success)40' }}
               >
                 <MessageSquare size={13} /> Chat ready — just type below
               </span>
@@ -3613,7 +3613,7 @@ export function AgentsPage() {
               <button
                 onClick={() => handleRun(selectedAgent.id)}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm cursor-pointer font-medium"
-                style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}
+                style={{ background: 'var(--hud-accent)', color: 'var(--hud-text-inverse)' }}
               >
                 <Zap size={13} /> Run Now
               </button>
@@ -3622,7 +3622,7 @@ export function AgentsPage() {
               <button
                 onClick={() => handlePause(selectedAgent.id)}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm cursor-pointer"
-                style={{ background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                style={{ background: 'var(--hud-bg-secondary)', border: '1px solid var(--hud-border)', color: 'var(--hud-text)' }}
               >
                 <Pause size={13} /> Pause
               </button>
@@ -3631,7 +3631,7 @@ export function AgentsPage() {
               <button
                 onClick={() => handleResume(selectedAgent.id)}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm cursor-pointer"
-                style={{ background: 'var(--color-success)20', color: 'var(--color-success)', border: '1px solid var(--color-success)40' }}
+                style={{ background: 'var(--hud-success)20', color: 'var(--hud-success)', border: '1px solid var(--hud-success)40' }}
               >
                 <Play size={13} /> Resume
               </button>
@@ -3640,7 +3640,7 @@ export function AgentsPage() {
               <button
                 onClick={() => handleRecover(selectedAgent.id)}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm cursor-pointer"
-                style={{ background: 'var(--color-error)20', color: 'var(--color-error)', border: '1px solid var(--color-error)40' }}
+                style={{ background: 'var(--hud-danger)20', color: 'var(--hud-danger)', border: '1px solid var(--hud-danger)40' }}
               >
                 <AlertTriangle size={13} /> Recover
               </button>
@@ -3654,7 +3654,7 @@ export function AgentsPage() {
                 }
               }}
               className="p-1.5 rounded-lg cursor-pointer transition-colors"
-              style={{ color: 'var(--color-error)', background: 'var(--color-error)15' }}
+              style={{ color: 'var(--hud-danger)', background: 'var(--hud-danger)15' }}
               title="Delete agent"
             >
               <Trash2 size={15} />
@@ -3663,15 +3663,15 @@ export function AgentsPage() {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1 mb-6 p-1 rounded-lg overflow-x-auto" style={{ background: 'var(--color-bg-secondary)' }}>
+        <div className="flex gap-1 mb-6 p-1 rounded-lg overflow-x-auto" style={{ background: 'var(--hud-bg-secondary)' }}>
           {DETAIL_TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               onClick={() => setDetailTab(id)}
               className="px-3 py-2 rounded-md text-xs flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
               style={{
-                background: detailTab === id ? 'var(--color-bg)' : 'transparent',
-                color: detailTab === id ? 'var(--color-text)' : 'var(--color-text-secondary)',
+                background: detailTab === id ? 'var(--hud-bg)' : 'transparent',
+                color: detailTab === id ? 'var(--hud-text)' : 'var(--hud-text-dim)',
                 fontWeight: detailTab === id ? 500 : 400,
               }}
             >
@@ -3690,14 +3690,14 @@ export function AgentsPage() {
             {/* Configuration */}
             <div
               className="p-3 rounded-lg"
-              style={{ background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)' }}
+              style={{ background: 'var(--hud-bg-secondary)', border: '1px solid var(--hud-border)' }}
             >
-              <h3 className="text-sm font-semibold mb-2" style={{ color: 'var(--color-text)' }}>
+              <h3 className="text-sm font-semibold mb-2" style={{ color: 'var(--hud-text)' }}>
                 Configuration
               </h3>
               <AgentConfigGrid agent={selectedAgent} onAgentUpdated={refresh} />
-              <div className="mt-2 pt-2" style={{ borderTop: '1px solid var(--color-border)' }}>
-                <span className="text-xs font-mono" style={{ color: 'var(--color-text-tertiary)' }}>
+              <div className="mt-2 pt-2" style={{ borderTop: '1px solid var(--hud-border)' }}>
+                <span className="text-xs font-mono" style={{ color: 'var(--hud-text-tertiary)' }}>
                   ID: {selectedAgent.id}
                 </span>
               </div>
@@ -3708,23 +3708,23 @@ export function AgentsPage() {
               <div
                 className="flex items-start gap-3 p-3 rounded-lg text-sm"
                 style={{
-                  background: 'var(--color-accent-subtle)',
-                  border: '1px solid var(--color-border)',
+                  background: 'var(--hud-accent-subtle)',
+                  border: '1px solid var(--hud-border)',
                 }}
               >
-                <Database size={16} style={{ color: 'var(--color-accent)', flexShrink: 0, marginTop: 2 }} />
-                <div style={{ color: 'var(--color-text-secondary)' }}>
+                <Database size={16} style={{ color: 'var(--hud-accent)', flexShrink: 0, marginTop: 2 }} />
+                <div style={{ color: 'var(--hud-text-dim)' }}>
                   <strong>Tip:</strong> Connect your personal data in the{' '}
                   <button
                     onClick={() => setDetailTab('channels')}
                     className="cursor-pointer underline"
-                    style={{ color: 'var(--color-accent)', background: 'none', border: 'none', padding: 0, font: 'inherit' }}
+                    style={{ color: 'var(--hud-accent)', background: 'none', border: 'none', padding: 0, font: 'inherit' }}
                   >Data Sources</button>{' '}
                   tab, then set up{' '}
                   <button
                     onClick={() => setDetailTab('messaging')}
                     className="cursor-pointer underline"
-                    style={{ color: 'var(--color-accent)', background: 'none', border: 'none', padding: 0, font: 'inherit' }}
+                    style={{ color: 'var(--hud-accent)', background: 'none', border: 'none', padding: 0, font: 'inherit' }}
                   >Messaging Channels</button>{' '}
                   to talk to this agent from your phone.
                 </div>
@@ -3748,45 +3748,45 @@ export function AgentsPage() {
               const energyKj = energyWh * 3.6;
               const fmtFlops = flops >= 1e15 ? `${(flops / 1e15).toFixed(1)} PFLOPs` : `${(flops / 1e12).toFixed(1)} TFLOPs`;
               const hasSavings = inTok + outTok > 0;
-              const sectionTitle = { fontSize: 11, fontWeight: 600, color: 'var(--color-text-tertiary)', textTransform: 'uppercase' as const, letterSpacing: '0.05em', marginBottom: 8 };
+              const sectionTitle = { fontSize: 11, fontWeight: 600, color: 'var(--hud-text-tertiary)', textTransform: 'uppercase' as const, letterSpacing: '0.05em', marginBottom: 8 };
               return (
-                <div className="p-4 rounded-xl" style={{ background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)' }}>
+                <div className="p-4 rounded-xl" style={{ background: 'var(--hud-bg-secondary)', border: '1px solid var(--hud-border)' }}>
                   <div className="flex gap-0 flex-wrap items-stretch">
                     {/* Agent Statistics */}
                     <div className="pr-5">
                       <p style={sectionTitle}>Agent Statistics</p>
                       <div className="flex gap-5">
                         <div>
-                          <p className="text-xl font-bold leading-none" style={{ color: 'var(--color-text)' }}>{selectedAgent.total_runs ?? 0}</p>
-                          <p className="text-xs mt-1" style={{ color: 'var(--color-text-tertiary)' }}>Total Queries</p>
+                          <p className="text-xl font-bold leading-none" style={{ color: 'var(--hud-text)' }}>{selectedAgent.total_runs ?? 0}</p>
+                          <p className="text-xs mt-1" style={{ color: 'var(--hud-text-tertiary)' }}>Total Queries</p>
                         </div>
                         <div>
-                          <p className="text-xl font-bold leading-none" style={{ color: 'var(--color-text)' }}>{inTok.toLocaleString()}</p>
-                          <p className="text-xs mt-1" style={{ color: 'var(--color-text-tertiary)' }}>Input Tokens</p>
+                          <p className="text-xl font-bold leading-none" style={{ color: 'var(--hud-text)' }}>{inTok.toLocaleString()}</p>
+                          <p className="text-xs mt-1" style={{ color: 'var(--hud-text-tertiary)' }}>Input Tokens</p>
                         </div>
                         <div>
-                          <p className="text-xl font-bold leading-none" style={{ color: 'var(--color-text)' }}>{outTok.toLocaleString()}</p>
-                          <p className="text-xs mt-1" style={{ color: 'var(--color-text-tertiary)' }}>Output Tokens</p>
+                          <p className="text-xl font-bold leading-none" style={{ color: 'var(--hud-text)' }}>{outTok.toLocaleString()}</p>
+                          <p className="text-xs mt-1" style={{ color: 'var(--hud-text-tertiary)' }}>Output Tokens</p>
                         </div>
                       </div>
                     </div>
                     {hasSavings && (<>
-                      <div style={{ width: 1, background: 'var(--color-border)' }} />
+                      <div style={{ width: 1, background: 'var(--hud-border)' }} />
                       {/* Local Utilization */}
                       <div className="px-5">
                         <p style={sectionTitle}>Local Utilization</p>
                         <div className="flex gap-5">
                           <div>
-                            <p className="text-xl font-bold leading-none" style={{ color: 'var(--color-success)' }}>{fmtFlops}</p>
-                            <p className="text-xs mt-1" style={{ color: 'var(--color-text-tertiary)' }}>Compute</p>
+                            <p className="text-xl font-bold leading-none" style={{ color: 'var(--hud-success)' }}>{fmtFlops}</p>
+                            <p className="text-xs mt-1" style={{ color: 'var(--hud-text-tertiary)' }}>Compute</p>
                           </div>
                           <div>
-                            <p className="text-xl font-bold leading-none" style={{ color: 'var(--color-success)' }}>{energyKj.toFixed(2)} kJ</p>
-                            <p className="text-xs mt-1" style={{ color: 'var(--color-text-tertiary)' }}>Energy</p>
+                            <p className="text-xl font-bold leading-none" style={{ color: 'var(--hud-success)' }}>{energyKj.toFixed(2)} kJ</p>
+                            <p className="text-xs mt-1" style={{ color: 'var(--hud-text-tertiary)' }}>Energy</p>
                           </div>
                         </div>
                       </div>
-                      <div style={{ width: 1, background: 'var(--color-border)' }} />
+                      <div style={{ width: 1, background: 'var(--hud-border)' }} />
                       {/* Dollars Saved */}
                       <div className="pl-5">
                         <p style={sectionTitle}>Dollars Saved vs.</p>
@@ -3795,8 +3795,8 @@ export function AgentsPage() {
                             const cost = (inTok / 1e6) * p.inPer1M + (outTok / 1e6) * p.outPer1M;
                             return (
                               <div key={p.label}>
-                                <p className="text-xl font-bold leading-none" style={{ color: 'var(--color-success)' }}>${cost.toFixed(4)}</p>
-                                <p className="text-xs mt-1" style={{ color: 'var(--color-text-tertiary)' }}>{p.label}</p>
+                                <p className="text-xl font-bold leading-none" style={{ color: 'var(--hud-success)' }}>${cost.toFixed(4)}</p>
+                                <p className="text-xs mt-1" style={{ color: 'var(--hud-text-tertiary)' }}>{p.label}</p>
                               </div>
                             );
                           })}
@@ -3811,13 +3811,13 @@ export function AgentsPage() {
             {channels.length > 0 && (
               <div
                 className="p-4 rounded-lg"
-                style={{ background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)' }}
+                style={{ background: 'var(--hud-bg-secondary)', border: '1px solid var(--hud-border)' }}
               >
-                <h3 className="text-sm font-medium mb-2" style={{ color: 'var(--color-text-secondary)' }}>
+                <h3 className="text-sm font-medium mb-2" style={{ color: 'var(--hud-text-dim)' }}>
                   Messaging Channels
                 </h3>
                 {channels.map((b) => (
-                  <div key={b.id} className="text-sm py-1" style={{ color: 'var(--color-text)' }}>
+                  <div key={b.id} className="text-sm py-1" style={{ color: 'var(--hud-text)' }}>
                     {b.channel_type}: {b.routing_mode}
                   </div>
                 ))}
@@ -3846,10 +3846,10 @@ export function AgentsPage() {
               <div
                 key={t.id}
                 className="p-3 rounded-lg"
-                style={{ background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)' }}
+                style={{ background: 'var(--hud-bg-secondary)', border: '1px solid var(--hud-border)' }}
               >
                 <div className="flex justify-between items-start gap-3">
-                  <span className="text-sm" style={{ color: 'var(--color-text)' }}>
+                  <span className="text-sm" style={{ color: 'var(--hud-text)' }}>
                     {t.description}
                   </span>
                   <span
@@ -3865,7 +3865,7 @@ export function AgentsPage() {
               </div>
             ))}
             {tasks.length === 0 && (
-              <div className="text-sm py-8 text-center" style={{ color: 'var(--color-text-tertiary)' }}>
+              <div className="text-sm py-8 text-center" style={{ color: 'var(--hud-text-tertiary)' }}>
                 No tasks assigned.
               </div>
             )}
@@ -3876,12 +3876,12 @@ export function AgentsPage() {
         {detailTab === 'memory' && (
           <div
             className="p-4 rounded-lg"
-            style={{ background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)' }}
+            style={{ background: 'var(--hud-bg-secondary)', border: '1px solid var(--hud-border)' }}
           >
-            <h3 className="text-sm font-medium mb-3 flex items-center gap-2" style={{ color: 'var(--color-text-secondary)' }}>
+            <h3 className="text-sm font-medium mb-3 flex items-center gap-2" style={{ color: 'var(--hud-text-dim)' }}>
               <Brain size={14} /> Summary Memory
             </h3>
-            <p className="whitespace-pre-wrap text-sm" style={{ color: 'var(--color-text)' }}>
+            <p className="whitespace-pre-wrap text-sm" style={{ color: 'var(--hud-text)' }}>
               {selectedAgent.summary_memory || 'Agent has no stored memory yet.'}
             </p>
           </div>
@@ -3920,7 +3920,7 @@ export function AgentsPage() {
 
       <header className="mb-6">
         <div className="flex justify-between items-center">
-          <h1 className="text-lg font-semibold" style={{ color: 'var(--color-text)' }}>
+          <h1 className="text-lg font-semibold" style={{ color: 'var(--hud-text)' }}>
             Agents
           </h1>
           <button
@@ -3928,14 +3928,14 @@ export function AgentsPage() {
             disabled={agentManagerAvailable === false}
             className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             style={{
-              background: agentManagerAvailable === false ? 'var(--color-bg-tertiary)' : 'var(--color-accent)',
-              color: agentManagerAvailable === false ? 'var(--color-text-tertiary)' : 'var(--color-on-accent)',
+              background: agentManagerAvailable === false ? 'var(--hud-bg-tertiary)' : 'var(--hud-accent)',
+              color: agentManagerAvailable === false ? 'var(--hud-text-tertiary)' : 'var(--hud-text-inverse)',
             }}
           >
             <Plus size={15} /> New Agent
           </button>
         </div>
-        <p className="text-sm mt-2 max-w-2xl" style={{ color: 'var(--color-text-secondary)' }}>
+        <p className="text-sm mt-2 max-w-2xl" style={{ color: 'var(--hud-text-dim)' }}>
           Long-running autonomous agents that can monitor sources, run tasks on a schedule, and message you through connected channels.
         </p>
       </header>
@@ -3944,9 +3944,9 @@ export function AgentsPage() {
         <div
           className="mx-4 mt-2 px-4 py-3 rounded-lg flex items-center gap-3 text-sm"
           style={{
-            background: 'var(--color-accent-amber-subtle)',
-            border: '1px solid color-mix(in srgb, var(--color-warning) 20%, transparent)',
-            color: 'var(--color-accent-amber)',
+            background: 'var(--hud-accent-amber-subtle)',
+            border: '1px solid color-mix(in srgb, var(--hud-warning) 20%, transparent)',
+            color: 'var(--hud-accent-amber)',
           }}
         >
           <AlertTriangle size={16} />
@@ -3982,9 +3982,9 @@ export function AgentsPage() {
       </div>
 
       {managedAgents.length === 0 && (
-        <div className="text-center py-16" style={{ color: 'var(--color-text-tertiary)' }}>
+        <div className="text-center py-16" style={{ color: 'var(--hud-text-tertiary)' }}>
           <Bot size={48} className="mx-auto mb-4 opacity-30" />
-          <p className="mb-2 font-medium" style={{ color: 'var(--color-text-secondary)' }}>
+          <p className="mb-2 font-medium" style={{ color: 'var(--hud-text-dim)' }}>
             No agents yet
           </p>
           <p className="text-sm mb-6">Create your first agent to get started with autonomous task management.</p>
@@ -3993,8 +3993,8 @@ export function AgentsPage() {
             disabled={agentManagerAvailable === false}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             style={{
-              background: agentManagerAvailable === false ? 'var(--color-bg-tertiary)' : 'var(--color-accent)',
-              color: agentManagerAvailable === false ? 'var(--color-text-tertiary)' : 'var(--color-on-accent)',
+              background: agentManagerAvailable === false ? 'var(--hud-bg-tertiary)' : 'var(--hud-accent)',
+              color: agentManagerAvailable === false ? 'var(--hud-text-tertiary)' : 'var(--hud-text-inverse)',
             }}
           >
             <Plus size={15} /> Launch your first agent

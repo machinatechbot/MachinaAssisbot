@@ -49,7 +49,7 @@ function CategorySection({
   return (
     <div className="mb-6">
       <h3 className="text-xs font-semibold uppercase tracking-wider mb-3"
-        style={{ color: 'var(--color-text-tertiary)' }}>
+        style={{ color: 'var(--hud-text-tertiary)' }}>
         {label}
       </h3>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -63,36 +63,36 @@ function CategorySection({
               className="relative flex flex-col items-start gap-2 p-4 rounded-xl text-left transition-all"
               style={{
                 background: isSelected
-                  ? 'var(--color-accent-subtle)'
-                  : 'var(--color-surface)',
+                  ? 'var(--hud-accent-subtle)'
+                  : 'var(--hud-surface)',
                 border: isSelected
-                  ? '1.5px solid var(--color-accent)'
-                  : '1.5px solid var(--color-border)',
+                  ? '1.5px solid var(--hud-accent)'
+                  : '1.5px solid var(--hud-border)',
               }}
             >
               {isSelected && (
                 <CheckCircle2
                   size={16}
                   className="absolute top-3 right-3"
-                  style={{ color: 'var(--color-accent)' }}
+                  style={{ color: 'var(--hud-accent)' }}
                 />
               )}
               <div
                 className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
-                style={{ background: 'var(--color-bg-tertiary)' }}
+                style={{ background: 'var(--hud-bg-tertiary)' }}
               >
                 <Icon size={18} className={card.color} />
               </div>
               <div>
                 <div
                   className="text-sm font-semibold leading-snug"
-                  style={{ color: 'var(--color-text)' }}
+                  style={{ color: 'var(--hud-text)' }}
                 >
                   {card.display_name}
                 </div>
                 <div
                   className="text-xs leading-snug mt-0.5"
-                  style={{ color: 'var(--color-text-tertiary)' }}
+                  style={{ color: 'var(--hud-text-tertiary)' }}
                 >
                   {card.description}
                 </div>
@@ -134,10 +134,10 @@ export function SourcePicker({ onContinue }: { onContinue: (selectedIds: string[
     <div className="flex flex-col h-full">
       {/* Header */}
       <div className="mb-6">
-        <h2 className="text-xl font-bold mb-1" style={{ color: 'var(--color-text)' }}>
+        <h2 className="text-xl font-bold mb-1" style={{ color: 'var(--hud-text)' }}>
           Connect your sources
         </h2>
-        <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
+        <p className="text-sm" style={{ color: 'var(--hud-text-dim)' }}>
           Choose which data sources to include in your personal knowledge base.
         </p>
       </div>
@@ -157,14 +157,14 @@ export function SourcePicker({ onContinue }: { onContinue: (selectedIds: string[
       </div>
 
       {/* Footer */}
-      <div className="pt-4 border-t" style={{ borderColor: 'var(--color-border)' }}>
+      <div className="pt-4 border-t" style={{ borderColor: 'var(--hud-border)' }}>
         <button
           onClick={() => onContinue(Array.from(selected))}
           disabled={selected.size === 0}
           className="w-full py-3 px-4 rounded-xl font-semibold text-sm transition-all"
           style={{
-            background: selected.size > 0 ? 'var(--color-accent)' : 'var(--color-bg-tertiary)',
-            color: selected.size > 0 ? 'white' : 'var(--color-text-tertiary)',
+            background: selected.size > 0 ? 'var(--hud-accent)' : 'var(--hud-bg-tertiary)',
+            color: selected.size > 0 ? 'white' : 'var(--hud-text-tertiary)',
             cursor: selected.size > 0 ? 'pointer' : 'not-allowed',
           }}
         >

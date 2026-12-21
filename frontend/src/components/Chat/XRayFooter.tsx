@@ -80,7 +80,7 @@ export function XRayFooter({ usage, telemetry, isResearch = false }: Props) {
   }
 
   return (
-    <div style={{ borderTop: '1px solid var(--color-border-subtle)', marginTop: '0.375rem' }}>
+    <div style={{ borderTop: '1px solid var(--hud-panel-border)', marginTop: '0.375rem' }}>
       {/* Collapsed row */}
       <button
         onClick={() => rows.length > 0 && setExpanded(!expanded)}
@@ -89,18 +89,18 @@ export function XRayFooter({ usage, telemetry, isResearch = false }: Props) {
       >
         <span
           className="w-1 h-1 rounded-full shrink-0"
-          style={{ background: 'var(--color-accent)' }}
+          style={{ background: 'var(--hud-cyan)' }}
         />
         <span
           className="text-[11px] flex-1"
-          style={{ color: 'var(--color-text-tertiary)', fontFamily: 'system-ui' }}
+          style={{ color: 'var(--hud-text-dim)', fontFamily: 'system-ui' }}
         >
           {summary}
         </span>
         {rows.length > 0 && (
           expanded
-            ? <ChevronUp size={10} style={{ color: 'var(--color-text-tertiary)' }} />
-            : <ChevronDown size={10} style={{ color: 'var(--color-text-tertiary)' }} />
+            ? <ChevronUp size={10} style={{ color: 'var(--hud-text-dim)' }} />
+            : <ChevronDown size={10} style={{ color: 'var(--hud-text-dim)' }} />
         )}
       </button>
 
@@ -113,12 +113,12 @@ export function XRayFooter({ usage, telemetry, isResearch = false }: Props) {
           <div className="grid gap-y-0.5" style={{ gridTemplateColumns: 'auto 1fr', columnGap: '1rem' }}>
             {rows.map((row) => (
               <div key={row.label} className="contents">
-                <span className="text-[11px]" style={{ color: 'var(--color-text-tertiary)', fontFamily: 'monospace' }}>
+                <span className="text-[11px]" style={{ color: 'var(--hud-text-dim)', fontFamily: 'monospace' }}>
                   {row.label}
                 </span>
                 <span
                   className="text-[11px]"
-                  style={{ color: row.color || 'var(--color-text-secondary)', fontFamily: 'monospace' }}
+                  style={{ color: row.color || 'var(--hud-text-dim)', fontFamily: 'monospace' }}
                 >
                   {row.value}
                 </span>

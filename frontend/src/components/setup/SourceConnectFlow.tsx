@@ -44,21 +44,21 @@ function SidebarItem({
       onClick={onClick}
       className="flex items-center gap-3 w-full px-3 py-2 rounded-lg text-left transition-all"
       style={{
-        background: active ? 'var(--color-accent-subtle)' : 'transparent',
-        border: active ? '1px solid var(--color-accent)' : '1px solid transparent',
+        background: active ? 'var(--hud-accent-subtle)' : 'transparent',
+        border: active ? '1px solid var(--hud-accent)' : '1px solid transparent',
       }}
     >
       <div className="shrink-0">
         {state === 'connected' ? (
-          <CheckCircle2 size={16} style={{ color: 'var(--color-accent)' }} />
+          <CheckCircle2 size={16} style={{ color: 'var(--hud-accent)' }} />
         ) : state === 'connecting' ? (
-          <Loader2 size={16} className="animate-spin" style={{ color: 'var(--color-accent)' }} />
+          <Loader2 size={16} className="animate-spin" style={{ color: 'var(--hud-accent)' }} />
         ) : state === 'skipped' ? (
-          <SkipForward size={16} style={{ color: 'var(--color-text-tertiary)' }} />
+          <SkipForward size={16} style={{ color: 'var(--hud-text-tertiary)' }} />
         ) : state === 'error' ? (
-          <Circle size={16} style={{ color: 'var(--color-error)' }} />
+          <Circle size={16} style={{ color: 'var(--hud-danger)' }} />
         ) : (
-          <Circle size={16} style={{ color: 'var(--color-text-tertiary)' }} />
+          <Circle size={16} style={{ color: 'var(--hud-text-tertiary)' }} />
         )}
       </div>
       <span
@@ -66,8 +66,8 @@ function SidebarItem({
         style={{
           color:
             state === 'skipped'
-              ? 'var(--color-text-tertiary)'
-              : 'var(--color-text)',
+              ? 'var(--hud-text-tertiary)'
+              : 'var(--hud-text)',
           textDecoration: state === 'skipped' ? 'line-through' : 'none',
         }}
       >
@@ -95,7 +95,7 @@ function FilesystemPanel({
   const [path, setPath] = useState('');
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
+      <p className="text-sm" style={{ color: 'var(--hud-text-dim)' }}>
         Enter the path to your local {displayName} folder.
       </p>
       <div className="flex gap-2">
@@ -106,9 +106,9 @@ function FilesystemPanel({
           placeholder="/Users/you/Documents/..."
           className="flex-1 px-3 py-2 rounded-lg text-sm outline-none"
           style={{
-            background: 'var(--color-surface)',
-            border: '1px solid var(--color-border)',
-            color: 'var(--color-text)',
+            background: 'var(--hud-surface)',
+            border: '1px solid var(--hud-border)',
+            color: 'var(--hud-text)',
           }}
         />
         <button
@@ -116,8 +116,8 @@ function FilesystemPanel({
           disabled={!path.trim() || isConnecting}
           className="px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-all"
           style={{
-            background: path.trim() ? 'var(--color-accent)' : 'var(--color-bg-tertiary)',
-            color: path.trim() ? 'white' : 'var(--color-text-tertiary)',
+            background: path.trim() ? 'var(--hud-accent)' : 'var(--hud-bg-tertiary)',
+            color: path.trim() ? 'white' : 'var(--hud-text-tertiary)',
             cursor: path.trim() && !isConnecting ? 'pointer' : 'not-allowed',
           }}
         >
@@ -128,7 +128,7 @@ function FilesystemPanel({
       <button
         onClick={onSkip}
         className="text-xs self-start"
-        style={{ color: 'var(--color-text-tertiary)' }}
+        style={{ color: 'var(--hud-text-tertiary)' }}
       >
         Skip for now
       </button>
@@ -182,13 +182,13 @@ function OAuthPanel({
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
+      <p className="text-sm" style={{ color: 'var(--hud-text-dim)' }}>
         {waiting
           ? `Waiting for ${displayName} authorization... Complete it in the browser window.`
           : `Connect your ${displayName} account with one click.`}
       </p>
       {waiting ? (
-        <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--color-accent)' }}>
+        <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--hud-accent)' }}>
           <Loader2 size={16} className="animate-spin" />
           Waiting for authorization...
         </div>
@@ -197,8 +197,8 @@ function OAuthPanel({
           onClick={startOAuth}
           className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium self-start transition-all"
           style={{
-            background: 'var(--color-accent)',
-            color: 'var(--color-on-accent)',
+            background: 'var(--hud-accent)',
+            color: 'var(--hud-text-inverse)',
           }}
         >
           <ExternalLink size={14} />
@@ -208,7 +208,7 @@ function OAuthPanel({
       <button
         onClick={onSkip}
         className="text-xs self-start"
-        style={{ color: 'var(--color-text-tertiary)' }}
+        style={{ color: 'var(--hud-text-tertiary)' }}
       >
         Skip for now
       </button>
@@ -229,15 +229,15 @@ function LocalPanel({
 }) {
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
+      <p className="text-sm" style={{ color: 'var(--hud-text-dim)' }}>
         {displayName} reads data directly from your Mac. Make sure the app is installed and
         Full Disk Access is granted to OpenJarvis in System Settings.
       </p>
       <div
         className="px-4 py-3 rounded-lg text-sm"
         style={{
-          background: 'var(--color-bg-tertiary)',
-          color: 'var(--color-text-secondary)',
+          background: 'var(--hud-bg-tertiary)',
+          color: 'var(--hud-text-dim)',
         }}
       >
         <strong>System Settings</strong> → Privacy &amp; Security → Full Disk Access →
@@ -248,8 +248,8 @@ function LocalPanel({
         disabled={isConnecting}
         className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium self-start transition-all"
         style={{
-          background: 'var(--color-accent)',
-          color: 'var(--color-on-accent)',
+          background: 'var(--hud-accent)',
+          color: 'var(--hud-text-inverse)',
           cursor: isConnecting ? 'not-allowed' : 'pointer',
           opacity: isConnecting ? 0.7 : 1,
         }}
@@ -260,7 +260,7 @@ function LocalPanel({
       <button
         onClick={onSkip}
         className="text-xs self-start"
-        style={{ color: 'var(--color-text-tertiary)' }}
+        style={{ color: 'var(--hud-text-tertiary)' }}
       >
         Skip for now
       </button>
@@ -343,21 +343,21 @@ function StepByStepPanel({
         <div
           key={i}
           style={{
-            background: 'var(--color-bg)',
-            border: '1px solid var(--color-border)',
+            background: 'var(--hud-bg)',
+            border: '1px solid var(--hud-border)',
             borderRadius: 6,
             padding: 12,
             marginBottom: 10,
           }}
         >
           <div style={{
-            color: 'var(--color-accent-purple)', fontSize: 11,
+            color: 'var(--hud-accent-purple)', fontSize: 11,
             fontWeight: 600, marginBottom: 4,
           }}>
             STEP {i + 1}
           </div>
           <div style={{
-            color: 'var(--color-text)',
+            color: 'var(--hud-text)',
             fontSize: 13, marginBottom: step.url ? 6 : 0,
           }}>
             {step.label}
@@ -368,7 +368,7 @@ function StepByStepPanel({
               target="_blank"
               rel="noopener noreferrer"
               style={{
-                color: 'var(--color-accent)', fontSize: 12,
+                color: 'var(--hud-accent)', fontSize: 12,
                 textDecoration: 'underline',
               }}
             >
@@ -380,8 +380,8 @@ function StepByStepPanel({
 
       {fields.length > 0 && (
         <div style={{
-          background: 'var(--color-bg)',
-          border: '1px solid var(--color-border)',
+          background: 'var(--hud-bg)',
+          border: '1px solid var(--hud-border)',
           borderRadius: 6,
           padding: 12,
           marginBottom: 10,
@@ -396,10 +396,10 @@ function StepByStepPanel({
                 style={{
                   width: '100%',
                   padding: '8px 10px',
-                  background: 'var(--color-bg-secondary)',
-                  border: '1px solid var(--color-border)',
+                  background: 'var(--hud-bg-secondary)',
+                  border: '1px solid var(--hud-border)',
                   borderRadius: 4,
-                  color: 'var(--color-text)',
+                  color: 'var(--hud-text)',
                   fontSize: 13,
                   marginBottom: 8,
                   boxSizing: 'border-box',
@@ -420,10 +420,10 @@ function StepByStepPanel({
                 style={{
                   width: '100%',
                   padding: '8px 10px',
-                  background: 'var(--color-bg-secondary)',
-                  border: '1px solid var(--color-border)',
+                  background: 'var(--hud-bg-secondary)',
+                  border: '1px solid var(--hud-border)',
                   borderRadius: 4,
-                  color: 'var(--color-text)',
+                  color: 'var(--hud-text)',
                   fontSize: 13,
                   marginBottom: 8,
                   boxSizing: 'border-box',
@@ -435,7 +435,7 @@ function StepByStepPanel({
       )}
 
       <div style={{
-        fontSize: 11, color: 'var(--color-text-secondary)',
+        fontSize: 11, color: 'var(--hud-text-dim)',
         marginBottom: 12, textAlign: 'center',
       }}>
         Read-only access &middot; No data leaves your device
@@ -448,8 +448,8 @@ function StepByStepPanel({
           style={{
             flex: 1, padding: 10,
             background: isConnecting || (fields.length > 0 && !allFilled)
-              ? 'var(--color-disabled-bg)' : 'var(--color-accent-purple)',
-            color: 'var(--color-on-accent)', border: 'none',
+              ? 'var(--hud-bg-tertiary)' : 'var(--hud-accent-purple)',
+            color: 'var(--hud-text-inverse)', border: 'none',
             borderRadius: 6, fontSize: 13,
             cursor: 'pointer',
           }}
@@ -461,8 +461,8 @@ function StepByStepPanel({
           style={{
             padding: '10px 16px',
             background: 'transparent',
-            color: 'var(--color-text-secondary)',
-            border: '1px solid var(--color-border)',
+            color: 'var(--hud-text-dim)',
+            border: '1px solid var(--hud-border)',
             borderRadius: 6, fontSize: 13,
             cursor: 'pointer',
           }}
@@ -533,7 +533,7 @@ export function SourceConnectFlow({
       {/* Sidebar */}
       <div className="w-48 shrink-0 flex flex-col gap-1 py-1">
         <p className="text-xs font-semibold uppercase tracking-wider mb-2"
-          style={{ color: 'var(--color-text-tertiary)' }}>
+          style={{ color: 'var(--hud-text-tertiary)' }}>
           Sources
         </p>
         {entries.map((entry, idx) => {
@@ -555,19 +555,19 @@ export function SourceConnectFlow({
         {activeCard && activeEntry ? (
           <>
             <div className="mb-6">
-              <h2 className="text-xl font-bold mb-1" style={{ color: 'var(--color-text)' }}>
+              <h2 className="text-xl font-bold mb-1" style={{ color: 'var(--hud-text)' }}>
                 {activeCard.display_name}
               </h2>
-              <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
+              <p className="text-sm" style={{ color: 'var(--hud-text-dim)' }}>
                 {activeCard.description}
               </p>
               {activeEntry.state === 'error' && activeEntry.error && (
                 <div
                   className="mt-3 px-4 py-3 rounded-lg text-sm"
                   style={{
-                    background: 'color-mix(in srgb, var(--color-error) 10%, transparent)',
-                    border: '1px solid color-mix(in srgb, var(--color-error) 20%, transparent)',
-                    color: 'var(--color-error)',
+                    background: 'color-mix(in srgb, var(--hud-danger) 10%, transparent)',
+                    border: '1px solid color-mix(in srgb, var(--hud-danger) 20%, transparent)',
+                    color: 'var(--hud-danger)',
                   }}
                 >
                   {activeEntry.error}
@@ -577,7 +577,7 @@ export function SourceConnectFlow({
 
             {activeEntry.state === 'connected' ? (
               <div className="flex items-center gap-2 text-sm"
-                style={{ color: 'var(--color-accent)' }}>
+                style={{ color: 'var(--hud-accent)' }}>
                 <CheckCircle2 size={18} />
                 Connected
               </div>
@@ -616,8 +616,8 @@ export function SourceConnectFlow({
           </>
         ) : (
           <div className="flex flex-col items-center justify-center flex-1 gap-3">
-            <CheckCircle2 size={32} style={{ color: 'var(--color-accent)' }} />
-            <p className="text-base font-semibold" style={{ color: 'var(--color-text)' }}>
+            <CheckCircle2 size={32} style={{ color: 'var(--hud-accent)' }} />
+            <p className="text-base font-semibold" style={{ color: 'var(--hud-text)' }}>
               All sources configured
             </p>
           </div>
@@ -628,7 +628,7 @@ export function SourceConnectFlow({
             <button
               onClick={onComplete}
               className="w-full py-3 px-4 rounded-xl font-semibold text-sm transition-all"
-              style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}
+              style={{ background: 'var(--hud-accent)', color: 'var(--hud-text-inverse)' }}
             >
               Continue →
             </button>

@@ -243,6 +243,7 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
 
     # Run complexity analysis on the last user message
     complexity_info = None
+    thinking_enabled = request_body.think is True
     query_text_for_complexity = ""
     for m in reversed(request_body.messages):
         if m.role == "user" and m.content:
@@ -256,6 +257,13 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
             )
 
             cr = score_complexity(query_text_for_complexity)
+            from openjarvis.learning.routing.complexity import should_enable_thinking
+
+            thinking_enabled = (
+                request_body.think
+                if request_body.think is not None
+                else should_enable_thinking(cr)
+            )
             suggested = adjust_tokens_for_model(
                 cr.suggested_max_tokens,
                 model,
@@ -296,6 +304,7 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
                 app_config=config,
                 bus=getattr(request.app.state, "bus", None),
                 memory_service=getattr(request.app.state, "memory_service", None),
+                thinking_enabled=thinking_enabled,
             )
         if use_server_agent:
             return await _handle_agent_stream(
@@ -306,6 +315,7 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
                 trace_store=getattr(request.app.state, "trace_store", None),
                 bus=getattr(request.app.state, "bus", None),
                 memory_service=getattr(request.app.state, "memory_service", None),
+                thinking_enabled=thinking_enabled,
             )
         return await _handle_stream(
             engine,
@@ -316,6 +326,7 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
             app_config=config,
             bus=getattr(request.app.state, "bus", None),
             memory_service=getattr(request.app.state, "memory_service", None),
+            thinking_enabled=thinking_enabled,
         )
 
     # Non-streaming: use agent if available, otherwise direct engine call.
@@ -347,6 +358,7 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
             complexity_info,
             trace_store=getattr(request.app.state, "trace_store", None),
             bus=getattr(request.app.state, "bus", None),
+            thinking_enabled=thinking_enabled,
         )
     else:
         bus = getattr(request.app.state, "bus", None)
@@ -358,6 +370,7 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
             bus=bus,
             complexity_info=complexity_info,
             app_config=config,
+            thinking_enabled=thinking_enabled,
         )
 
     # Hand the completed exchange to the background memory service.
@@ -521,11 +534,13 @@ def _handle_direct(
     bus=None,
     complexity_info=None,
     app_config=None,
+    thinking_enabled=False,
 ) -> ChatCompletionResponse:
     """Direct engine call without agent."""
     messages = _to_messages(req.messages)
     messages = _ensure_identity_prompt(messages, app_config)
     kwargs: dict[str, Any] = {}
+    kwargs["think"] = thinking_enabled
     if req.tools:
         kwargs["tools"] = req.tools
     if bus:
@@ -654,6 +669,7 @@ def _handle_agent(
     *,
     trace_store=None,
     bus=None,
+    thinking_enabled=False,
 ) -> ChatCompletionResponse:
     """Run through agent.
 
@@ -695,9 +711,17 @@ def _handle_agent(
                 from openjarvis.traces.collector import TraceCollector
 
                 collector = TraceCollector(agent, store=trace_store, bus=bus)
-                result = collector.run(input_text, context=ctx)
+                result = collector.run(
+                    input_text,
+                    context=ctx,
+                    think=thinking_enabled,
+                )
             else:
-                result = agent.run(input_text, context=ctx)
+                result = agent.run(
+                    input_text,
+                    context=ctx,
+                    think=thinking_enabled,
+                )
         finally:
             agent._model = original_model
 
@@ -744,6 +768,7 @@ async def _handle_agent_stream(
     trace_store=None,
     bus=None,
     memory_service=None,
+    thinking_enabled=False,
 ):
     """Run the configured agent and return its result as an SSE response.
 
@@ -780,6 +805,7 @@ async def _handle_agent_stream(
                 complexity_info,
                 trace_store=trace_store,
                 bus=bus,
+                thinking_enabled=thinking_enabled,
             )
         except Exception as exc:
             logging.getLogger("openjarvis.server").error(
@@ -860,6 +886,7 @@ async def _handle_stream_tools(
     app_config=None,
     bus=None,
     memory_service=None,
+    thinking_enabled=False,
 ):
     """Stream a raw OpenAI-compat function-calling response via SSE.
 
@@ -905,6 +932,7 @@ async def _handle_stream_tools(
                 temperature=req.temperature,
                 max_tokens=req.max_tokens,
                 tools=req.tools,
+                think=thinking_enabled,
             ):
                 if sc.content:
                     full_content += sc.content
@@ -991,6 +1019,7 @@ async def _handle_stream(
     app_config=None,
     bus=None,
     memory_service=None,
+    thinking_enabled=False,
 ):
     """Stream response using SSE format.
 
@@ -1078,6 +1107,7 @@ async def _handle_stream(
                         model=model,
                         temperature=req.temperature,
                         max_tokens=req.max_tokens,
+                        think=thinking_enabled,
                     )
             async for token in token_iter:
                 full_content += token

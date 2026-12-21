@@ -334,6 +334,13 @@ class KokoroTTSBackend(TTSBackend):
             "jf_alpha",
             "jf_gongitsune",
             "jm_kumo",
+            # Brazilian Portuguese (p prefix)
+            "pm_alex",
+            "pm_fable",
+            "pm_santa",
+            "pf_amelia",
+            "pf_dora",
+            "pf_sky",
         ]
 
     def health(self) -> bool:

@@ -86,9 +86,9 @@ function InlineConnectForm({
             aria-label={f.placeholder}
             style={{
               width: '100%', padding: '7px 10px',
-              background: 'var(--color-bg)',
-              border: '1px solid var(--color-border)',
-              borderRadius: 4, color: 'var(--color-text)',
+              background: 'var(--hud-bg)',
+              border: '1px solid var(--hud-border)',
+              borderRadius: 4, color: 'var(--hud-text)',
               fontSize: 12, marginBottom: 6,
               boxSizing: 'border-box',
             }}
@@ -107,9 +107,9 @@ function InlineConnectForm({
             required={f.required !== false}
             style={{
               width: '100%', padding: '7px 10px',
-              background: 'var(--color-bg)',
-              border: '1px solid var(--color-border)',
-              borderRadius: 4, color: 'var(--color-text)',
+              background: 'var(--hud-bg)',
+              border: '1px solid var(--hud-border)',
+              borderRadius: 4, color: 'var(--hud-text)',
               fontSize: 12, marginBottom: 6,
               boxSizing: 'border-box',
             }}
@@ -121,8 +121,8 @@ function InlineConnectForm({
         disabled={submitDisabled}
         style={{
           width: '100%', padding: 8,
-          background: submitDisabled ? 'var(--color-disabled-bg)' : 'var(--color-accent-purple)',
-          color: 'var(--color-on-accent)', border: 'none',
+          background: submitDisabled ? 'var(--hud-bg-tertiary)' : 'var(--hud-accent-purple)',
+          color: 'var(--hud-text-inverse)', border: 'none',
           borderRadius: 6, fontSize: 12,
           cursor: submitDisabled ? 'default' : 'pointer',
         }}
@@ -185,7 +185,7 @@ function GenericConnectPanel({
         .map((url) => ({ url }));
       return (
         <div>
-          <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginBottom: 10 }}>
+          <div style={{ fontSize: 12, color: 'var(--hud-text-dim)', marginBottom: 10 }}>
             Add one RSS or Atom feed URL per line.
           </div>
           <textarea
@@ -193,12 +193,12 @@ function GenericConnectPanel({
             onChange={(event) => setFeedUrls(event.target.value)}
             placeholder={'https://example.com/feed.xml\nhttps://example.org/rss'}
             rows={4}
-            style={{ width: '100%', padding: '7px 10px', background: 'var(--color-bg)', border: '1px solid var(--color-border)', borderRadius: 4, color: 'var(--color-text)', fontSize: 12, marginBottom: 6, boxSizing: 'border-box' }}
+            style={{ width: '100%', padding: '7px 10px', background: 'var(--hud-bg)', border: '1px solid var(--hud-border)', borderRadius: 4, color: 'var(--hud-text)', fontSize: 12, marginBottom: 6, boxSizing: 'border-box' }}
           />
           <button
             onClick={() => onConnect({ config: { feeds } })}
             disabled={loading || disabled || feeds.length === 0}
-            style={{ width: '100%', padding: 8, background: loading || disabled || feeds.length === 0 ? 'var(--color-disabled-bg)' : 'var(--color-accent-purple)', color: 'var(--color-on-accent)', border: 'none', borderRadius: 6, fontSize: 12, cursor: loading || disabled || feeds.length === 0 ? 'default' : 'pointer' }}
+            style={{ width: '100%', padding: 8, background: loading || disabled || feeds.length === 0 ? 'var(--hud-bg-tertiary)' : 'var(--hud-accent-purple)', color: 'var(--hud-text-inverse)', border: 'none', borderRadius: 6, fontSize: 12, cursor: loading || disabled || feeds.length === 0 ? 'default' : 'pointer' }}
           >
             {loading ? 'Connecting...' : 'Save feeds'}
           </button>
@@ -207,7 +207,7 @@ function GenericConnectPanel({
     }
     return (
       <div>
-        <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginBottom: 10 }}>
+        <div style={{ fontSize: 12, color: 'var(--hud-text-dim)', marginBottom: 10 }}>
           {displayName} reads data directly from this device. Grant access if
           prompted, then connect.
         </div>
@@ -216,8 +216,8 @@ function GenericConnectPanel({
           disabled={loading || disabled}
           style={{
             width: '100%', padding: 8,
-            background: loading || disabled ? 'var(--color-disabled-bg)' : 'var(--color-accent-purple)',
-            color: 'var(--color-on-accent)', border: 'none',
+            background: loading || disabled ? 'var(--hud-bg-tertiary)' : 'var(--hud-accent-purple)',
+            color: 'var(--hud-text-inverse)', border: 'none',
             borderRadius: 6, fontSize: 12,
             cursor: loading || disabled ? 'default' : 'pointer',
           }}
@@ -231,7 +231,7 @@ function GenericConnectPanel({
   if (authType === 'token') {
     return (
       <div>
-        <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginBottom: 10 }}>
+        <div style={{ fontSize: 12, color: 'var(--hud-text-dim)', marginBottom: 10 }}>
           Enter your {displayName} API token.
         </div>
         <InlineConnectForm
@@ -253,7 +253,7 @@ function GenericConnectPanel({
   if (oauthSetup?.has_credentials) {
     return (
       <div>
-        <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginBottom: 10 }}>
+        <div style={{ fontSize: 12, color: 'var(--hud-text-dim)', marginBottom: 10 }}>
           OAuth app credentials are already configured. Continue directly to
           {oauthSetup.provider ? ` ${oauthSetup.provider}` : ' the provider'} sign-in.
         </div>
@@ -262,8 +262,8 @@ function GenericConnectPanel({
           disabled={loading || disabled}
           style={{
             width: '100%', padding: 8,
-            background: loading || disabled ? 'var(--color-disabled-bg)' : 'var(--color-accent-purple)',
-            color: 'var(--color-on-accent)', border: 'none',
+            background: loading || disabled ? 'var(--hud-bg-tertiary)' : 'var(--hud-accent-purple)',
+            color: 'var(--hud-text-inverse)', border: 'none',
             borderRadius: 6, fontSize: 12,
             cursor: loading || disabled ? 'default' : 'pointer',
           }}
@@ -278,11 +278,11 @@ function GenericConnectPanel({
     <div>
       {oauthSetup && !oauthSetup.has_credentials && (
         <div style={{
-          background: 'var(--color-bg)',
-          border: '1px solid var(--color-border)',
+          background: 'var(--hud-bg)',
+          border: '1px solid var(--hud-border)',
           borderRadius: 6, padding: 10, marginBottom: 10,
         }}>
-          <div style={{ color: 'var(--color-accent-purple)', fontSize: 10, fontWeight: 600, marginBottom: 3 }}>
+          <div style={{ color: 'var(--hud-accent-purple)', fontSize: 10, fontWeight: 600, marginBottom: 3 }}>
             SETUP REQUIRED
           </div>
           <div style={{ fontSize: 12, marginBottom: 6 }}>{oauthSetup.setup_hint}</div>
@@ -290,13 +290,13 @@ function GenericConnectPanel({
             href={oauthSetup.setup_url}
             target="_blank"
             rel="noopener noreferrer"
-            style={{ color: 'var(--color-accent)', fontSize: 11, textDecoration: 'underline' }}
+            style={{ color: 'var(--hud-accent)', fontSize: 11, textDecoration: 'underline' }}
           >
             Open developer dashboard &rarr;
           </a>
         </div>
       )}
-      <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginBottom: 10 }}>
+      <div style={{ fontSize: 12, color: 'var(--hud-text-dim)', marginBottom: 10 }}>
         Paste the Client ID and Client Secret from the app you created above.
       </div>
       <InlineConnectForm
@@ -388,16 +388,16 @@ function UploadForm({ onDone }: { onDone?: () => void }) {
   const tabStyle = (active: boolean): React.CSSProperties => ({
     flex: 1, padding: '6px 0', textAlign: 'center',
     fontSize: 12, fontWeight: 600, cursor: 'pointer',
-    background: active ? 'var(--color-accent-purple)' : 'transparent',
-    color: active ? 'white' : 'var(--color-text-secondary)',
+    background: active ? 'var(--hud-accent-purple)' : 'transparent',
+    color: active ? 'white' : 'var(--hud-text-dim)',
     border: 'none', borderRadius: 4,
   });
 
   const inputStyle: React.CSSProperties = {
     width: '100%', padding: '7px 10px',
-    background: 'var(--color-bg)',
-    border: '1px solid var(--color-border)',
-    borderRadius: 4, color: 'var(--color-text)',
+    background: 'var(--hud-bg)',
+    border: '1px solid var(--hud-border)',
+    borderRadius: 4, color: 'var(--hud-text)',
     fontSize: 12, marginBottom: 6,
     boxSizing: 'border-box' as const,
   };
@@ -406,7 +406,7 @@ function UploadForm({ onDone }: { onDone?: () => void }) {
     <div>
       {/* Tab bar */}
       <div style={{ display: 'flex', gap: 4, marginBottom: 10,
-        background: 'var(--color-bg)', borderRadius: 6, padding: 2 }}>
+        background: 'var(--hud-bg)', borderRadius: 6, padding: 2 }}>
         <button style={tabStyle(tab === 'paste')} onClick={() => setTab('paste')}>
           Paste Text
         </button>
@@ -442,8 +442,8 @@ function UploadForm({ onDone }: { onDone?: () => void }) {
             disabled={busy || !content.trim()}
             style={{
               width: '100%', padding: 8,
-              background: busy || !content.trim() ? 'var(--color-disabled-bg)' : 'var(--color-accent-purple)',
-              color: 'var(--color-on-accent)', border: 'none',
+              background: busy || !content.trim() ? 'var(--hud-bg-tertiary)' : 'var(--hud-accent-purple)',
+              color: 'var(--hud-text-inverse)', border: 'none',
               borderRadius: 6, fontSize: 12, cursor: 'pointer',
             }}
           >
@@ -465,7 +465,7 @@ function UploadForm({ onDone }: { onDone?: () => void }) {
             style={{ ...inputStyle, padding: 6 }}
           />
           {files.length > 0 && (
-            <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
+            <div style={{ fontSize: 11, color: 'var(--hud-text-dim)', marginBottom: 6 }}>
               {files.map((f) => f.name).join(', ')}
             </div>
           )}
@@ -474,8 +474,8 @@ function UploadForm({ onDone }: { onDone?: () => void }) {
             disabled={busy || files.length === 0}
             style={{
               width: '100%', padding: 8,
-              background: busy || files.length === 0 ? 'var(--color-disabled-bg)' : 'var(--color-accent-purple)',
-              color: 'var(--color-on-accent)', border: 'none',
+              background: busy || files.length === 0 ? 'var(--hud-bg-tertiary)' : 'var(--hud-accent-purple)',
+              color: 'var(--hud-text-inverse)', border: 'none',
               borderRadius: 6, fontSize: 12, cursor: 'pointer',
             }}
           >
@@ -485,12 +485,12 @@ function UploadForm({ onDone }: { onDone?: () => void }) {
       )}
 
       {result && (
-        <div style={{ fontSize: 12, color: 'var(--color-success)', marginTop: 8 }}>
+        <div style={{ fontSize: 12, color: 'var(--hud-success)', marginTop: 8 }}>
           {result}
         </div>
       )}
       {error && (
-        <div style={{ fontSize: 12, color: 'var(--color-error)', marginTop: 8 }}>
+        <div style={{ fontSize: 12, color: 'var(--hud-danger)', marginTop: 8 }}>
           {error}
         </div>
       )}
@@ -561,7 +561,7 @@ function GmailOAuthAdvanced({
           border: 'none',
           padding: 0,
           fontSize: 11,
-          color: 'var(--color-text-tertiary)',
+          color: 'var(--hud-text-tertiary)',
           cursor: disabled ? 'default' : 'pointer',
           opacity: disabled ? 0.5 : 1,
           textDecoration: 'underline',
@@ -574,19 +574,19 @@ function GmailOAuthAdvanced({
           style={{
             marginTop: 8,
             padding: 10,
-            background: 'var(--color-bg)',
-            border: '1px solid var(--color-border)',
+            background: 'var(--hud-bg)',
+            border: '1px solid var(--hud-border)',
             borderRadius: 6,
           }}
         >
-          <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginBottom: 8 }}>
+          <div style={{ fontSize: 11, color: 'var(--hud-text-tertiary)', marginBottom: 8 }}>
             For developers with an existing Google Cloud project. Enable the
             Gmail API and create a Desktop OAuth client at{' '}
             <a
               href="https://console.cloud.google.com/apis/credentials"
               target="_blank"
               rel="noopener noreferrer"
-              style={{ color: 'var(--color-accent)', textDecoration: 'underline' }}
+              style={{ color: 'var(--hud-accent)', textDecoration: 'underline' }}
             >
               Google Cloud Credentials →
             </a>{' '}
@@ -684,10 +684,10 @@ export function SyncStatusDisplay({
   if (sync?.state === 'stopping') {
     return (
       <div>
-        <div style={{ fontSize: 12, color: 'var(--color-warning)', marginBottom: 4 }}>
+        <div style={{ fontSize: 12, color: 'var(--hud-warning)', marginBottom: 4 }}>
           Disconnect pending — waiting for the active sync to stop.
         </div>
-        <div style={{ fontSize: 10.5, color: 'var(--color-text-tertiary)' }}>
+        <div style={{ fontSize: 10.5, color: 'var(--hud-text-tertiary)' }}>
           Indexed data will be cleaned up before this source disconnects.
         </div>
       </div>
@@ -698,7 +698,7 @@ export function SyncStatusDisplay({
   if (sync?.error) {
     return (
       <div>
-        <div style={{ fontSize: 12, color: 'var(--color-error)', marginBottom: 4 }}>
+        <div style={{ fontSize: 12, color: 'var(--hud-danger)', marginBottom: 4 }}>
           Error: {sync.error}
         </div>
         <button
@@ -706,7 +706,7 @@ export function SyncStatusDisplay({
           disabled={syncing || disabled}
           style={{
             fontSize: 10, padding: '2px 10px',
-            background: 'var(--color-accent-purple)', color: 'var(--color-on-accent)',
+            background: 'var(--hud-accent-purple)', color: 'var(--hud-text-inverse)',
             border: 'none', borderRadius: 3,
             cursor: syncing || disabled ? 'default' : 'pointer', fontWeight: 600,
             opacity: syncing || disabled ? 0.5 : 1,
@@ -734,19 +734,19 @@ export function SyncStatusDisplay({
     const rangeLabel = backlogRange ?? 'building corpus';
     return (
       <div>
-        <div style={{ fontSize: 11, color: 'var(--color-warning)', marginBottom: 4 }}>
+        <div style={{ fontSize: 11, color: 'var(--hud-warning)', marginBottom: 4 }}>
           Indexed{' '}
           <span key={totalIndexed} className="sync-bump">
             {totalIndexed.toLocaleString()} {unitLabel}
           </span>{' '}
-          <span style={{ color: 'var(--color-text-tertiary)' }}>
+          <span style={{ color: 'var(--hud-text-tertiary)' }}>
             ({rangeLabel})
           </span>{' '}
-          <span style={{ color: 'var(--color-text-tertiary)' }}>
+          <span style={{ color: 'var(--hud-text-tertiary)' }}>
             · Still indexing…
           </span>
         </div>
-        <div style={{ fontSize: 10.5, color: 'var(--color-text-tertiary)' }}>
+        <div style={{ fontSize: 10.5, color: 'var(--hud-text-tertiary)' }}>
           Deep Research available now · results improve as more {unitLabel} are indexed
         </div>
       </div>
@@ -763,15 +763,15 @@ export function SyncStatusDisplay({
     return (
       <div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 12, color: 'var(--color-success)' }}>
+          <span style={{ fontSize: 12, color: 'var(--hud-success)' }}>
             Indexed {totalIndexed.toLocaleString()} {unitLabel}
             {rangeLabel && (
-              <span style={{ color: 'var(--color-text-tertiary)' }}>
+              <span style={{ color: 'var(--hud-text-tertiary)' }}>
                 {' '}({rangeLabel})
               </span>
             )}
             {lastSyncLabel && (
-              <span style={{ color: 'var(--color-text-tertiary)' }}>
+              <span style={{ color: 'var(--hud-text-tertiary)' }}>
                 {' · '}Last synced {lastSyncLabel}
               </span>
             )}
@@ -782,8 +782,8 @@ export function SyncStatusDisplay({
             style={{
               fontSize: 9, padding: '1px 6px',
               background: 'transparent',
-              color: 'var(--color-text-tertiary)',
-              border: '1px solid var(--color-border)',
+              color: 'var(--hud-text-tertiary)',
+              border: '1px solid var(--hud-border)',
               borderRadius: 3,
               cursor: syncing || disabled ? 'default' : 'pointer',
               opacity: syncing || disabled ? 0.5 : 1,
@@ -791,7 +791,7 @@ export function SyncStatusDisplay({
           >{syncing ? '...' : 'Re-sync'}</button>
         </div>
         {syncError && (
-          <div style={{ fontSize: 11, color: 'var(--color-error)', marginTop: 4 }}>
+          <div style={{ fontSize: 11, color: 'var(--hud-danger)', marginTop: 4 }}>
             {syncError}
           </div>
         )}
@@ -804,7 +804,7 @@ export function SyncStatusDisplay({
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <span style={{ fontSize: 12, color: 'var(--color-text-tertiary)' }}>
+        <span style={{ fontSize: 12, color: 'var(--hud-text-tertiary)' }}>
           {hasSynced
             ? `Synced — 0 ${unitLabel} found`
             : 'Connected — not synced yet'}
@@ -814,7 +814,7 @@ export function SyncStatusDisplay({
           disabled={syncing || disabled}
           style={{
             fontSize: 10, padding: '2px 10px',
-            background: 'var(--color-accent-purple)', color: 'var(--color-on-accent)',
+            background: 'var(--hud-accent-purple)', color: 'var(--hud-text-inverse)',
             border: 'none', borderRadius: 3,
             cursor: syncing || disabled ? 'default' : 'pointer', fontWeight: 600,
             opacity: syncing || disabled ? 0.5 : 1,
@@ -822,12 +822,12 @@ export function SyncStatusDisplay({
         >{syncing ? 'Syncing...' : hasSynced ? 'Re-sync' : 'Sync Now'}</button>
       </div>
       {hasSynced && connectorId === 'slack' && (
-        <div style={{ fontSize: 10, color: 'var(--color-text-tertiary)', marginTop: 4 }}>
+        <div style={{ fontSize: 10, color: 'var(--hud-text-tertiary)', marginTop: 4 }}>
           Tip: invite the bot to channels with /invite @OpenJarvis, then re-sync
         </div>
       )}
       {syncError && (
-        <div style={{ fontSize: 11, color: 'var(--color-error)', marginTop: 4 }}>
+        <div style={{ fontSize: 11, color: 'var(--hud-danger)', marginTop: 4 }}>
           {syncError}
         </div>
       )}
@@ -1050,7 +1050,7 @@ function DataSourcesSection() {
     return (
       <div className="flex flex-col gap-5">
         <section>
-          <div className="hud-label mb-2" style={{ color: 'var(--color-text-tertiary)' }}>
+          <div className="hud-label mb-2" style={{ color: 'var(--hud-text-tertiary)' }}>
             Loading sources…
           </div>
           <div className="flex flex-col gap-2">
@@ -1077,7 +1077,7 @@ function DataSourcesSection() {
       {connected.length > 0 && (
         <section>
           <div className="hud-label mb-2 flex items-center gap-2">
-            <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: 999, background: 'var(--color-success)' }} />
+            <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: 999, background: 'var(--hud-success)' }} />
             Connected · {connected.length}
           </div>
           <div className="flex flex-col gap-2">
@@ -1092,8 +1092,8 @@ function DataSourcesSection() {
                 className="hud-panel"
                 style={{
                   borderColor: hasError
-                    ? 'color-mix(in srgb, var(--color-error) 28%, transparent)'
-                    : 'var(--color-border)',
+                    ? 'color-mix(in srgb, var(--hud-danger) 28%, transparent)'
+                    : 'var(--hud-border)',
                 }}
               >
                 <div style={{
@@ -1101,7 +1101,7 @@ function DataSourcesSection() {
                   display: 'flex', alignItems: 'center', gap: 14,
                 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="font-semibold" style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text)' }}>
+                    <div className="font-semibold" style={{ fontSize: 14, fontWeight: 600, color: 'var(--hud-text)' }}>
                       {meta?.display_name ?? c.display_name}
                     </div>
                     <SyncStatusDisplay
@@ -1113,7 +1113,7 @@ function DataSourcesSection() {
                       onSyncTriggered={loadConnectors}
                     />
                     {disconnectError?.id === c.connector_id && (
-                      <div style={{ fontSize: 11, color: 'var(--color-error)', marginTop: 4 }}>
+                      <div style={{ fontSize: 11, color: 'var(--hud-danger)', marginTop: 4 }}>
                         Disconnect failed: {disconnectError.message}
                       </div>
                     )}
@@ -1125,8 +1125,8 @@ function DataSourcesSection() {
                     style={{
                       padding: '6px 12px',
                       background: 'transparent',
-                      color: 'var(--color-text-secondary)',
-                      border: '1px solid var(--color-border)',
+                      color: 'var(--hud-text-dim)',
+                      border: '1px solid var(--hud-border)',
                       borderRadius: 4,
                       cursor: connectorActionsBusy ? 'default' : 'pointer',
                       letterSpacing: '0.15em',
@@ -1149,7 +1149,7 @@ function DataSourcesSection() {
       {notConnected.length > 0 && (
         <section>
           <div className="hud-label mb-2 flex items-center gap-2">
-            <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: 999, background: 'var(--color-text-tertiary)' }} />
+            <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: 999, background: 'var(--hud-text-tertiary)' }} />
             Available · {notConnected.length}
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -1176,21 +1176,21 @@ function DataSourcesSection() {
                   onClick={() => setExpandedId(isExpanded ? null : c.connector_id)}
                 >
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="font-semibold" style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text)' }}>
+                    <div className="font-semibold" style={{ fontSize: 14, fontWeight: 600, color: 'var(--hud-text)' }}>
                       {meta?.display_name ?? c.display_name}
                     </div>
-                    <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginTop: 2 }}>
+                    <div style={{ fontSize: 11, color: 'var(--hud-text-tertiary)', marginTop: 2 }}>
                       {meta?.description ?? 'Not connected'}
                     </div>
                   </div>
-                  <span style={{ color: 'var(--color-text-secondary)', fontSize: 12, fontWeight: 500 }}>
+                  <span style={{ color: 'var(--hud-text-dim)', fontSize: 12, fontWeight: 500 }}>
                     {isExpanded ? '× Close' : '+ Add'}
                   </span>
                 </div>
 
                 {isExpanded && c.connector_id === 'upload' && (
-                  <div style={{ borderTop: '1px solid var(--color-border)', padding: 12 }}>
-                    <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginBottom: 10 }}>
+                  <div style={{ borderTop: '1px solid var(--hud-border)', padding: 12 }}>
+                    <div style={{ fontSize: 12, color: 'var(--hud-text-dim)', marginBottom: 10 }}>
                       Paste text or upload files (.txt, .md, .pdf, .docx, .csv) to add them to your knowledge base.
                     </div>
                     <UploadForm onDone={loadConnectors} />
@@ -1198,18 +1198,18 @@ function DataSourcesSection() {
                 )}
 
                 {isExpanded && c.connector_id !== 'upload' && meta?.steps && (
-                  <div style={{ borderTop: '1px solid var(--color-border)', padding: 12 }}>
+                  <div style={{ borderTop: '1px solid var(--hud-border)', padding: 12 }}>
                     {meta.steps.map((step, i) => (
                       <div
                         key={i}
                         style={{
-                          background: 'var(--color-bg)',
-                          border: '1px solid var(--color-border)',
+                          background: 'var(--hud-bg)',
+                          border: '1px solid var(--hud-border)',
                           borderRadius: 6, padding: 10,
                           marginBottom: 8,
                         }}
                       >
-                        <div style={{ color: 'var(--color-accent-purple)', fontSize: 10, fontWeight: 600, marginBottom: 3 }}>
+                        <div style={{ color: 'var(--hud-accent-purple)', fontSize: 10, fontWeight: 600, marginBottom: 3 }}>
                           STEP {i + 1}
                         </div>
                         <div style={{ fontSize: 12, marginBottom: step.url ? 4 : 0 }}>{step.label}</div>
@@ -1218,7 +1218,7 @@ function DataSourcesSection() {
                             href={step.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            style={{ color: 'var(--color-accent)', fontSize: 11, textDecoration: 'underline' }}
+                            style={{ color: 'var(--hud-accent)', fontSize: 11, textDecoration: 'underline' }}
                           >
                             {step.urlLabel || 'Open'} &rarr;
                           </a>
@@ -1242,12 +1242,12 @@ function DataSourcesSection() {
                     )}
                     {meta?.troubleshooting && (
                       <details className="mt-2">
-                        <summary className="text-[11px] cursor-pointer" style={{ color: 'var(--color-text-tertiary)' }}>
+                        <summary className="text-[11px] cursor-pointer" style={{ color: 'var(--hud-text-tertiary)' }}>
                           Having trouble?
                         </summary>
                         <ul className="mt-1 space-y-1">
                           {meta.troubleshooting.map((tip: string, i: number) => (
-                            <li key={i} className="text-[11px]" style={{ color: 'var(--color-text-tertiary)' }}>
+                            <li key={i} className="text-[11px]" style={{ color: 'var(--hud-text-tertiary)' }}>
                               {tip}
                             </li>
                           ))}
@@ -1259,22 +1259,22 @@ function DataSourcesSection() {
                       <div style={{ marginTop: 8 }}>
                         <div style={{
                           display: 'flex', alignItems: 'center', gap: 6,
-                          fontSize: 12, color: 'var(--color-warning)',
+                          fontSize: 12, color: 'var(--hud-warning)',
                         }}>
                           <div className="animate-spin" style={{
                             width: 12, height: 12, borderRadius: '50%',
-                            border: '2px solid var(--color-warning)',
+                            border: '2px solid var(--hud-warning)',
                             borderTopColor: 'transparent',
                           }} />
                           {connectStage}
                         </div>
                         <div style={{
                           height: 3, borderRadius: 2, marginTop: 6,
-                          background: 'var(--color-bg-tertiary)',
+                          background: 'var(--hud-bg-tertiary)',
                           overflow: 'hidden',
                         }}>
                           <div style={{
-                            height: '100%', borderRadius: 2, background: 'var(--color-warning)',
+                            height: '100%', borderRadius: 2, background: 'var(--hud-warning)',
                             width: connectStage.includes('Sync') ? '75%' : connectStage.includes('Connected') ? '50%' : '25%',
                             transition: 'width 0.5s ease',
                           }} />
@@ -1283,7 +1283,7 @@ function DataSourcesSection() {
                     )}
                     {/* Connection error */}
                     {connectError && connectingId === null && expandedId === c.connector_id && (
-                      <div style={{ fontSize: 11, color: 'var(--color-error)', marginTop: 6 }}>
+                      <div style={{ fontSize: 11, color: 'var(--hud-danger)', marginTop: 6 }}>
                         {connectError}
                       </div>
                     )}
@@ -1291,7 +1291,7 @@ function DataSourcesSection() {
                 )}
 
                 {isExpanded && c.connector_id !== 'upload' && !meta?.steps && (
-                  <div style={{ borderTop: '1px solid var(--color-border)', padding: 12 }}>
+                  <div style={{ borderTop: '1px solid var(--hud-border)', padding: 12 }}>
                     <GenericConnectPanel
                       connectorId={c.connector_id}
                       displayName={meta?.display_name ?? c.display_name}
@@ -1302,12 +1302,12 @@ function DataSourcesSection() {
                       onOAuthStart={() => handleConnect(c.connector_id, null)}
                     />
                     {connectingId === c.connector_id && connectStage && (
-                      <div style={{ marginTop: 8, fontSize: 12, color: 'var(--color-warning)' }}>
+                      <div style={{ marginTop: 8, fontSize: 12, color: 'var(--hud-warning)' }}>
                         {connectStage}
                       </div>
                     )}
                     {connectError && connectingId === null && expandedId === c.connector_id && (
-                      <div style={{ fontSize: 11, color: 'var(--color-error)', marginTop: 6 }}>
+                      <div style={{ fontSize: 11, color: 'var(--hud-danger)', marginTop: 6 }}>
                         {connectError}
                       </div>
                     )}
@@ -1415,8 +1415,8 @@ function SendBlueSection({
     const cfg = (binding.config || {}) as Record<string, unknown>;
     return (
       <div style={{
-        background: 'var(--color-bg-secondary)',
-        border: '1px solid color-mix(in srgb, var(--color-success) 22%, transparent)',
+        background: 'var(--hud-bg-secondary)',
+        border: '1px solid color-mix(in srgb, var(--hud-success) 22%, transparent)',
         borderRadius: 8, marginBottom: 10,
         overflow: 'hidden',
       }}>
@@ -1424,7 +1424,7 @@ function SendBlueSection({
           <span style={{ fontSize: 18, marginRight: 10 }}>{'\uD83D\uDCF1'}</span>
           <div style={{ flex: 1 }}>
             <div style={{ fontWeight: 600, fontSize: 13 }}>iMessage + SMS</div>
-            <div style={{ fontSize: 11, color: 'var(--color-success)' }}>
+            <div style={{ fontSize: 11, color: 'var(--hud-success)' }}>
               Active &mdash; text {(cfg.phone_number as string) || 'your number'} to chat
             </div>
           </div>
@@ -1433,17 +1433,17 @@ function SendBlueSection({
             style={{
               fontSize: 10, padding: '2px 8px',
               background: 'transparent',
-              color: 'var(--color-text-secondary)',
-              border: '1px solid var(--color-border)',
+              color: 'var(--hud-text-dim)',
+              border: '1px solid var(--hud-border)',
               borderRadius: 4, cursor: 'pointer',
             }}
           >Remove</button>
         </div>
         {health && (
           <div style={{
-            borderTop: '1px solid var(--color-border)',
+            borderTop: '1px solid var(--hud-border)',
             padding: '8px 14px', fontSize: 11,
-            color: 'var(--color-text-secondary)',
+            color: 'var(--hud-text-dim)',
           }}>
             Webhook: {health.webhook_registered ? 'registered' : 'not registered'}
             {health.phone_number && ` \u2022 ${health.phone_number}`}
@@ -1455,8 +1455,8 @@ function SendBlueSection({
 
   const inputStyle: React.CSSProperties = {
     width: '100%', padding: '6px 10px',
-    background: 'var(--color-bg)', border: '1px solid var(--color-border)',
-    borderRadius: 4, color: 'var(--color-text)', fontSize: 12,
+    background: 'var(--hud-bg)', border: '1px solid var(--hud-border)',
+    borderRadius: 4, color: 'var(--hud-text)', fontSize: 12,
     boxSizing: 'border-box',
   };
 
@@ -1474,7 +1474,7 @@ function SendBlueSection({
               href="https://sendblue.co"
               target="_blank"
               rel="noopener noreferrer"
-              style={{ color: 'var(--color-accent)', fontSize: 12, textDecoration: 'underline' }}
+              style={{ color: 'var(--hud-accent)', fontSize: 12, textDecoration: 'underline' }}
             >
               1. Sign up at sendblue.co &rarr;
             </a>
@@ -1484,12 +1484,12 @@ function SendBlueSection({
               href="https://dashboard.sendblue.co/api-credentials"
               target="_blank"
               rel="noopener noreferrer"
-              style={{ color: 'var(--color-accent)', fontSize: 12, textDecoration: 'underline' }}
+              style={{ color: 'var(--hud-accent)', fontSize: 12, textDecoration: 'underline' }}
             >
               2. Go to your API Credentials page &rarr;
             </a>
           </div>
-          <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginBottom: 6 }}>
+          <div style={{ fontSize: 11, color: 'var(--hud-text-dim)', marginBottom: 6 }}>
             Copy the "API Key" and "API Secret" from the credentials page and paste them below.
           </div>
           <input value={apiKey} onChange={(e) => setApiKey(e.target.value)}
@@ -1522,14 +1522,14 @@ function SendBlueSection({
           </div>
           <div style={{
             fontSize: 11, lineHeight: 1.6,
-            color: 'var(--color-text-secondary)',
+            color: 'var(--hud-text-dim)',
             padding: '8px 10px', marginBottom: 10,
-            background: 'var(--color-bg-secondary)',
+            background: 'var(--hud-bg-secondary)',
             borderRadius: 6,
-            borderLeft: '3px solid var(--color-accent, var(--color-accent-purple))',
+            borderLeft: '3px solid var(--hud-accent-purple)',
           }}>
-            <div><strong>1.</strong> Open a terminal and run: <code style={{ color: 'var(--color-accent)', background: 'var(--color-bg)', padding: '1px 4px', borderRadius: 3 }}>ngrok http 8000</code></div>
-            <div style={{ marginTop: 4 }}><strong>2.</strong> Copy the <code style={{ color: 'var(--color-accent)', background: 'var(--color-bg)', padding: '1px 4px', borderRadius: 3 }}>https://</code> forwarding URL (e.g. https://abc123.ngrok.io)</div>
+            <div><strong>1.</strong> Open a terminal and run: <code style={{ color: 'var(--hud-accent)', background: 'var(--hud-bg)', padding: '1px 4px', borderRadius: 3 }}>ngrok http 8000</code></div>
+            <div style={{ marginTop: 4 }}><strong>2.</strong> Copy the <code style={{ color: 'var(--hud-accent)', background: 'var(--hud-bg)', padding: '1px 4px', borderRadius: 3 }}>https://</code> forwarding URL (e.g. https://abc123.ngrok.io)</div>
             <div style={{ marginTop: 4 }}><strong>3.</strong> Paste it below and click "Register Webhook"</div>
           </div>
           <div style={{ display: 'flex', gap: 6 }}>
@@ -1544,8 +1544,8 @@ function SendBlueSection({
               disabled={!webhookUrl.trim() || webhookStatus === 'registering'}
               style={{
                 fontSize: 11, padding: '6px 12px', whiteSpace: 'nowrap',
-                background: webhookStatus === 'done' ? 'var(--color-success)' : 'var(--color-accent-purple)',
-                color: 'var(--color-on-accent)', border: 'none', borderRadius: 4,
+                background: webhookStatus === 'done' ? 'var(--hud-success)' : 'var(--hud-accent-purple)',
+                color: 'var(--hud-text-inverse)', border: 'none', borderRadius: 4,
                 cursor: 'pointer', fontWeight: 600,
                 opacity: !webhookUrl.trim() || webhookStatus === 'registering' ? 0.5 : 1,
               }}
@@ -1557,17 +1557,17 @@ function SendBlueSection({
             </button>
           </div>
           {webhookStatus === 'done' && (
-            <div style={{ fontSize: 11, color: 'var(--color-success)', marginTop: 6 }}>
+            <div style={{ fontSize: 11, color: 'var(--hud-success)', marginTop: 6 }}>
               Webhook registered! Incoming texts will be forwarded to your agent.
             </div>
           )}
           {webhookStatus === 'error' && (
-            <div style={{ fontSize: 11, color: 'var(--color-error)', marginTop: 6 }}>
+            <div style={{ fontSize: 11, color: 'var(--hud-danger)', marginTop: 6 }}>
               Failed to register webhook. Check your ngrok URL and SendBlue credentials.
             </div>
           )}
-          <div style={{ fontSize: 10, color: 'var(--color-text-tertiary)', marginTop: 8 }}>
-            Don't have ngrok? <a href="https://ngrok.com/download" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--color-accent)', textDecoration: 'underline' }}>Download it free</a>. You can also skip this step and register the webhook later.
+          <div style={{ fontSize: 10, color: 'var(--hud-text-tertiary)', marginTop: 8 }}>
+            Don't have ngrok? <a href="https://ngrok.com/download" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--hud-accent)', textDecoration: 'underline' }}>Download it free</a>. You can also skip this step and register the webhook later.
           </div>
         </div>
       ),
@@ -1608,8 +1608,8 @@ function SendBlueSection({
 
   return (
     <div style={{
-      background: 'var(--color-bg-secondary)',
-      border: '1px dashed var(--color-border)',
+      background: 'var(--hud-bg-secondary)',
+      border: '1px dashed var(--hud-border)',
       borderRadius: 8, marginBottom: 10,
       overflow: 'hidden',
     }}>
@@ -1623,17 +1623,17 @@ function SendBlueSection({
         <span style={{ fontSize: 18, marginRight: 10 }}>{'\uD83D\uDCF1'}</span>
         <div style={{ flex: 1 }}>
           <div style={{ fontWeight: 600, fontSize: 13 }}>iMessage + SMS (SendBlue)</div>
-          <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
+          <div style={{ fontSize: 11, color: 'var(--hud-text-dim)' }}>
             Let people text your agent from any phone
           </div>
         </div>
-        <span style={{ color: 'var(--color-accent-purple)', fontSize: 11, fontWeight: 500 }}>
+        <span style={{ color: 'var(--hud-accent-purple)', fontSize: 11, fontWeight: 500 }}>
           {step >= 0 ? 'Set Up' : '+ Add'}
         </span>
       </div>
 
       {step >= 0 && (
-        <div style={{ borderTop: '1px solid var(--color-border)', padding: 14 }}>
+        <div style={{ borderTop: '1px solid var(--hud-border)', padding: 14 }}>
           {/* Step indicator */}
           <div style={{ display: 'flex', gap: 4, marginBottom: 12 }}>
             {steps.map((_, i) => (
@@ -1641,7 +1641,7 @@ function SendBlueSection({
                 key={i}
                 style={{
                   flex: 1, height: 3, borderRadius: 2,
-                  background: i <= step ? 'var(--color-accent-purple)' : 'var(--color-border)',
+                  background: i <= step ? 'var(--hud-accent-purple)' : 'var(--hud-border)',
                 }}
               />
             ))}
@@ -1653,7 +1653,7 @@ function SendBlueSection({
           {steps[step]?.content}
 
           {error && (
-            <div style={{ fontSize: 11, color: 'var(--color-error)', marginTop: 6 }}>{error}</div>
+            <div style={{ fontSize: 11, color: 'var(--hud-danger)', marginTop: 6 }}>{error}</div>
           )}
 
           <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
@@ -1662,9 +1662,9 @@ function SendBlueSection({
                 onClick={() => setStep(step - 1)}
                 style={{
                   fontSize: 12, padding: '6px 16px',
-                  background: 'var(--color-bg)',
-                  color: 'var(--color-text-secondary)',
-                  border: '1px solid var(--color-border)',
+                  background: 'var(--hud-bg)',
+                  color: 'var(--hud-text-dim)',
+                  border: '1px solid var(--hud-border)',
                   borderRadius: 5, cursor: 'pointer',
                 }}
               >Back</button>
@@ -1675,7 +1675,7 @@ function SendBlueSection({
                 disabled={!steps[step]?.canAdvance}
                 style={{
                   fontSize: 12, padding: '6px 16px',
-                  background: 'var(--color-accent-purple)', color: 'var(--color-on-accent)',
+                  background: 'var(--hud-accent-purple)', color: 'var(--hud-text-inverse)',
                   border: 'none', borderRadius: 5,
                   cursor: 'pointer', fontWeight: 600,
                   opacity: steps[step]?.canAdvance ? 1 : 0.5,
@@ -1687,7 +1687,7 @@ function SendBlueSection({
                 disabled={loading || !steps[step]?.canAdvance}
                 style={{
                   fontSize: 12, padding: '6px 16px',
-                  background: 'var(--color-accent-purple)', color: 'var(--color-on-accent)',
+                  background: 'var(--hud-accent-purple)', color: 'var(--hud-text-inverse)',
                   border: 'none', borderRadius: 5,
                   cursor: 'pointer', fontWeight: 600,
                   opacity: loading || !steps[step]?.canAdvance ? 0.5 : 1,
@@ -1742,9 +1742,9 @@ function MessagingSection({ agentId }: { agentId: string }) {
 
   const inputStyle: React.CSSProperties = {
     width: '100%', padding: '6px 10px',
-    background: 'var(--color-bg-secondary)',
-    border: '1px solid var(--color-border)',
-    borderRadius: 4, color: 'var(--color-text)',
+    background: 'var(--hud-bg-secondary)',
+    border: '1px solid var(--hud-border)',
+    borderRadius: 4, color: 'var(--hud-text)',
     fontSize: 12, boxSizing: 'border-box',
   };
 
@@ -1769,8 +1769,8 @@ function MessagingSection({ agentId }: { agentId: string }) {
           <div
             key={ch.type}
             style={{
-              background: 'var(--color-bg-secondary)',
-              border: binding ? '1px solid color-mix(in srgb, var(--color-success) 22%, transparent)' : '1px dashed var(--color-border)',
+              background: 'var(--hud-bg-secondary)',
+              border: binding ? '1px solid color-mix(in srgb, var(--hud-success) 22%, transparent)' : '1px dashed var(--hud-border)',
               borderRadius: 8, marginBottom: 10, overflow: 'hidden',
             }}
           >
@@ -1780,7 +1780,7 @@ function MessagingSection({ agentId }: { agentId: string }) {
                 <div style={{ fontWeight: 600, fontSize: 13 }}>{ch.name}</div>
                 <div style={{
                   fontSize: 11,
-                  color: binding ? 'var(--color-success)' : 'var(--color-text-secondary)',
+                  color: binding ? 'var(--hud-success)' : 'var(--hud-text-dim)',
                 }}>
                   {binding ? ch.activeLabel(cfg) : ch.description}
                 </div>
@@ -1788,7 +1788,7 @@ function MessagingSection({ agentId }: { agentId: string }) {
               {binding ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{
-                    background: 'color-mix(in srgb, var(--color-success) 22%, transparent)', color: 'var(--color-success)',
+                    background: 'color-mix(in srgb, var(--hud-success) 22%, transparent)', color: 'var(--hud-success)',
                     padding: '2px 8px', borderRadius: 10,
                     fontSize: 10, fontWeight: 600,
                   }}>Active</span>
@@ -1796,8 +1796,8 @@ function MessagingSection({ agentId }: { agentId: string }) {
                     onClick={() => handleRemove(binding.id)}
                     style={{
                       fontSize: 10, padding: '2px 8px', background: 'transparent',
-                      color: 'var(--color-text-secondary)',
-                      border: '1px solid var(--color-border)',
+                      color: 'var(--hud-text-dim)',
+                      border: '1px solid var(--hud-border)',
                       borderRadius: 4, cursor: 'pointer',
                     }}
                   >Remove</button>
@@ -1806,8 +1806,8 @@ function MessagingSection({ agentId }: { agentId: string }) {
                 <button
                   onClick={() => { setSetupType(isSetup ? null : ch.type); setFormValues({}); }}
                   style={{
-                    fontSize: 10, padding: '3px 12px', background: 'var(--color-accent-purple)',
-                    color: 'var(--color-on-accent)', border: 'none', borderRadius: 5,
+                    fontSize: 10, padding: '3px 12px', background: 'var(--hud-accent-purple)',
+                    color: 'var(--hud-text-inverse)', border: 'none', borderRadius: 5,
                     cursor: 'pointer', fontWeight: 600,
                   }}
                 >{isSetup ? 'Cancel' : 'Set Up'}</button>
@@ -1816,10 +1816,10 @@ function MessagingSection({ agentId }: { agentId: string }) {
 
             {binding && (
               <div style={{
-                borderTop: '1px solid var(--color-border)',
-                padding: '10px 14px', background: 'var(--color-bg)',
+                borderTop: '1px solid var(--hud-border)',
+                padding: '10px 14px', background: 'var(--hud-bg)',
               }}>
-                <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', display: 'flex', alignItems: 'flex-start', gap: 6 }}>
+                <div style={{ fontSize: 11, color: 'var(--hud-text-dim)', display: 'flex', alignItems: 'flex-start', gap: 6 }}>
                   <span style={{ flexShrink: 0 }}>{'\u2192'}</span>
                   <span>{ch.howToUse(cfg)}</span>
                 </div>
@@ -1828,16 +1828,16 @@ function MessagingSection({ agentId }: { agentId: string }) {
 
             {isSetup && (
               <div style={{
-                borderTop: '1px solid var(--color-border)',
-                padding: 14, background: 'var(--color-bg)',
+                borderTop: '1px solid var(--hud-border)',
+                padding: 14, background: 'var(--hud-bg)',
               }}>
                 <div style={{
                   fontSize: 11, lineHeight: 1.5,
-                  color: 'var(--color-text-secondary)',
+                  color: 'var(--hud-text-dim)',
                   marginBottom: 12, padding: '8px 10px',
-                  background: 'var(--color-bg-secondary)',
+                  background: 'var(--hud-bg-secondary)',
                   borderRadius: 6,
-                  borderLeft: '3px solid var(--color-accent, var(--color-accent-purple))',
+                  borderLeft: '3px solid var(--hud-accent-purple)',
                 }}>
                   {ch.setupSteps.map((s, i) => {
                     if (s.startsWith('COPYABLE:')) {
@@ -1846,8 +1846,8 @@ function MessagingSection({ agentId }: { agentId: string }) {
                         <div key={i} style={{ marginBottom: 6, marginTop: 4 }}>
                           <div style={{
                             position: 'relative',
-                            background: 'var(--color-bg)',
-                            border: '1px solid var(--color-border)',
+                            background: 'var(--hud-bg)',
+                            border: '1px solid var(--hud-border)',
                             borderRadius: 4, padding: '8px 10px',
                             fontSize: 10, fontFamily: 'monospace',
                             wordBreak: 'break-all', lineHeight: 1.4,
@@ -1859,7 +1859,7 @@ function MessagingSection({ agentId }: { agentId: string }) {
                               style={{
                                 position: 'sticky', float: 'right', top: 0,
                                 fontSize: 10, padding: '2px 8px',
-                                background: 'var(--color-accent-purple)', color: 'var(--color-on-accent)',
+                                background: 'var(--hud-accent-purple)', color: 'var(--hud-text-inverse)',
                                 border: 'none', borderRadius: 3,
                                 cursor: 'pointer', fontWeight: 600,
                               }}
@@ -1877,7 +1877,7 @@ function MessagingSection({ agentId }: { agentId: string }) {
                   <div key={field.key} style={{ marginBottom: 8 }}>
                     <label style={{
                       display: 'block', fontSize: 11,
-                      color: 'var(--color-text-secondary)',
+                      color: 'var(--hud-text-dim)',
                       marginBottom: 3, fontWeight: 500,
                     }}>
                       {field.label}{field.required ? ' *' : ''}
@@ -1895,8 +1895,8 @@ function MessagingSection({ agentId }: { agentId: string }) {
                   onClick={() => handleSetup(ch)}
                   disabled={loading || !canConnect}
                   style={{
-                    fontSize: 12, padding: '7px 20px', background: 'var(--color-accent-purple)',
-                    color: 'var(--color-on-accent)', border: 'none', borderRadius: 5,
+                    fontSize: 12, padding: '7px 20px', background: 'var(--hud-accent-purple)',
+                    color: 'var(--hud-text-inverse)', border: 'none', borderRadius: 5,
                     cursor: 'pointer', fontWeight: 600,
                     opacity: loading || !canConnect ? 0.5 : 1, marginTop: 4,
                   }}
@@ -2033,30 +2033,30 @@ function MemorySection() {
       {/* Stats overview */}
       <div
         className="rounded-xl p-5 relative overflow-hidden"
-        style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+        style={{ background: 'var(--hud-surface)', border: '1px solid var(--hud-border)' }}
       >
         {/* Subtle gradient accent along top edge */}
         <div className="absolute top-0 left-0 right-0 h-[2px]" style={{
-          background: 'linear-gradient(90deg, var(--color-accent-purple), var(--color-accent), transparent)',
+          background: 'linear-gradient(90deg, var(--hud-accent-purple), var(--hud-accent), transparent)',
         }} />
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{
-              background: 'var(--color-accent-purple-subtle)',
+              background: 'var(--hud-accent-purple-subtle)',
             }}>
-              <Brain size={18} style={{ color: 'var(--color-accent-purple)' }} />
+              <Brain size={18} style={{ color: 'var(--hud-accent-purple)' }} />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-semibold" style={{ color: 'var(--color-text)' }}>Memory Backend</h3>
+              <h3 className="text-sm font-semibold" style={{ color: 'var(--hud-text)' }}>Memory Backend</h3>
               {statsError ? (
                 <div className="mt-0.5">
-                  <p role="alert" className="text-xs break-words" style={{ color: 'var(--color-error)' }}>{statsError}</p>
+                  <p role="alert" className="text-xs break-words" style={{ color: 'var(--hud-danger)' }}>{statsError}</p>
                   <button
                     type="button"
                     onClick={loadStats}
                     aria-label="Retry memory backend status"
                     className="text-xs underline cursor-pointer mt-1"
-                    style={{ color: 'var(--color-accent)' }}
+                    style={{ color: 'var(--hud-accent)' }}
                   >
                     Retry
                   </button>
@@ -2064,23 +2064,23 @@ function MemorySection() {
               ) : stats ? (
                 <div className="flex items-center gap-2 mt-0.5">
                   <span className="w-1.5 h-1.5 rounded-full" style={{
-                    background: stats.entries > 0 ? 'var(--color-success)' : 'var(--color-text-tertiary)',
+                    background: stats.entries > 0 ? 'var(--hud-success)' : 'var(--hud-text-tertiary)',
                   }} />
-                  <span className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+                  <span className="text-xs" style={{ color: 'var(--hud-text-dim)' }}>
                     {stats.backend} &middot; {stats.entries.toLocaleString()} {stats.entries === 1 ? 'chunk' : 'chunks'}
                   </span>
                 </div>
               ) : (
-                <p className="text-xs mt-0.5" style={{ color: 'var(--color-text-tertiary)' }}>Connecting...</p>
+                <p className="text-xs mt-0.5" style={{ color: 'var(--hud-text-tertiary)' }}>Connecting...</p>
               )}
             </div>
           </div>
           {stats && stats.entries > 0 && (
             <div className="text-right">
-              <div className="text-lg font-bold tabular-nums" style={{ color: 'var(--color-text)' }}>
+              <div className="text-lg font-bold tabular-nums" style={{ color: 'var(--hud-text)' }}>
                 {stats.entries.toLocaleString()}
               </div>
-              <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--color-text-tertiary)' }}>
+              <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--hud-text-tertiary)' }}>
                 indexed
               </div>
             </div>
@@ -2091,11 +2091,11 @@ function MemorySection() {
       {/* Search */}
       <div
         className="rounded-xl p-5"
-        style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+        style={{ background: 'var(--hud-surface)', border: '1px solid var(--hud-border)' }}
       >
         <div className="flex items-center gap-2 mb-3">
-          <Search size={14} style={{ color: 'var(--color-accent-purple)' }} />
-          <h3 className="text-sm font-semibold" style={{ color: 'var(--color-text)' }}>Search Memory</h3>
+          <Search size={14} style={{ color: 'var(--hud-accent-purple)' }} />
+          <h3 className="text-sm font-semibold" style={{ color: 'var(--hud-text)' }}>Search Memory</h3>
         </div>
         <div className="flex gap-2">
           <div className="flex-1 relative">
@@ -2106,9 +2106,9 @@ function MemorySection() {
               placeholder="What are you looking for?"
               className="w-full text-sm px-3 py-2 rounded-lg outline-none transition-colors"
               style={{
-                background: 'var(--color-bg)',
-                border: '1px solid var(--color-border)',
-                color: 'var(--color-text)',
+                background: 'var(--hud-bg)',
+                border: '1px solid var(--hud-border)',
+                color: 'var(--hud-text)',
               }}
             />
           </div>
@@ -2117,8 +2117,8 @@ function MemorySection() {
             disabled={searching || !searchQuery.trim()}
             className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer whitespace-nowrap"
             style={{
-              background: searching || !searchQuery.trim() ? 'var(--color-bg-tertiary)' : 'var(--color-accent-purple)',
-              color: searching || !searchQuery.trim() ? 'var(--color-text-tertiary)' : 'var(--color-on-accent)',
+              background: searching || !searchQuery.trim() ? 'var(--hud-bg-tertiary)' : 'var(--hud-accent-purple)',
+              color: searching || !searchQuery.trim() ? 'var(--hud-text-tertiary)' : 'var(--hud-text-inverse)',
               opacity: searching || !searchQuery.trim() ? 0.6 : 1,
             }}
           >
@@ -2130,8 +2130,8 @@ function MemorySection() {
         {/* Results */}
         {searchDone && searchResults.length === 0 && (
           <div className="flex flex-col items-center py-6 gap-2">
-            <Search size={20} style={{ color: 'var(--color-text-tertiary)', opacity: 0.4 }} />
-            <p className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>No matching memories found</p>
+            <Search size={20} style={{ color: 'var(--hud-text-tertiary)', opacity: 0.4 }} />
+            <p className="text-xs" style={{ color: 'var(--hud-text-tertiary)' }}>No matching memories found</p>
           </div>
         )}
         {searchResults.length > 0 && (
@@ -2141,11 +2141,11 @@ function MemorySection() {
                 key={i}
                 className="rounded-lg p-3 transition-colors"
                 style={{
-                  background: 'var(--color-bg)',
-                  border: '1px solid var(--color-border)',
+                  background: 'var(--hud-bg)',
+                  border: '1px solid var(--hud-border)',
                 }}
               >
-                <p className="text-xs leading-relaxed" style={{ color: 'var(--color-text)' }}>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--hud-text)' }}>
                   {r.content.length > 250 ? r.content.slice(0, 250) + '...' : r.content}
                 </p>
                 <div className="flex items-center gap-3 mt-2">
@@ -2153,18 +2153,18 @@ function MemorySection() {
                     background: r.score > 0.5
                       ? 'rgba(74, 222, 128, 0.1)'
                       : r.score > 0.2
-                        ? 'var(--color-accent-amber-subtle)'
-                        : 'var(--color-bg-tertiary)',
+                        ? 'var(--hud-accent-amber-subtle)'
+                        : 'var(--hud-bg-tertiary)',
                     color: r.score > 0.5
-                      ? 'var(--color-success)'
+                      ? 'var(--hud-success)'
                       : r.score > 0.2
-                        ? 'var(--color-warning)'
-                        : 'var(--color-text-tertiary)',
+                        ? 'var(--hud-warning)'
+                        : 'var(--hud-text-tertiary)',
                   }}>
                     {(r.score * 100).toFixed(0)}% match
                   </span>
                   {r.metadata?.source != null && (
-                    <span className="text-[10px]" style={{ color: 'var(--color-text-tertiary)' }}>
+                    <span className="text-[10px]" style={{ color: 'var(--hud-text-tertiary)' }}>
                       {String(r.metadata.source)}
                     </span>
                   )}
@@ -2180,13 +2180,13 @@ function MemorySection() {
         {/* Index folder */}
         <div
           className="rounded-xl p-5"
-          style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+          style={{ background: 'var(--hud-surface)', border: '1px solid var(--hud-border)' }}
         >
           <div className="flex items-center gap-2 mb-3">
-            <FolderOpen size={14} style={{ color: 'var(--color-accent-purple)' }} />
-            <h3 className="text-sm font-semibold" style={{ color: 'var(--color-text)' }}>Index Folder</h3>
+            <FolderOpen size={14} style={{ color: 'var(--hud-accent-purple)' }} />
+            <h3 className="text-sm font-semibold" style={{ color: 'var(--hud-text)' }}>Index Folder</h3>
           </div>
-          <p className="text-xs mb-3" style={{ color: 'var(--color-text-tertiary)' }}>
+          <p className="text-xs mb-3" style={{ color: 'var(--hud-text-tertiary)' }}>
             Scan a folder and index all supported files into memory.
           </p>
           <div className="flex gap-2 mb-2">
@@ -2196,9 +2196,9 @@ function MemorySection() {
               placeholder="~/Documents/notes"
               className="flex-1 text-sm px-3 py-2 rounded-lg outline-none"
               style={{
-                background: 'var(--color-bg)',
-                border: '1px solid var(--color-border)',
-                color: 'var(--color-text)',
+                background: 'var(--hud-bg)',
+                border: '1px solid var(--hud-border)',
+                color: 'var(--hud-text)',
               }}
             />
             {isTauri() && (
@@ -2206,9 +2206,9 @@ function MemorySection() {
                 onClick={handleBrowse}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer transition-colors whitespace-nowrap"
                 style={{
-                  background: 'var(--color-bg)',
-                  border: '1px solid var(--color-border)',
-                  color: 'var(--color-text-secondary)',
+                  background: 'var(--hud-bg)',
+                  border: '1px solid var(--hud-border)',
+                  color: 'var(--hud-text-dim)',
                 }}
               >
                 <FolderOpen size={12} />
@@ -2221,8 +2221,8 @@ function MemorySection() {
             disabled={indexing || !indexPath.trim()}
             className="w-full flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-medium cursor-pointer transition-all"
             style={{
-              background: indexing || !indexPath.trim() ? 'var(--color-bg-tertiary)' : 'var(--color-accent-purple)',
-              color: indexing || !indexPath.trim() ? 'var(--color-text-tertiary)' : 'var(--color-on-accent)',
+              background: indexing || !indexPath.trim() ? 'var(--hud-bg-tertiary)' : 'var(--hud-accent-purple)',
+              color: indexing || !indexPath.trim() ? 'var(--hud-text-tertiary)' : 'var(--hud-text-inverse)',
               opacity: indexing || !indexPath.trim() ? 0.6 : 1,
             }}
           >
@@ -2230,23 +2230,23 @@ function MemorySection() {
             {indexing ? 'Indexing files...' : 'Index'}
           </button>
           {indexResult && (
-            <p className="text-xs mt-2 font-medium" style={{ color: 'var(--color-success)' }}>{indexResult}</p>
+            <p className="text-xs mt-2 font-medium" style={{ color: 'var(--hud-success)' }}>{indexResult}</p>
           )}
           {indexError && (
-            <p className="text-xs mt-2 font-medium" style={{ color: 'var(--color-error)' }}>{indexError}</p>
+            <p className="text-xs mt-2 font-medium" style={{ color: 'var(--hud-danger)' }}>{indexError}</p>
           )}
         </div>
 
         {/* Paste content */}
         <div
           className="rounded-xl p-5"
-          style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+          style={{ background: 'var(--hud-surface)', border: '1px solid var(--hud-border)' }}
         >
           <div className="flex items-center gap-2 mb-3">
-            <FileText size={14} style={{ color: 'var(--color-accent-purple)' }} />
-            <h3 className="text-sm font-semibold" style={{ color: 'var(--color-text)' }}>Store Text</h3>
+            <FileText size={14} style={{ color: 'var(--hud-accent-purple)' }} />
+            <h3 className="text-sm font-semibold" style={{ color: 'var(--hud-text)' }}>Store Text</h3>
           </div>
-          <p className="text-xs mb-3" style={{ color: 'var(--color-text-tertiary)' }}>
+          <p className="text-xs mb-3" style={{ color: 'var(--hud-text-tertiary)' }}>
             Paste any text to add directly to your memory store.
           </p>
           <textarea
@@ -2256,9 +2256,9 @@ function MemorySection() {
             rows={4}
             className="w-full text-sm px-3 py-2 rounded-lg outline-none resize-y"
             style={{
-              background: 'var(--color-bg)',
-              border: '1px solid var(--color-border)',
-              color: 'var(--color-text)',
+              background: 'var(--hud-bg)',
+              border: '1px solid var(--hud-border)',
+              color: 'var(--hud-text)',
               fontFamily: 'inherit',
               minHeight: 80,
               marginBottom: 8,
@@ -2269,8 +2269,8 @@ function MemorySection() {
             disabled={storing || !storeContent.trim()}
             className="w-full flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-medium cursor-pointer transition-all"
             style={{
-              background: storing || !storeContent.trim() ? 'var(--color-bg-tertiary)' : 'var(--color-accent-purple)',
-              color: storing || !storeContent.trim() ? 'var(--color-text-tertiary)' : 'var(--color-on-accent)',
+              background: storing || !storeContent.trim() ? 'var(--hud-bg-tertiary)' : 'var(--hud-accent-purple)',
+              color: storing || !storeContent.trim() ? 'var(--hud-text-tertiary)' : 'var(--hud-text-inverse)',
               opacity: storing || !storeContent.trim() ? 0.6 : 1,
             }}
           >
@@ -2278,10 +2278,10 @@ function MemorySection() {
             {storing ? 'Storing...' : 'Store'}
           </button>
           {storeResult && (
-            <p className="text-xs mt-2 font-medium" style={{ color: 'var(--color-success)' }}>{storeResult}</p>
+            <p className="text-xs mt-2 font-medium" style={{ color: 'var(--hud-success)' }}>{storeResult}</p>
           )}
           {storeError && (
-            <p className="text-xs mt-2 font-medium" style={{ color: 'var(--color-error)' }}>{storeError}</p>
+            <p className="text-xs mt-2 font-medium" style={{ color: 'var(--hud-danger)' }}>{storeError}</p>
           )}
         </div>
       </div>
@@ -2342,17 +2342,17 @@ export function DataSourcesPage() {
     <div className="flex-1 overflow-y-auto px-6 py-10">
       <div className="max-w-5xl mx-auto">
       <header className="mb-6">
-        <h1 className="text-lg font-semibold" style={{ color: 'var(--color-text)' }}>
+        <h1 className="text-lg font-semibold" style={{ color: 'var(--hud-text)' }}>
           Data Sources, Channels &amp; Memory
         </h1>
-        <p className="text-sm mt-2 max-w-2xl" style={{ color: 'var(--color-text-secondary)' }}>
+        <p className="text-sm mt-2 max-w-2xl" style={{ color: 'var(--hud-text-dim)' }}>
           Connect personal data so the assistant can search across everything, and set up messaging channels to chat from your phone.
         </p>
       </header>
 
       <div
         className="flex gap-1 mb-6"
-        style={{ borderBottom: '1px solid var(--color-border)' }}
+        style={{ borderBottom: '1px solid var(--hud-border)' }}
       >
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
@@ -2362,7 +2362,7 @@ export function DataSourcesPage() {
               onClick={() => setActiveTab(tab.id)}
               className="relative px-4 py-2.5 text-sm transition-colors cursor-pointer"
               style={{
-                color: isActive ? 'var(--color-text)' : 'var(--color-text-secondary)',
+                color: isActive ? 'var(--hud-text)' : 'var(--hud-text-dim)',
                 fontWeight: isActive ? 600 : 400,
               }}
             >
@@ -2371,7 +2371,7 @@ export function DataSourcesPage() {
                 <motion.span
                   layoutId="data-sources-tab-indicator"
                   className="absolute left-0 right-0 -bottom-px h-[2px]"
-                  style={{ background: 'var(--color-text)' }}
+                  style={{ background: 'var(--hud-text)' }}
                   transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                 />
               )}
@@ -2386,8 +2386,8 @@ export function DataSourcesPage() {
           firstAgent ? (
             <MessagingSection agentId={firstAgent.id} />
           ) : creatingAgent ? (
-            <div className="flex items-center gap-3 p-4 text-sm" style={{ color: 'var(--color-text-secondary)' }}>
-              <Loader2 size={16} className="animate-spin" style={{ color: 'var(--color-accent)' }} />
+            <div className="flex items-center gap-3 p-4 text-sm" style={{ color: 'var(--hud-text-dim)' }}>
+              <Loader2 size={16} className="animate-spin" style={{ color: 'var(--hud-accent)' }} />
               Setting up your assistant...
             </div>
           ) : null

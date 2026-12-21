@@ -589,9 +589,9 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
             aria-pressed={deepResearch}
             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs transition-colors cursor-pointer disabled:cursor-default disabled:opacity-50"
             style={{
-              background: deepResearch ? 'var(--color-accent-subtle)' : 'transparent',
-              border: `1px solid ${deepResearch ? 'var(--color-accent)' : 'var(--color-border)'}`,
-              color: deepResearch ? 'var(--color-accent)' : 'var(--color-text-tertiary)',
+              background: deepResearch ? 'var(--hud-cyan-faint)' : 'transparent',
+              border: `1px solid ${deepResearch ? 'var(--hud-cyan)' : 'var(--hud-panel-border)'}`,
+              color: deepResearch ? 'var(--hud-cyan)' : 'var(--hud-text-dim)',
             }}
             title={deepResearch ? 'Deep Research: on' : 'Deep Research: off'}
           >
@@ -602,10 +602,10 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
         {deepResearch && corpusSync.syncing && corpusSync.itemsSynced > 0 && (
           <div
             className="text-[11px] leading-snug"
-            style={{ color: 'var(--color-text-tertiary)' }}
+            style={{ color: 'var(--hud-text-tertiary)' }}
           >
             Searching over{' '}
-            <span key={corpusSync.itemsSynced} className="sync-bump" style={{ color: 'var(--color-text-secondary)' }}>
+            <span key={corpusSync.itemsSynced} className="sync-bump" style={{ color: 'var(--hud-text-dim)' }}>
               {corpusSync.itemsSynced.toLocaleString()}
             </span>{' '}
             items — sync in progress, results will improve as more data is indexed.
@@ -615,9 +615,9 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
       <div
         className="flex items-center gap-2 rounded-2xl px-4 py-3 transition-shadow"
         style={{
-          background: 'var(--color-input-bg)',
-          border: '1px solid var(--color-input-border)',
-          boxShadow: 'var(--shadow-sm)',
+          background: 'var(--hud-bg-elevated)',
+          border: '1px solid var(--hud-panel-border)',
+          boxShadow: '0 0 12px rgba(81, 197, 253, 0.06)',
         }}
       >
         <textarea
@@ -628,14 +628,14 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
           placeholder={selectedModel ? 'Mensagem para o Machina...' : 'Pick a model first (⌘K)...'}
           rows={1}
           className="flex-1 bg-transparent outline-none resize-none text-sm leading-relaxed"
-          style={{ color: 'var(--color-text)', maxHeight: '200px' }}
+          style={{ color: 'var(--hud-text)', maxHeight: '200px' }}
           disabled={streamState.isStreaming || modelLoading}
         />
         {isCurrentChatStreaming ? (
           <button
             onClick={stopStreaming}
             className="p-2 rounded-xl transition-colors shrink-0 cursor-pointer"
-            style={{ background: 'var(--color-error)', color: 'var(--color-on-accent)' }}
+            style={{ background: 'var(--hud-danger)', color: 'var(--hud-bg)' }}
             title="Stop generating"
           >
             <Square size={16} />
@@ -654,8 +654,8 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
               title={selectedModel ? 'Send message' : 'Pick a model first (⌘K)'}
               className="p-2 rounded-xl transition-colors shrink-0 cursor-pointer disabled:opacity-30 disabled:cursor-default"
               style={{
-                background: input.trim() ? 'var(--color-accent)' : 'var(--color-bg-tertiary)',
-                color: input.trim() ? 'white' : 'var(--color-text-tertiary)',
+                background: input.trim() ? 'var(--hud-cyan)' : 'var(--hud-bg-elevated)',
+                color: input.trim() ? 'white' : 'var(--hud-text-dim)',
               }}
             >
               <Send size={16} />
@@ -663,7 +663,7 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
           </div>
         )}
       </div>
-      <div className="flex items-center justify-center mt-2 text-[11px]" style={{ color: 'var(--color-text-tertiary)' }}>
+      <div className="flex items-center justify-center mt-2 text-[11px]" style={{ color: 'var(--hud-text-dim)' }}>
         <span>
           <kbd className="font-mono">Enter</kbd> to send &middot;{' '}
           <kbd className="font-mono">Shift+Enter</kbd> for new line

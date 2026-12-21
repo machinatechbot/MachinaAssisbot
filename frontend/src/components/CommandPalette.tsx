@@ -285,22 +285,22 @@ export function CommandPalette() {
       <div
         className="relative w-full max-w-lg rounded-xl overflow-hidden"
         style={{
-          background: 'var(--color-surface)',
-          border: '1px solid var(--color-border)',
+          background: 'var(--hud-surface)',
+          border: '1px solid var(--hud-border)',
           boxShadow: 'var(--shadow-lg)',
         }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Tabs */}
-        <div className="flex" style={{ borderBottom: '1px solid var(--color-border)' }}>
+        <div className="flex" style={{ borderBottom: '1px solid var(--hud-border)' }}>
           {(['installed', 'catalogue', 'cloud'] as Tab[]).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
               className="flex-1 px-3 py-2.5 text-xs font-medium transition-colors cursor-pointer"
               style={{
-                color: tab === t ? 'var(--color-accent)' : 'var(--color-text-tertiary)',
-                borderBottom: tab === t ? '2px solid var(--color-accent)' : '2px solid transparent',
+                color: tab === t ? 'var(--hud-accent)' : 'var(--hud-text-tertiary)',
+                borderBottom: tab === t ? '2px solid var(--hud-accent)' : '2px solid transparent',
                 background: 'transparent',
               }}
             >
@@ -313,9 +313,9 @@ export function CommandPalette() {
         {tab !== 'cloud' && (
           <div
             className="flex items-center gap-3 px-4 py-3"
-            style={{ borderBottom: '1px solid var(--color-border)' }}
+            style={{ borderBottom: '1px solid var(--hud-border)' }}
           >
-            <Search size={18} style={{ color: 'var(--color-text-tertiary)' }} />
+            <Search size={18} style={{ color: 'var(--hud-text-tertiary)' }} />
             <input
               ref={inputRef}
               type="text"
@@ -324,12 +324,12 @@ export function CommandPalette() {
               onKeyDown={handleKeyDown}
               placeholder={tab === 'installed' ? 'Search installed models...' : 'Search models to download...'}
               className="flex-1 bg-transparent outline-none text-sm"
-              style={{ color: 'var(--color-text)' }}
+              style={{ color: 'var(--hud-text)' }}
             />
             <button
               onClick={() => setCommandPaletteOpen(false)}
               className="p-1 rounded cursor-pointer"
-              style={{ color: 'var(--color-text-tertiary)' }}
+              style={{ color: 'var(--hud-text-tertiary)' }}
             >
               <X size={16} />
             </button>
@@ -338,17 +338,17 @@ export function CommandPalette() {
 
         {/* Status messages */}
         {pullError && (
-          <div className="px-4 py-2 text-xs" style={{ color: 'var(--color-error)', background: 'rgba(220,38,38,0.05)' }}>
+          <div className="px-4 py-2 text-xs" style={{ color: 'var(--hud-danger)', background: 'rgba(220,38,38,0.05)' }}>
             {pullError}
           </div>
         )}
         {pullSuccess && (
-          <div className="px-4 py-2 text-xs flex items-center gap-1.5" style={{ color: 'var(--color-success)', background: 'color-mix(in srgb, var(--color-success) 5%, transparent)' }}>
+          <div className="px-4 py-2 text-xs flex items-center gap-1.5" style={{ color: 'var(--hud-success)', background: 'color-mix(in srgb, var(--hud-success) 5%, transparent)' }}>
             <Check size={12} /> Downloaded {pullSuccess} successfully
           </div>
         )}
         {tab === 'cloud' && cloudKeyError && (
-          <div className="px-4 py-2 text-xs" style={{ color: 'var(--color-error)', background: 'rgba(220,38,38,0.05)' }}>
+          <div className="px-4 py-2 text-xs" style={{ color: 'var(--hud-danger)', background: 'rgba(220,38,38,0.05)' }}>
             {cloudKeyError}
           </div>
         )}
@@ -357,7 +357,7 @@ export function CommandPalette() {
         <div className="max-h-[400px] overflow-y-auto py-2">
           {tab === 'installed' ? (
             filtered.length === 0 ? (
-              <div className="px-4 py-6 text-center text-sm" style={{ color: 'var(--color-text-tertiary)' }}>
+              <div className="px-4 py-6 text-center text-sm" style={{ color: 'var(--hud-text-tertiary)' }}>
                 {models.length === 0
                   ? 'No models available — switch to "Download" to get started'
                   : 'No matching models'}
@@ -371,7 +371,7 @@ export function CommandPalette() {
                   <div
                     key={model.id}
                     className="flex items-center gap-3 w-full px-4 py-2.5 transition-colors"
-                    style={{ background: isSelected ? 'var(--color-bg-secondary)' : 'transparent' }}
+                    style={{ background: isSelected ? 'var(--hud-bg-secondary)' : 'transparent' }}
                     onMouseEnter={() => setSelectedIdx(idx)}
                   >
                     <button
@@ -380,17 +380,17 @@ export function CommandPalette() {
                       style={{ background: 'none', border: 'none', padding: 0 }}
                     >
                       {model.owned_by === 'litellm' ? (
-                        <Cloud size={16} style={{ color: isActive ? 'var(--color-accent)' : 'var(--color-text-tertiary)' }} />
+                        <Cloud size={16} style={{ color: isActive ? 'var(--hud-accent)' : 'var(--hud-text-tertiary)' }} />
                       ) : (
-                        <Cpu size={16} style={{ color: isActive ? 'var(--color-accent)' : 'var(--color-text-tertiary)' }} />
+                        <Cpu size={16} style={{ color: isActive ? 'var(--hud-accent)' : 'var(--hud-text-tertiary)' }} />
                       )}
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm truncate" style={{ color: isActive ? 'var(--color-accent)' : 'var(--color-text)', fontWeight: isActive ? 500 : 400 }}>
+                        <div className="text-sm truncate" style={{ color: isActive ? 'var(--hud-accent)' : 'var(--hud-text)', fontWeight: isActive ? 500 : 400 }}>
                           {model.id}
                         </div>
                       </div>
                       {isActive && (
-                        <span className="text-[10px] px-2 py-0.5 rounded-full" style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-accent)' }}>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full" style={{ background: 'var(--hud-accent-subtle)', color: 'var(--hud-accent)' }}>
                           Active
                         </span>
                       )}
@@ -400,10 +400,10 @@ export function CommandPalette() {
                         onClick={() => handleDelete(model.id)}
                         disabled={isDeleting}
                         className="p-1 rounded transition-colors cursor-pointer"
-                        style={{ color: 'var(--color-text-tertiary)', opacity: 0 }}
+                        style={{ color: 'var(--hud-text-tertiary)', opacity: 0 }}
                         title="Delete model"
-                        onMouseEnter={(e) => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.color = 'var(--color-error)'; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.opacity = '0'; e.currentTarget.style.color = 'var(--color-text-tertiary)'; }}
+                        onMouseEnter={(e) => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.color = 'var(--hud-danger)'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.opacity = '0'; e.currentTarget.style.color = 'var(--hud-text-tertiary)'; }}
                       >
                         {isDeleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
                       </button>
@@ -419,18 +419,18 @@ export function CommandPalette() {
                 const justInstalled = pullSuccess === model.id;
                 return (
                   <div key={model.id} className="flex items-center gap-3 w-full px-4 py-2.5">
-                    <Download size={16} style={{ color: 'var(--color-text-tertiary)' }} />
+                    <Download size={16} style={{ color: 'var(--hud-text-tertiary)' }} />
                     <div className="flex-1 min-w-0">
-                      <div className="text-sm truncate" style={{ color: 'var(--color-text)' }}>{model.id}</div>
-                      <div className="text-[11px]" style={{ color: 'var(--color-text-tertiary)' }}>{model.desc} &middot; {model.size}</div>
+                      <div className="text-sm truncate" style={{ color: 'var(--hud-text)' }}>{model.id}</div>
+                      <div className="text-[11px]" style={{ color: 'var(--hud-text-tertiary)' }}>{model.desc} &middot; {model.size}</div>
                     </div>
                     <button
                       onClick={() => handlePull(model.id)}
                       disabled={isPulling || !!pulling}
                       className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium cursor-pointer"
                       style={{
-                        background: justInstalled ? 'var(--color-accent-subtle)' : 'var(--color-accent)',
-                        color: justInstalled ? 'var(--color-accent)' : 'var(--color-on-accent)',
+                        background: justInstalled ? 'var(--hud-accent-subtle)' : 'var(--hud-accent)',
+                        color: justInstalled ? 'var(--hud-accent)' : 'var(--hud-text-inverse)',
                         opacity: (isPulling || (pulling && !isPulling)) ? 0.5 : 1,
                       }}
                     >
@@ -441,8 +441,8 @@ export function CommandPalette() {
                   </div>
                 );
               })}
-              <div className="px-4 py-3 mt-1" style={{ borderTop: '1px solid var(--color-border)' }}>
-                <div className="text-[11px] mb-2" style={{ color: 'var(--color-text-tertiary)' }}>Or enter any Ollama model name:</div>
+              <div className="px-4 py-3 mt-1" style={{ borderTop: '1px solid var(--hud-border)' }}>
+                <div className="text-[11px] mb-2" style={{ color: 'var(--hud-text-tertiary)' }}>Or enter any Ollama model name:</div>
                 <div className="flex gap-2">
                   <input
                     type="text" value={customModel}
@@ -450,12 +450,12 @@ export function CommandPalette() {
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleCustomPull(); } }}
                     placeholder="e.g. codellama:7b"
                     className="flex-1 text-sm px-3 py-1.5 rounded-lg outline-none"
-                    style={{ background: 'var(--color-bg-secondary)', color: 'var(--color-text)', border: '1px solid var(--color-border)' }}
+                    style={{ background: 'var(--hud-bg-secondary)', color: 'var(--hud-text)', border: '1px solid var(--hud-border)' }}
                   />
                   <button
                     onClick={handleCustomPull} disabled={!customModel.trim() || !!pulling}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer"
-                    style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)', opacity: (!customModel.trim() || pulling) ? 0.5 : 1 }}
+                    style={{ background: 'var(--hud-accent)', color: 'var(--hud-text-inverse)', opacity: (!customModel.trim() || pulling) ? 0.5 : 1 }}
                   >
                     <Download size={12} /> Pull
                   </button>
@@ -465,7 +465,7 @@ export function CommandPalette() {
           ) : (
             /* ── Cloud Models tab ── */
             <div className="px-4 py-2">
-              <div className="text-[11px] mb-3" style={{ color: 'var(--color-text-tertiary)' }}>
+              <div className="text-[11px] mb-3" style={{ color: 'var(--hud-text-tertiary)' }}>
                 {desktopKeyStorage
                   ? 'Add your API keys to use cloud models. Keys are stored in secure desktop storage.'
                   : 'Configure cloud provider keys in the server environment to use cloud models.'}
@@ -481,10 +481,10 @@ export function CommandPalette() {
                 return (
                   <div key={provider.name} className="mb-4">
                     <div className="flex items-center gap-2 mb-2">
-                      <Cloud size={14} style={{ color: hasKey ? 'var(--color-success)' : 'var(--color-text-tertiary)' }} />
-                      <span className="text-xs font-medium" style={{ color: 'var(--color-text)' }}>{provider.name}</span>
+                      <Cloud size={14} style={{ color: hasKey ? 'var(--hud-success)' : 'var(--hud-text-tertiary)' }} />
+                      <span className="text-xs font-medium" style={{ color: 'var(--hud-text)' }}>{provider.name}</span>
                       {hasKey && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: 'color-mix(in srgb, var(--color-success) 10%, transparent)', color: 'var(--color-success)' }}>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: 'color-mix(in srgb, var(--hud-success) 10%, transparent)', color: 'var(--hud-success)' }}>
                           Connected
                         </span>
                       )}
@@ -492,8 +492,8 @@ export function CommandPalette() {
 
                     {/* API key input */}
                     <div className="flex gap-1.5 mb-2">
-                      <div className="flex-1 flex items-center rounded-lg" style={{ background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)' }}>
-                        <Key size={12} className="ml-2.5 shrink-0" style={{ color: 'var(--color-text-tertiary)' }} />
+                      <div className="flex-1 flex items-center rounded-lg" style={{ background: 'var(--hud-bg-secondary)', border: '1px solid var(--hud-border)' }}>
+                        <Key size={12} className="ml-2.5 shrink-0" style={{ color: 'var(--hud-text-tertiary)' }} />
                         <input
                           type={isVisible ? 'text' : 'password'}
                           value={key}
@@ -502,11 +502,11 @@ export function CommandPalette() {
                           placeholder={hasSavedKey ? 'Saved in secure storage' : provider.envKey}
                           disabled={!desktopKeyStorage || isSaving}
                           className="flex-1 text-xs px-2 py-1.5 bg-transparent outline-none font-mono"
-                          style={{ color: 'var(--color-text)' }}
+                          style={{ color: 'var(--hud-text)' }}
                         />
                         <button
                           onClick={() => setShowKeys((prev) => ({ ...prev, [provider.envKey]: !prev[provider.envKey] }))}
-                          className="px-2 cursor-pointer" style={{ color: 'var(--color-text-tertiary)' }}
+                          className="px-2 cursor-pointer" style={{ color: 'var(--hud-text-tertiary)' }}
                         >
                           {isVisible ? <EyeOff size={12} /> : <Eye size={12} />}
                         </button>
@@ -516,7 +516,7 @@ export function CommandPalette() {
                           onClick={() => handleSaveKey(provider, '')}
                           disabled={isSaving}
                           className="px-2 py-1 rounded-lg text-[10px] cursor-pointer"
-                          style={{ color: 'var(--color-error)', border: '1px solid var(--color-error)', opacity: isSaving ? 0.5 : 1 }}
+                          style={{ color: 'var(--hud-danger)', border: '1px solid var(--hud-danger)', opacity: isSaving ? 0.5 : 1 }}
                         >
                           {isSaving ? 'Saving' : 'Remove'}
                         </button>
@@ -533,21 +533,21 @@ export function CommandPalette() {
                               key={model.id}
                               onClick={() => handleSelect(model.id)}
                               className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left cursor-pointer transition-colors"
-                              style={{ background: isActive ? 'var(--color-accent-subtle)' : 'transparent' }}
-                              onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.background = 'var(--color-bg-secondary)'; }}
+                              style={{ background: isActive ? 'var(--hud-accent-subtle)' : 'transparent' }}
+                              onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.background = 'var(--hud-bg-secondary)'; }}
                               onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.background = 'transparent'; }}
                             >
-                              <Cloud size={12} style={{ color: isActive ? 'var(--color-accent)' : 'var(--color-text-tertiary)' }} />
+                              <Cloud size={12} style={{ color: isActive ? 'var(--hud-accent)' : 'var(--hud-text-tertiary)' }} />
                               <div className="flex-1 min-w-0">
-                                <div className="text-xs truncate" style={{ color: isActive ? 'var(--color-accent)' : 'var(--color-text)', fontWeight: isActive ? 500 : 400 }}>
+                                <div className="text-xs truncate" style={{ color: isActive ? 'var(--hud-accent)' : 'var(--hud-text)', fontWeight: isActive ? 500 : 400 }}>
                                   {model.id}
                                 </div>
-                                <div className="text-[10px] truncate" style={{ color: 'var(--color-text-tertiary)' }}>
+                                <div className="text-[10px] truncate" style={{ color: 'var(--hud-text-tertiary)' }}>
                                   {model.desc}
                                 </div>
                               </div>
                               {isActive && (
-                                <span className="text-[9px] px-1.5 py-0.5 rounded-full shrink-0" style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-accent)' }}>
+                                <span className="text-[9px] px-1.5 py-0.5 rounded-full shrink-0" style={{ background: 'var(--hud-accent-subtle)', color: 'var(--hud-accent)' }}>
                                   Active
                                 </span>
                               )}
@@ -566,7 +566,7 @@ export function CommandPalette() {
         {/* Footer */}
         <div
           className="flex items-center gap-4 px-4 py-2 text-[11px]"
-          style={{ borderTop: '1px solid var(--color-border)', color: 'var(--color-text-tertiary)' }}
+          style={{ borderTop: '1px solid var(--hud-border)', color: 'var(--hud-text-tertiary)' }}
         >
           {tab === 'installed' ? (
             <>

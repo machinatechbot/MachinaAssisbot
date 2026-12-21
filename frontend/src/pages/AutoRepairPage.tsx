@@ -43,20 +43,20 @@ export function AutoRepairPage() {
   };
 
   const healthColor = health === 'healthy'
-    ? 'var(--color-success)'
+    ? 'var(--hud-success)'
     : health === 'offline'
-      ? 'var(--color-error)'
-      : 'var(--color-warning)';
+      ? 'var(--hud-danger)'
+      : 'var(--hud-warning)';
 
   return (
     <div className="flex-1 overflow-y-auto px-6 py-10">
       <div className="mx-auto max-w-4xl">
         <header className="mb-7">
           <p className="hud-label">MACHINA // RECOVERY PROTOCOL</p>
-          <h1 className="mt-2 text-2xl font-semibold" style={{ color: 'var(--color-text)' }}>
+          <h1 className="mt-2 text-2xl font-semibold" style={{ color: 'var(--hud-text)' }}>
             Auto Repair
           </h1>
-          <p className="mt-2 text-sm" style={{ color: 'var(--color-text-secondary)' }}>
+          <p className="mt-2 text-sm" style={{ color: 'var(--hud-text-dim)' }}>
             Diagnóstico seguro do servidor e recuperação da configuração de inferência.
           </p>
         </header>
@@ -64,12 +64,12 @@ export function AutoRepairPage() {
         <div className="grid gap-4 md:grid-cols-2">
           <section className="hud-panel p-5">
             <div className="flex items-center gap-3">
-              <Stethoscope size={20} style={{ color: 'var(--color-accent)' }} />
+              <Stethoscope size={20} style={{ color: 'var(--hud-accent)' }} />
               <div>
-                <h2 className="text-sm font-semibold" style={{ color: 'var(--color-text)' }}>
+                <h2 className="text-sm font-semibold" style={{ color: 'var(--hud-text)' }}>
                   Diagnóstico do servidor
                 </h2>
-                <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+                <p className="text-xs" style={{ color: 'var(--hud-text-dim)' }}>
                   Verifica o endpoint de saúde usado pelo OpenJarvis.
                 </p>
               </div>
@@ -92,7 +92,7 @@ export function AutoRepairPage() {
               type="button"
               onClick={() => void runDiagnostic()}
               className="mt-5 rounded-lg border px-3 py-2 text-xs cursor-pointer"
-              style={{ borderColor: 'var(--color-border)', color: 'var(--color-text)' }}
+              style={{ borderColor: 'var(--hud-border)', color: 'var(--hud-text)' }}
             >
               Executar diagnóstico novamente
             </button>
@@ -100,12 +100,12 @@ export function AutoRepairPage() {
 
           <section className="hud-panel p-5">
             <div className="flex items-center gap-3">
-              <RotateCcw size={20} style={{ color: 'var(--color-warning)' }} />
+              <RotateCcw size={20} style={{ color: 'var(--hud-warning)' }} />
               <div>
-                <h2 className="text-sm font-semibold" style={{ color: 'var(--color-text)' }}>
+                <h2 className="text-sm font-semibold" style={{ color: 'var(--hud-text)' }}>
                   Recuperação nativa
                 </h2>
-                <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+                <p className="text-xs" style={{ color: 'var(--hud-text-dim)' }}>
                   Reinicia somente a configuração de inferência no Tauri.
                 </p>
               </div>
@@ -115,12 +115,12 @@ export function AutoRepairPage() {
               onClick={() => void runRecovery()}
               disabled={repairing || !isTauri()}
               className="mt-5 rounded-lg px-3 py-2 text-xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-              style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}
+              style={{ background: 'var(--hud-accent)', color: 'var(--hud-text-inverse)' }}
             >
               {repairing ? 'Reiniciando...' : 'Reiniciar configuração'}
             </button>
             {!isTauri() && (
-              <p className="mt-3 text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
+              <p className="mt-3 text-xs" style={{ color: 'var(--hud-text-tertiary)' }}>
                 Disponível no build Tauri/Rust.
               </p>
             )}
@@ -131,7 +131,7 @@ export function AutoRepairPage() {
           <div
             role="status"
             className="mt-4 rounded-lg border p-3 text-sm"
-            style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-secondary)' }}
+            style={{ borderColor: 'var(--hud-border)', color: 'var(--hud-text-dim)' }}
           >
             {message}
           </div>

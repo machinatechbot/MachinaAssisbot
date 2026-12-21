@@ -129,9 +129,10 @@ class OrchestratorAgent(ToolUsingAgent):
         context: Optional[AgentContext] = None,
         **kwargs: Any,
     ) -> AgentResult:
+        think = kwargs.pop("think", None)
         if self._mode == "structured":
-            return self._run_structured(input, context, **kwargs)
-        return self._run_function_calling(input, context, **kwargs)
+            return self._run_structured(input, context, think=think, **kwargs)
+        return self._run_function_calling(input, context, think=think, **kwargs)
 
     # ------------------------------------------------------------------
     # Governance hook
@@ -215,7 +216,10 @@ class OrchestratorAgent(ToolUsingAgent):
             if self._loop_guard:
                 messages = self._loop_guard.compress_context(messages)
 
-            result = self._generate(messages)
+            gen_kwargs = {}
+            if kwargs.get("think") is not None:
+                gen_kwargs["think"] = kwargs["think"]
+            result = self._generate(messages, **gen_kwargs)
             content = result.get("content", "")
 
             parsed = self._parse_structured_response(content)
@@ -443,6 +447,8 @@ class OrchestratorAgent(ToolUsingAgent):
 
             # Build generate kwargs
             gen_kwargs: dict[str, Any] = {}
+            if kwargs.get("think") is not None:
+                gen_kwargs["think"] = kwargs["think"]
             if openai_tools:
                 gen_kwargs["tools"] = openai_tools
 

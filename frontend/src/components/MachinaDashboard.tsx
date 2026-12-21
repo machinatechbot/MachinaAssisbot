@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import {
   Activity,
   Bot,
   CalendarDays,
   Cpu,
+  Database,
   Gauge,
   Grid2X2,
   HardDrive,
+  History,
   Mic,
   MessageSquare,
   Radio,
@@ -30,7 +32,10 @@ export type MachinaDashboardAction =
   | 'text'
   | 'repair'
   | 'apps'
-  | 'settings';
+  | 'settings'
+  | 'agents'
+  | 'data'
+  | 'logs';
 
 interface MachinaDashboardProps {
   telemetry?: MachinaDashboardTelemetry;
@@ -92,8 +97,11 @@ export function MachinaDashboard({
   const [now, setNow] = useState(() => new Date());
   const [internalActive, setInternalActive] = useState(false);
   const [internalListening, setInternalListening] = useState(false);
+  const [openTabModal, setOpenTabModal] = useState<string | null>(null);
   const active = activeProp ?? internalActive;
   const listening = listeningProp ?? internalListening;
+
+  const closeTabModal = useCallback(() => setOpenTabModal(null), []);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
@@ -129,7 +137,7 @@ export function MachinaDashboard({
   });
 
   return (
-    <main className="machina-dashboard">
+    <main className="machina-dashboard" style={{ height: '100%', width: '100%' }}>
       <div className="machina-dashboard-grid" aria-hidden="true" />
       <div className="machina-dashboard-shell">
         <header className="machina-topbar">
@@ -274,46 +282,128 @@ export function MachinaDashboard({
           </aside>
         </div>
 
+        {/* Bottom row tabs */}
         <div className="machina-bottom-row">
-          <Panel title="MACHINA VOICE INTERACTION // SPEAKING / LISTENING" className="machina-voice-panel">
-            <div className="machina-waveform">
-              <MiniBars values={WAVE_BARS} label="Voice waveform" />
-            </div>
-            <span className={`machina-voice-state ${listening ? 'is-listening' : ''}`}>
-              <Radio size={12} /> {listening ? 'LISTENING' : 'READY'}
-            </span>
-          </Panel>
-
-          <Panel title="QUICK ACCESS PROTOCOLS // INTERACTIVE CONTROLS" className="machina-controls-panel">
-            <div className="machina-controls">
-              <button type="button" onClick={() => handleAction('voice')}>
-                <Mic /> <span>VOICE CHAT</span>
-              </button>
-              <button type="button" onClick={() => handleAction('text')}>
-                <MessageSquare /> <span>TEXT CHAT</span>
-              </button>
-              <button type="button" onClick={() => handleAction('repair')}>
-                <Wrench /> <span>AUTO-REPAIR</span>
-              </button>
-              <button type="button" onClick={() => handleAction('apps')}>
-                <Grid2X2 /> <span>INTERNAL APPS</span>
-              </button>
-              <button type="button" onClick={() => handleAction('settings')}>
-                <Settings /> <span>SETTINGS</span>
-              </button>
-            </div>
-          </Panel>
-
-          <Panel title="MACHINA TELEMETRY FEEDS" className="machina-feed-panel">
-            <div className="machina-feed-list">
-              <span><Activity /> ENGINE {live.power.toFixed(1)} W</span>
-              <span><Cpu /> CPU LOAD 68%</span>
-              <span><Gauge /> REQUESTS {live.requests.toLocaleString()}</span>
-              <span><HardDrive /> MEMORY 18.4 GB</span>
-              <span><Zap /> ENERGY {(live.energy / 1000).toFixed(1)} kJ</span>
-            </div>
-          </Panel>
+          <div className="machina-tabs">
+            <button
+              className="machina-tab"
+              onClick={() => setOpenTabModal(null)}
+            >
+              OVERVIEW
+            </button>
+            <button
+              className="machina-tab"
+              onClick={() => setOpenTabModal('voice')}
+            >
+              VOICE
+            </button>
+            <button
+              className="machina-tab"
+              onClick={() => setOpenTabModal('features')}
+            >
+              FEATURES
+            </button>
+            <button
+              className="machina-tab"
+              onClick={() => setOpenTabModal('telemetry')}
+            >
+              TELEMETRY
+            </button>
+          </div>
         </div>
+
+        {/* Voice modal */}
+        {openTabModal === 'voice' && (
+          <div className="machina-modal-backdrop" onClick={closeTabModal}>
+            <div className="machina-modal" onClick={(e) => e.stopPropagation()}>
+              <header className="machina-modal-header">
+                <span>VOICE</span>
+                <button className="machina-modal-close" onClick={closeTabModal}>
+                  <svg width="24" height="24" viewBox="0 0 24 24"><path d="M6 6l8 8M6 18l8-8" /></svg>
+                </button>
+              </header>
+              <div className="machina-modal-body">
+                <Panel title="MACHINA VOICE INTERACTION // SPEAKING / LISTENING" className="machina-voice-panel">
+                  <div className="machina-waveform">
+                    <MiniBars values={WAVE_BARS} label="Voice waveform" />
+                  </div>
+                  <span className={`machina-voice-state ${listening ? 'is-listening' : ''}`}>
+                    <Radio size={12} /> {listening ? 'LISTENING' : 'READY'}
+                  </span>
+                </Panel>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Features modal */}
+        {openTabModal === 'features' && (
+          <div className="machina-modal-backdrop" onClick={closeTabModal}>
+            <div className="machina-modal" onClick={(e) => e.stopPropagation()}>
+              <header className="machina-modal-header">
+                <span>FEATURES</span>
+                <button className="machina-modal-close" onClick={closeTabModal}>
+                  <svg width="24" height="24" viewBox="0 0 24 24"><path d="M6 6l8 8M6 18l8-8" /></svg>
+                </button>
+              </header>
+              <div className="machina-modal-body">
+                <Panel title="QUICK ACCESS PROTOCOLS // INTERACTIVE CONTROLS" className="machina-controls-panel">
+                  <div className="machina-controls">
+                    <button type="button" onClick={() => handleAction('voice')}>
+                      <Mic /> <span>VOICE CHAT</span>
+                    </button>
+                    <button type="button" onClick={() => handleAction('text')}>
+                      <MessageSquare /> <span>TEXT CHAT</span>
+                    </button>
+                    <button type="button" onClick={() => handleAction('repair')}>
+                      <Wrench /> <span>AUTO-REPAIR</span>
+                    </button>
+                    <button type="button" onClick={() => handleAction('apps')}>
+                      <Grid2X2 /> <span>INTERNAL APPS</span>
+                    </button>
+                    <button type="button" onClick={() => handleAction('settings')}>
+                      <Settings /> <span>SETTINGS</span>
+                    </button>
+                    <button type="button" onClick={() => handleAction('agents')}>
+                      <Bot /> <span>AGENTS</span>
+                    </button>
+                    <button type="button" onClick={() => handleAction('data')}>
+                      <Database /> <span>DATA</span>
+                    </button>
+                    <button type="button" onClick={() => handleAction('logs')}>
+                      <History /> <span>LOGS</span>
+                    </button>
+                  </div>
+                </Panel>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Telemetry modal */}
+        {openTabModal === 'telemetry' && (
+          <div className="machina-modal-backdrop" onClick={closeTabModal}>
+            <div className="machina-modal" onClick={(e) => e.stopPropagation()}>
+              <header className="machina-modal-header">
+                <span>TELEMETRY</span>
+                <button className="machina-modal-close" onClick={closeTabModal}>
+                  <svg width="24" height="24" viewBox="0 0 24 24"><path d="M6 6l8 8M6 18l8-8" /></svg>
+                </button>
+              </header>
+              <div className="machina-modal-body">
+                <Panel title="MACHINA TELEMETRY FEEDS" className="machina-feed-panel">
+                  <div className="machina-feed-list">
+                    <span><Activity /> ENGINE {live.power.toFixed(1)} W</span>
+                    <span><Cpu /> CPU LOAD 68%</span>
+                    <span><Gauge /> REQUESTS {live.requests.toLocaleString()}</span>
+                    <span><HardDrive /> MEMORY 18.4 GB</span>
+                    <span><Zap /> ENERGY {(live.energy / 1000).toFixed(1)} kJ</span>
+                  </div>
+                </Panel>
+              </div>
+            </div>
+          </div>
+        )}
 
         <footer className="machina-footer">
           <CalendarDays size={12} /> MACHINA // OPENJARVIS COMPATIBLE INTERFACE

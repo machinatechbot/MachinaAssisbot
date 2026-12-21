@@ -38,13 +38,13 @@ export function MicButton({ state, onClick, disabled, reason }: MicButtonProps) 
         className="p-2 rounded-xl transition-all shrink-0"
         style={{
           background: state === 'recording'
-            ? 'var(--color-error)'
+            ? 'var(--hud-danger)'
             : 'transparent',
           color: state === 'recording'
             ? 'white'
             : isInactive
-              ? 'var(--color-text-tertiary)'
-              : 'var(--color-text-secondary)',
+              ? 'var(--hud-text-dim)'
+              : 'var(--hud-text-dim)',
           cursor: isInactive ? 'default' : 'pointer',
           opacity: isInactive ? 0.35 : 1,
           animation: state === 'recording' ? 'pulse 1.5s ease-in-out infinite' : 'none',
@@ -67,8 +67,8 @@ export function MicButton({ state, onClick, disabled, reason }: MicButtonProps) 
         <div
           className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2.5 py-1.5 rounded-lg text-xs whitespace-nowrap pointer-events-none"
           style={{
-            background: 'var(--color-text)',
-            color: 'var(--color-bg)',
+            background: 'var(--hud-text)',
+            color: 'var(--hud-bg)',
             boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
           }}
         >

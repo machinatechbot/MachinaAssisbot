@@ -114,13 +114,13 @@ function CodeBlock({ code }: { code: string }) {
   return (
     <div
       className="relative group rounded-lg px-4 py-3 text-sm font-mono overflow-x-auto"
-      style={{ background: 'var(--color-bg-tertiary)', color: 'var(--color-text)' }}
+      style={{ background: 'var(--hud-bg-tertiary)', color: 'var(--hud-text)' }}
     >
       <pre className="whitespace-pre-wrap break-all">{code}</pre>
       <button
         onClick={handleCopy}
         className="absolute top-2 right-2 p-1.5 rounded-md opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-        style={{ background: 'var(--color-bg-secondary)', color: 'var(--color-text-tertiary)' }}
+        style={{ background: 'var(--hud-bg-secondary)', color: 'var(--hud-text-tertiary)' }}
         title="Copy"
       >
         {copied ? <Check size={14} /> : <Copy size={14} />}
@@ -146,32 +146,32 @@ function Section({
   return (
     <div
       className="rounded-xl overflow-hidden"
-      style={{ border: '1px solid var(--color-border)' }}
+      style={{ border: '1px solid var(--hud-border)' }}
     >
       <button
         onClick={() => setOpen(!open)}
         className="flex items-center gap-3 w-full px-5 py-4 text-left cursor-pointer transition-colors"
-        style={{ background: open ? 'var(--color-bg-secondary)' : 'var(--color-surface)' }}
+        style={{ background: open ? 'var(--hud-bg-secondary)' : 'var(--hud-surface)' }}
         onMouseEnter={(e) => {
-          if (!open) e.currentTarget.style.background = 'var(--color-bg-secondary)';
+          if (!open) e.currentTarget.style.background = 'var(--hud-bg-secondary)';
         }}
         onMouseLeave={(e) => {
-          if (!open) e.currentTarget.style.background = 'var(--color-surface)';
+          if (!open) e.currentTarget.style.background = 'var(--hud-surface)';
         }}
       >
         <div
           className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-          style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-accent)' }}
+          style={{ background: 'var(--hud-accent-subtle)', color: 'var(--hud-accent)' }}
         >
           <Icon size={16} />
         </div>
-        <span className="text-sm font-medium flex-1" style={{ color: 'var(--color-text)' }}>
+        <span className="text-sm font-medium flex-1" style={{ color: 'var(--hud-text)' }}>
           {title}
         </span>
-        <Chevron size={16} style={{ color: 'var(--color-text-tertiary)' }} />
+        <Chevron size={16} style={{ color: 'var(--hud-text-tertiary)' }} />
       </button>
       {open && (
-        <div className="px-5 pb-5 pt-3 flex flex-col gap-3" style={{ background: 'var(--color-surface)' }}>
+        <div className="px-5 pb-5 pt-3 flex flex-col gap-3" style={{ background: 'var(--hud-surface)' }}>
           {children}
         </div>
       )}
@@ -194,16 +194,16 @@ function HostedView() {
     <div className="text-center mb-14">
       <div
         className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5"
-        style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-accent)' }}
+        style={{ background: 'var(--hud-accent-subtle)', color: 'var(--hud-accent)' }}
       >
         <Sparkles size={32} />
       </div>
-      <h1 className="text-3xl font-bold mb-2" style={{ color: 'var(--color-text)' }}>
+      <h1 className="text-3xl font-bold mb-2" style={{ color: 'var(--hud-text)' }}>
         OpenJarvis
       </h1>
       <p
         className="text-sm mb-6 leading-relaxed max-w-md mx-auto"
-        style={{ color: 'var(--color-text-secondary)' }}
+        style={{ color: 'var(--hud-text-dim)' }}
       >
         Private AI that runs on your hardware. Chat, tools, agents, and
         energy profiling &mdash; no cloud required.
@@ -211,14 +211,14 @@ function HostedView() {
 
       {healthy === true && (
         <div className="flex flex-col items-center gap-4">
-          <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--color-accent)' }}>
+          <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--hud-accent)' }}>
             <CheckCircle2 size={16} />
             <span>Server is running</span>
           </div>
           <button
             onClick={() => navigate('/')}
             className="inline-flex items-center gap-2.5 px-6 py-3 rounded-xl text-sm font-medium transition-opacity cursor-pointer"
-            style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}
+            style={{ background: 'var(--hud-accent)', color: 'var(--hud-text-inverse)' }}
             onMouseEnter={(e) => (e.currentTarget.style.opacity = '0.9')}
             onMouseLeave={(e) => (e.currentTarget.style.opacity = '1')}
           >
@@ -232,14 +232,14 @@ function HostedView() {
       {healthy === false && (
         <div
           className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm"
-          style={{ background: 'color-mix(in srgb, var(--color-error) 10%, transparent)', color: 'var(--color-error)' }}
+          style={{ background: 'color-mix(in srgb, var(--hud-danger) 10%, transparent)', color: 'var(--hud-danger)' }}
         >
           Server is not responding. The backend may be starting up.
         </div>
       )}
 
       {healthy === null && (
-        <div className="text-sm" style={{ color: 'var(--color-text-tertiary)' }}>
+        <div className="text-sm" style={{ color: 'var(--hud-text-tertiary)' }}>
           Checking server...
         </div>
       )}
@@ -258,23 +258,23 @@ function DesktopView() {
       <div className="text-center mb-14">
         <div
           className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5"
-          style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-accent)' }}
+          style={{ background: 'var(--hud-accent-subtle)', color: 'var(--hud-accent)' }}
         >
           <Sparkles size={32} />
         </div>
-        <h1 className="text-3xl font-bold mb-2" style={{ color: 'var(--color-text)' }}>
+        <h1 className="text-3xl font-bold mb-2" style={{ color: 'var(--hud-text)' }}>
           OpenJarvis Desktop
         </h1>
         <p
           className="text-sm mb-4 leading-relaxed max-w-md mx-auto"
-          style={{ color: 'var(--color-text-secondary)' }}
+          style={{ color: 'var(--hud-text-dim)' }}
         >
           Your local AI is ready. Everything runs on your device &mdash; no
           data leaves your machine.
         </p>
         <span
           className="inline-block text-[11px] font-mono px-2.5 py-1 rounded-full"
-          style={{ background: 'var(--color-bg-tertiary)', color: 'var(--color-text-tertiary)' }}
+          style={{ background: 'var(--hud-bg-tertiary)', color: 'var(--hud-text-tertiary)' }}
         >
           v2.8
         </span>
@@ -282,19 +282,19 @@ function DesktopView() {
 
       <div
         className="rounded-xl p-6 mb-8 text-center"
-        style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+        style={{ background: 'var(--hud-surface)', border: '1px solid var(--hud-border)' }}
       >
-        <div className="flex items-center justify-center gap-2 mb-2" style={{ color: 'var(--color-accent)' }}>
+        <div className="flex items-center justify-center gap-2 mb-2" style={{ color: 'var(--hud-accent)' }}>
           <CheckCircle2 size={18} />
           <span className="text-sm font-medium">All systems running</span>
         </div>
-        <p className="text-xs mb-5" style={{ color: 'var(--color-text-tertiary)' }}>
+        <p className="text-xs mb-5" style={{ color: 'var(--hud-text-tertiary)' }}>
           Ollama inference engine, API server, and AI model are active.
         </p>
         <button
           onClick={() => navigate('/')}
           className="inline-flex items-center gap-2.5 px-6 py-3 rounded-xl text-sm font-medium transition-opacity cursor-pointer"
-          style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}
+          style={{ background: 'var(--hud-accent)', color: 'var(--hud-text-inverse)' }}
           onMouseEnter={(e) => (e.currentTarget.style.opacity = '0.9')}
           onMouseLeave={(e) => (e.currentTarget.style.opacity = '1')}
         >
@@ -306,10 +306,10 @@ function DesktopView() {
 
       <div className="flex flex-col gap-3 mb-8">
         <Section icon={Cpu} title="Keyboard Shortcuts" defaultOpen>
-          <div className="grid grid-cols-2 gap-2 text-xs" style={{ color: 'var(--color-text-secondary)' }}>
-            <div><kbd className="font-mono px-1.5 py-0.5 rounded" style={{ background: 'var(--color-bg-tertiary)' }}>Cmd+K</kbd> Model picker</div>
-            <div><kbd className="font-mono px-1.5 py-0.5 rounded" style={{ background: 'var(--color-bg-tertiary)' }}>Cmd+I</kbd> System panel</div>
-            <div><kbd className="font-mono px-1.5 py-0.5 rounded" style={{ background: 'var(--color-bg-tertiary)' }}>Cmd+N</kbd> New chat</div>
+          <div className="grid grid-cols-2 gap-2 text-xs" style={{ color: 'var(--hud-text-dim)' }}>
+            <div><kbd className="font-mono px-1.5 py-0.5 rounded" style={{ background: 'var(--hud-bg-tertiary)' }}>Cmd+K</kbd> Model picker</div>
+            <div><kbd className="font-mono px-1.5 py-0.5 rounded" style={{ background: 'var(--hud-bg-tertiary)' }}>Cmd+I</kbd> System panel</div>
+            <div><kbd className="font-mono px-1.5 py-0.5 rounded" style={{ background: 'var(--hud-bg-tertiary)' }}>Cmd+N</kbd> New chat</div>
           </div>
         </Section>
       </div>
@@ -331,23 +331,23 @@ function SelfHostedView() {
       <div className="text-center mb-14">
         <div
           className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5"
-          style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-accent)' }}
+          style={{ background: 'var(--hud-accent-subtle)', color: 'var(--hud-accent)' }}
         >
           <Sparkles size={32} />
         </div>
-        <h1 className="text-3xl font-bold mb-2" style={{ color: 'var(--color-text)' }}>
+        <h1 className="text-3xl font-bold mb-2" style={{ color: 'var(--hud-text)' }}>
           OpenJarvis
         </h1>
         <p
           className="text-sm mb-4 leading-relaxed max-w-md mx-auto"
-          style={{ color: 'var(--color-text-secondary)' }}
+          style={{ color: 'var(--hud-text-dim)' }}
         >
           Private AI that runs on your hardware. Chat, tools, agents, and
           energy profiling &mdash; no cloud required.
         </p>
         <span
           className="inline-block text-[11px] font-mono px-2.5 py-1 rounded-full"
-          style={{ background: 'var(--color-bg-tertiary)', color: 'var(--color-text-tertiary)' }}
+          style={{ background: 'var(--hud-bg-tertiary)', color: 'var(--hud-text-tertiary)' }}
         >
           v2.8
         </span>
@@ -357,22 +357,22 @@ function SelfHostedView() {
       <div className="mb-10">
         <div
           className="rounded-xl p-8 text-center"
-          style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+          style={{ background: 'var(--hud-surface)', border: '1px solid var(--hud-border)' }}
         >
           <div className="flex items-center justify-center gap-2 mb-1">
-            <Monitor size={18} style={{ color: 'var(--color-text-secondary)' }} />
-            <h2 className="text-base font-semibold" style={{ color: 'var(--color-text)' }}>
+            <Monitor size={18} style={{ color: 'var(--hud-text-dim)' }} />
+            <h2 className="text-base font-semibold" style={{ color: 'var(--hud-text)' }}>
               Desktop App
             </h2>
           </div>
-          <p className="text-xs mb-6" style={{ color: 'var(--color-text-tertiary)' }}>
+          <p className="text-xs mb-6" style={{ color: 'var(--hud-text-tertiary)' }}>
             One-click install. Bundles Ollama and the server &mdash; no setup required.
           </p>
 
           <a
             href={`${GITHUB_BASE}/${primary.file}`}
             className="inline-flex items-center gap-2.5 px-6 py-3 rounded-xl text-sm font-medium transition-opacity cursor-pointer"
-            style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}
+            style={{ background: 'var(--hud-accent)', color: 'var(--hud-text-inverse)' }}
             onMouseEnter={(e) => (e.currentTarget.style.opacity = '0.9')}
             onMouseLeave={(e) => (e.currentTarget.style.opacity = '1')}
           >
@@ -381,7 +381,7 @@ function SelfHostedView() {
           </a>
 
           <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-            <span className="text-[11px]" style={{ color: 'var(--color-text-tertiary)' }}>
+            <span className="text-[11px]" style={{ color: 'var(--hud-text-tertiary)' }}>
               Or
             </span>
             {others.map((p) => (
@@ -389,9 +389,9 @@ function SelfHostedView() {
                 key={p.id}
                 href={`${GITHUB_BASE}/${p.file}`}
                 className="text-[11px] underline underline-offset-2 transition-colors"
-                style={{ color: 'var(--color-text-secondary)' }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--color-accent)')}
-                onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--color-text-secondary)')}
+                style={{ color: 'var(--hud-text-dim)' }}
+                onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--hud-accent)')}
+                onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--hud-text-dim)')}
               >
                 {p.shortLabel}
               </a>
@@ -403,33 +403,33 @@ function SelfHostedView() {
       {/* CLI + Browser sections */}
       <div className="flex flex-col gap-3 mb-10">
         <Section icon={Terminal} title="Command Line (macOS / Linux)" defaultOpen>
-          <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+          <p className="text-xs" style={{ color: 'var(--hud-text-dim)' }}>
             Clone and install (Python 3.10+ required):
           </p>
           <CodeBlock code={"git clone https://github.com/open-jarvis/OpenJarvis.git\ncd OpenJarvis\nuv sync"} />
-          <p className="text-xs mt-1" style={{ color: 'var(--color-text-secondary)' }}>
+          <p className="text-xs mt-1" style={{ color: 'var(--hud-text-dim)' }}>
             Then get started:
           </p>
           <CodeBlock code={"jarvis init\njarvis doctor\njarvis chat"} />
         </Section>
 
         <Section icon={Globe} title="Browser App (Self-Hosted)">
-          <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+          <p className="text-xs" style={{ color: 'var(--hud-text-dim)' }}>
             Launch the API server to get the full UI in your browser:
           </p>
           <CodeBlock code={"git clone https://github.com/open-jarvis/OpenJarvis.git\ncd OpenJarvis\nuv sync --extra desktop\njarvis serve --port 8000"} />
-          <p className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
+          <p className="text-xs" style={{ color: 'var(--hud-text-tertiary)' }}>
             The chat, dashboard, energy profiling, and cost comparison all run
             locally on your machine.
           </p>
         </Section>
 
         <Section icon={Globe} title="Docker (Cloud / VPS Deploy)">
-          <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+          <p className="text-xs" style={{ color: 'var(--hud-text-dim)' }}>
             Deploy with Docker Compose for a zero-setup hosted instance:
           </p>
           <CodeBlock code={"git clone https://github.com/open-jarvis/OpenJarvis.git\ncd OpenJarvis\ndocker compose -f deploy/docker/docker-compose.yml up -d"} />
-          <p className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
+          <p className="text-xs" style={{ color: 'var(--hud-text-tertiary)' }}>
             This starts both the API server and Ollama. The web UI is bundled and
             served automatically at port 8000.
           </p>
@@ -439,25 +439,25 @@ function SelfHostedView() {
       {/* System Requirements */}
       <div
         className="rounded-xl px-6 py-5"
-        style={{ background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)' }}
+        style={{ background: 'var(--hud-bg-secondary)', border: '1px solid var(--hud-border)' }}
       >
         <div className="flex items-center gap-2 mb-3">
-          <Cpu size={14} style={{ color: 'var(--color-text-tertiary)' }} />
-          <h3 className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--color-text-tertiary)' }}>
+          <Cpu size={14} style={{ color: 'var(--hud-text-tertiary)' }} />
+          <h3 className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--hud-text-tertiary)' }}>
             System Requirements
           </h3>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs" style={{ color: 'var(--hud-text-dim)' }}>
           <div>
-            <div className="font-medium mb-0.5" style={{ color: 'var(--color-text)' }}>Desktop App</div>
+            <div className="font-medium mb-0.5" style={{ color: 'var(--hud-text)' }}>Desktop App</div>
             No prerequisites &mdash; everything is bundled
           </div>
           <div>
-            <div className="font-medium mb-0.5" style={{ color: 'var(--color-text)' }}>CLI / Self-Hosted</div>
+            <div className="font-medium mb-0.5" style={{ color: 'var(--hud-text)' }}>CLI / Self-Hosted</div>
             Python 3.10+ and an inference engine (Ollama recommended)
           </div>
           <div>
-            <div className="font-medium mb-0.5" style={{ color: 'var(--color-text)' }}>Memory</div>
+            <div className="font-medium mb-0.5" style={{ color: 'var(--hud-text)' }}>Memory</div>
             8 GB+ RAM recommended
           </div>
         </div>

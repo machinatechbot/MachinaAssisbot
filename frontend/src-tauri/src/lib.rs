@@ -3418,6 +3418,29 @@ async fn set_avatar_listening(app: tauri::AppHandle, listening: bool) -> Result<
     Ok(())
 }
 
+#[tauri::command]
+async fn set_avatar_position(app: tauri::AppHandle, dx: i32, dy: i32) -> Result<(), String> {
+    // dx/dy are logical (CSS) pixels from the webview; convert to physical
+    // using the window scale factor so dragging works at any DPI.
+    if let Some(window) = app.get_webview_window("avatar") {
+        let cur = window.outer_position().map_err(|e| e.to_string())?;
+        let scale = window.scale_factor().unwrap_or(1.0);
+        let nx = cur.x + (dx as f64 * scale).round() as i32;
+        let ny = cur.y + (dy as f64 * scale).round() as i32;
+        let _ = window.set_position(tauri::PhysicalPosition::new(nx, ny));
+    }
+    Ok(())
+}
+
+#[tauri::command]
+async fn set_avatar_minimized(app: tauri::AppHandle, minimized: bool) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window("avatar") {
+        // Send message to the overlay HTML to set avatar minimized state
+        let _ = window.emit("avatar:minimized", minimized);
+    }
+    Ok(())
+}
+
 // ---------------------------------------------------------------------------
 // App entry point
 // ---------------------------------------------------------------------------
@@ -3477,6 +3500,25 @@ pub fn run() {
                 // Minimize to tray instead of closing - just prevent close,
                 // let tray icon click toggle visibility
                 let _ = api.prevent_close();
+            }
+            // Handle minimize/restore to show/hide avatar overlay.
+            // Tauri 2.6+ does not expose WindowEvent::Minimized/Restored;
+            // use Focused(bool) and check window.is_minimized().
+            if let tauri::WindowEvent::Focused(_focused) = event {
+                if window.label() == "main" {
+                    let minimized = window.is_minimized().unwrap_or(false);
+                    let app = window.app_handle().clone();
+                    tauri::async_runtime::spawn(async move {
+                        if let Some(avatar_window) = app.get_webview_window("avatar") {
+                            if minimized {
+                                let _ = avatar_window.show();
+                                let _ = avatar_window.set_focus();
+                            } else {
+                                let _ = avatar_window.hide();
+                            }
+                        }
+                    });
+                }
             }
         })
         .setup(move |app| {
@@ -3576,10 +3618,8 @@ pub fn run() {
             toggle_avatar_window,
             set_avatar_active,
             set_avatar_listening,
-            fetch_trace,
-            toggle_avatar_window,
-            set_avatar_active,
-            set_avatar_listening,
+            set_avatar_position,
+            set_avatar_minimized,
             fetch_learning_stats,
             fetch_learning_policy,
             fetch_memory_stats,

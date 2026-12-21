@@ -17,6 +17,9 @@ import {
   Search,
   Brain,
   RefreshCw,
+  Shield,
+  AlertCircle,
+  List,
 } from 'lucide-react';
 import { useAppStore, type ThemeMode } from '../lib/store';
 import { deviceTimeZone, listTimeZones, resolveTimeZone, utcOffsetLabel } from '../lib/timezone';
@@ -32,6 +35,9 @@ import {
   fetchToolCredentialStatus,
   saveToolCredentials,
   deleteToolCredential,
+  resetPermissions,
+  fetchPermissionMemory,
+  apiFetch,
   isTauri,
   type InferenceSource,
   type MemoryStats,
@@ -48,13 +54,13 @@ function OllamaModelList() {
       .then(data => setModels((data.models || []).map((m: any) => ({ name: m.name, size: m.size }))))
       .catch(() => setModels([]));
   }, []);
-  if (models.length === 0) return <span className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>No models loaded</span>;
+  if (models.length === 0) return <span className="text-xs" style={{ color: 'var(--hud-text-tertiary)' }}>No models loaded</span>;
   return (
     <div className="flex flex-wrap gap-1">
       {models.map(m => (
         <span key={m.name} className="flex items-center gap-1 px-2 py-0.5 rounded text-[10px]"
-          style={{ background: 'var(--color-bg-tertiary)', color: 'var(--color-text)' }}>
-          <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--color-success)', display: 'inline-block' }} />
+          style={{ background: 'var(--hud-bg-tertiary)', color: 'var(--hud-text)' }}>
+          <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--hud-success)', display: 'inline-block' }} />
           {m.name} ({(m.size / 1e9).toFixed(1)} GB)
         </span>
       ))}
@@ -152,18 +158,18 @@ function ApiKeyInput({
         placeholder={hasKey ? (desktopKeyStorage ? 'Saved in secure storage' : 'Saved by local server') : placeholder}
         disabled={!canManage}
         className="w-48 px-2 py-1 rounded text-xs"
-        style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }} />
+        style={{ background: 'var(--hud-bg)', border: '1px solid var(--hud-border)', color: 'var(--hud-text)' }} />
       {hasKey && (
         <button
           onClick={() => void remove()}
           className="px-2 py-1 rounded text-[10px] cursor-pointer"
-          style={{ color: 'var(--color-error)', border: '1px solid var(--color-error)' }}
+          style={{ color: 'var(--hud-danger)', border: '1px solid var(--hud-danger)' }}
         >
           Remove
         </button>
       )}
-      {saved && <span className="text-[10px]" style={{ color: 'var(--color-success)' }}>Saved</span>}
-      {error && <span className="text-[10px]" style={{ color: 'var(--color-error)' }}>{error}</span>}
+      {saved && <span className="text-[10px]" style={{ color: 'var(--hud-success)' }}>Saved</span>}
+      {error && <span className="text-[10px]" style={{ color: 'var(--hud-danger)' }}>{error}</span>}
     </div>
   );
 }
@@ -192,10 +198,10 @@ function CloudProviderStatus({ label, keyName }: { label: string; keyName: strin
   }, [refresh]);
 
   return (
-    <span className="flex items-center gap-1 text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+    <span className="flex items-center gap-1 text-xs" style={{ color: 'var(--hud-text-dim)' }}>
       <span style={{
         width: 6, height: 6, borderRadius: '50%', display: 'inline-block',
-        background: hasKey ? 'var(--color-success)' : 'var(--color-text-tertiary)',
+        background: hasKey ? 'var(--hud-success)' : 'var(--hud-text-tertiary)',
       }} />
       {label}
     </span>
@@ -206,9 +212,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   return (
     <div
       className="rounded-xl p-5"
-      style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+      style={{ background: 'var(--hud-surface)', border: '1px solid var(--hud-border)' }}
     >
-      <h3 className="text-sm font-semibold mb-4" style={{ color: 'var(--color-text)' }}>
+      <h3 className="text-sm font-semibold mb-4" style={{ color: 'var(--hud-text)' }}>
         {title}
       </h3>
       {children}
@@ -218,11 +224,11 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function SettingRow({ label, description, children }: { label: string; description?: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between py-3" style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
+    <div className="flex items-center justify-between py-3" style={{ borderBottom: '1px solid var(--hud-border-subtle)' }}>
       <div className="min-w-0">
-        <div className="text-sm" style={{ color: 'var(--color-text)' }}>{label}</div>
+        <div className="text-sm" style={{ color: 'var(--hud-text)' }}>{label}</div>
         {description && (
-          <div className="text-xs mt-0.5 break-words" style={{ color: 'var(--color-text-tertiary)' }}>{description}</div>
+          <div className="text-xs mt-0.5 break-words" style={{ color: 'var(--hud-text-tertiary)' }}>{description}</div>
         )}
       </div>
       <div>{children}</div>
@@ -261,8 +267,8 @@ export function MemoryStatusRow({
   return (
     <SettingRow label="Memory status" description={description}>
       <div className="flex items-center gap-2">
-        <Brain size={14} style={{ color: stats && stats.backend !== 'none' ? 'var(--color-accent)' : 'var(--color-text-tertiary)' }} />
-        <span className="text-xs whitespace-nowrap" style={{ color: 'var(--color-text-secondary)' }}>
+        <Brain size={14} style={{ color: stats && stats.backend !== 'none' ? 'var(--hud-accent)' : 'var(--hud-text-tertiary)' }} />
+        <span className="text-xs whitespace-nowrap" style={{ color: 'var(--hud-text-secondary)' }}>
           {label}
         </span>
         {status.kind === 'error' && (
@@ -270,7 +276,7 @@ export function MemoryStatusRow({
             type="button"
             onClick={onRetry}
             className="text-xs underline cursor-pointer whitespace-nowrap"
-            style={{ color: 'var(--color-accent)' }}
+            style={{ color: 'var(--hud-accent)' }}
           >
             Retry
           </button>
@@ -336,6 +342,59 @@ export function SettingsPage() {
     try { return parseInt(localStorage.getItem('openjarvis-memory-max-tokens') || '2048'); } catch { return 2048; }
   });
 
+  // Permissions
+  const [pendingActions, setPendingActions] = useState<Array<{
+    id: string;
+    action_type: string;
+    description: string;
+    payload: Record<string, unknown>;
+    permission_key: string;
+    tier: string;
+    status: string;
+    created_at: string;
+    expires_at: string;
+  }>>([]);
+  const [memoryRules, setMemoryRules] = useState<Array<{
+    permission_key: string;
+    decision: string;
+    times_approved: number;
+    times_denied: number;
+    last_updated: string;
+    notes: string;
+  }>>([]);
+
+  const fetchPendingActions = useCallback(async () => {
+    try {
+      const res = await apiFetch('/v1/approvals/pending');
+      if (res.ok) {
+        const data = await res.json();
+        setPendingActions(data.actions || []);
+      }
+    } catch {
+      setPendingActions([]);
+    }
+  }, []);
+
+  const fetchMemoryRules = useCallback(async () => {
+    try {
+      const data = await fetchPermissionMemory();
+      setMemoryRules(data || []);
+    } catch {
+      setMemoryRules([]);
+    }
+  }, []);
+
+  const handleResetPermissions = useCallback(async () => {
+    try {
+      await resetPermissions();
+      setPendingActions([]);
+      setMemoryRules([]);
+      showSaved();
+    } catch (e: any) {
+      console.error('Failed to reset permissions:', e);
+    }
+  }, []);
+
   const [srcKind, setSrcKind] = useState<InferenceSource['kind']>('ollama');
   const [customHost, setCustomHost] = useState('http://localhost:1234/v1');
   const [customModel, setCustomModel] = useState('');
@@ -351,6 +410,16 @@ export function SettingsPage() {
       if (s.engine) setCustomEngine(s.engine);
     }).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    fetchPendingActions();
+    fetchMemoryRules();
+  }, [fetchPendingActions, fetchMemoryRules]);
+
+  useEffect(() => {
+    fetchPendingActions();
+    fetchMemoryRules();
+  }, [fetchPendingActions, fetchMemoryRules]);
 
   const saveSource = useCallback(async () => {
     try {
@@ -460,19 +529,19 @@ export function SettingsPage() {
       <div className="max-w-2xl mx-auto">
         <header className="mb-6">
           <div className="flex items-center justify-between gap-3">
-            <h1 className="text-lg font-semibold" style={{ color: 'var(--color-text)' }}>
+            <h1 className="text-lg font-semibold" style={{ color: 'var(--hud-text)' }}>
               Settings
             </h1>
             {saved && (
               <span className="flex items-center gap-1 text-xs px-2 py-1 rounded-full" style={{
-                background: 'var(--color-accent-subtle)',
-                color: 'var(--color-success)',
+                background: 'var(--hud-accent-subtle)',
+                color: 'var(--hud-success)',
               }}>
                 <Check size={12} /> Saved
               </span>
             )}
           </div>
-          <p className="text-sm mt-2 max-w-2xl" style={{ color: 'var(--color-text-secondary)' }}>
+          <p className="text-sm mt-2 max-w-2xl" style={{ color: 'var(--hud-text-dim)' }}>
             App preferences — appearance, model defaults, keyboard shortcuts, and data management.
           </p>
         </header>
@@ -481,7 +550,7 @@ export function SettingsPage() {
           {/* Appearance */}
           <Section title="Appearance">
             <SettingRow label="Theme" description="Escolha a aparência do Machina">
-              <div className="flex gap-1 p-0.5 rounded-lg" style={{ background: 'var(--color-bg-secondary)' }}>
+              <div className="flex gap-1 p-0.5 rounded-lg" style={{ background: 'var(--hud-bg-secondary)' }}>
                 {themeOptions.map((opt) => {
                   const isActive = settings.theme === opt.value;
                   return (
@@ -490,8 +559,8 @@ export function SettingsPage() {
                       onClick={() => { updateSettings({ theme: opt.value }); showSaved(); }}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer"
                       style={{
-                        background: isActive ? 'var(--color-surface)' : 'transparent',
-                        color: isActive ? 'var(--color-text)' : 'var(--color-text-tertiary)',
+                        background: isActive ? 'var(--hud-surface)' : 'transparent',
+                        color: isActive ? 'var(--hud-text)' : 'var(--hud-text-tertiary)',
                         boxShadow: isActive ? 'var(--shadow-sm)' : 'none',
                       }}
                     >
@@ -508,9 +577,9 @@ export function SettingsPage() {
                 onChange={(e) => { updateSettings({ fontSize: e.target.value as any }); showSaved(); }}
                 className="text-sm px-3 py-1.5 rounded-lg outline-none cursor-pointer"
                 style={{
-                  background: 'var(--color-bg-secondary)',
-                  color: 'var(--color-text)',
-                  border: '1px solid var(--color-border)',
+                  background: 'var(--hud-bg-secondary)',
+                  color: 'var(--hud-text)',
+                  border: '1px solid var(--hud-border)',
                 }}
               >
                 <option value="small">Small</option>
@@ -528,9 +597,9 @@ export function SettingsPage() {
                 onChange={(e) => { updateSettings({ timeZone: e.target.value }); showSaved(); }}
                 className="text-sm px-3 py-1.5 rounded-lg outline-none cursor-pointer max-w-[14rem]"
                 style={{
-                  background: 'var(--color-bg-secondary)',
-                  color: 'var(--color-text)',
-                  border: '1px solid var(--color-border)',
+                  background: 'var(--hud-bg-secondary)',
+                  color: 'var(--hud-text)',
+                  border: '1px solid var(--hud-border)',
                 }}
               >
                 <option value="">Automatic ({deviceTimeZone()})</option>
@@ -547,9 +616,9 @@ export function SettingsPage() {
               <div className="flex items-center gap-2">
                 <span
                   className="w-2 h-2 rounded-full"
-                  style={{ background: healthy === true ? 'var(--color-success)' : healthy === false ? 'var(--color-error)' : 'var(--color-text-tertiary)' }}
+                  style={{ background: healthy === true ? 'var(--hud-success)' : healthy === false ? 'var(--hud-danger)' : 'var(--hud-text-tertiary)' }}
                 />
-                <span className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+                <span className="text-xs" style={{ color: 'var(--hud-text-dim)' }}>
                   {healthy === true ? 'Connected' : healthy === false ? 'Disconnected' : 'Checking...'}
                 </span>
               </div>
@@ -562,9 +631,9 @@ export function SettingsPage() {
                 placeholder="http://localhost:5701"
                 className="text-sm px-3 py-1.5 rounded-lg outline-none w-56"
                 style={{
-                  background: 'var(--color-bg-secondary)',
-                  color: 'var(--color-text)',
-                  border: '1px solid var(--color-border)',
+                  background: 'var(--hud-bg-secondary)',
+                  color: 'var(--hud-text)',
+                  border: '1px solid var(--hud-border)',
                 }}
               />
             </SettingRow>
@@ -577,9 +646,9 @@ export function SettingsPage() {
                 autoComplete="off"
                 className="text-sm px-3 py-1.5 rounded-lg outline-none w-56"
                 style={{
-                  background: 'var(--color-bg-secondary)',
-                  color: 'var(--color-text)',
-                  border: '1px solid var(--color-border)',
+                  background: 'var(--hud-bg-secondary)',
+                  color: 'var(--hud-text)',
+                  border: '1px solid var(--hud-border)',
                 }}
               />
             </SettingRow>
@@ -592,7 +661,7 @@ export function SettingsPage() {
                 value={srcKind}
                 onChange={(e) => { setSrcKind(e.target.value as InferenceSource['kind']); setSrcMsg(''); }}
                 className="text-sm px-3 py-1.5 rounded-lg outline-none w-56"
-                style={{ background: 'var(--color-bg-secondary)', color: 'var(--color-text)', border: '1px solid var(--color-border)' }}
+                style={{ background: 'var(--hud-bg-secondary)', color: 'var(--hud-text)', border: '1px solid var(--hud-border)' }}
               >
                 <option value="ollama">Bundled Ollama (default)</option>
                 <option value="custom">Custom OpenAI-compatible server</option>
@@ -603,17 +672,17 @@ export function SettingsPage() {
                 <SettingRow label="Server URL" description="e.g. LM Studio: http://localhost:1234/v1">
                   <input type="text" value={customHost} onChange={(e) => { setCustomHost(e.target.value); setSrcMsg(''); }} placeholder="http://localhost:1234/v1"
                     className="text-sm px-3 py-1.5 rounded-lg outline-none w-56"
-                    style={{ background: 'var(--color-bg-secondary)', color: 'var(--color-text)', border: '1px solid var(--color-border)' }} />
+                    style={{ background: 'var(--hud-bg-secondary)', color: 'var(--hud-text)', border: '1px solid var(--hud-border)' }} />
                 </SettingRow>
                 <SettingRow label="Model" description="Model id served by your endpoint">
                   <input type="text" value={customModel} onChange={(e) => { setCustomModel(e.target.value); setSrcMsg(''); }} placeholder="qwen2.5-7b-instruct"
                     className="text-sm px-3 py-1.5 rounded-lg outline-none w-56"
-                    style={{ background: 'var(--color-bg-secondary)', color: 'var(--color-text)', border: '1px solid var(--color-border)' }} />
+                    style={{ background: 'var(--hud-bg-secondary)', color: 'var(--hud-text)', border: '1px solid var(--hud-border)' }} />
                 </SettingRow>
                 <SettingRow label="Server type" description="OpenAI-compatible engine">
                   <select value={customEngine} onChange={(e) => { setCustomEngine(e.target.value); setSrcMsg(''); }}
                     className="text-sm px-3 py-1.5 rounded-lg outline-none w-56"
-                    style={{ background: 'var(--color-bg-secondary)', color: 'var(--color-text)', border: '1px solid var(--color-border)' }}>
+                    style={{ background: 'var(--hud-bg-secondary)', color: 'var(--hud-text)', border: '1px solid var(--hud-border)' }}>
                     <option value="lmstudio">LM Studio</option>
                     <option value="vllm">vLLM</option>
                     <option value="sglang">SGLang</option>
@@ -624,14 +693,14 @@ export function SettingsPage() {
                 <SettingRow label="API key (optional)" description="Only if your server requires one">
                   <input type="password" value={customKey} onChange={(e) => { setCustomKey(e.target.value); setSrcMsg(''); }} placeholder="leave blank if none"
                     className="text-sm px-3 py-1.5 rounded-lg outline-none w-56"
-                    style={{ background: 'var(--color-bg-secondary)', color: 'var(--color-text)', border: '1px solid var(--color-border)' }} />
+                    style={{ background: 'var(--hud-bg-secondary)', color: 'var(--hud-text)', border: '1px solid var(--hud-border)' }} />
                 </SettingRow>
               </>
             )}
             <SettingRow label="" description={srcMsg}>
               <button onClick={saveSource}
                 className="text-sm px-3 py-1.5 rounded-lg outline-none cursor-pointer"
-                style={{ background: 'var(--color-accent, var(--color-bg-tertiary))', color: 'var(--color-text)', border: '1px solid var(--color-border)' }}>
+                style={{ background: 'var(--hud-bg-tertiary)', color: 'var(--hud-text)', border: '1px solid var(--hud-border)' }}>
                 Save inference source
               </button>
             </SettingRow>
@@ -642,8 +711,8 @@ export function SettingsPage() {
             <SettingRow label="Local models (Ollama)" description="Models available for local inference">
               <OllamaModelList />
             </SettingRow>
-            <div className="text-xs mt-2 px-1" style={{ color: 'var(--color-text-tertiary)' }}>
-              Run <code className="px-1 py-0.5 rounded text-[11px]" style={{ background: 'var(--color-bg-tertiary)' }}>ollama pull &lt;model-name&gt;</code> in your terminal to add more models
+            <div className="text-xs mt-2 px-1" style={{ color: 'var(--hud-text-tertiary)' }}>
+              Run <code className="px-1 py-0.5 rounded text-[11px]" style={{ background: 'var(--hud-bg-tertiary)' }}>ollama pull &lt;model-name&gt;</code> in your terminal to add more models
             </div>
             <SettingRow label="Cloud providers" description="Green dot means API key is configured">
               <div className="flex flex-wrap gap-3">
@@ -682,6 +751,125 @@ export function SettingsPage() {
             </SettingRow>
           </Section>
 
+          {/* Permissions */}
+          <Section title="Permissions">
+            <div className="space-y-4">
+              <div>
+                <h4 className="text-sm font-medium mb-3" style={{ color: 'var(--hud-text)' }}>
+                  Pending Actions
+                </h4>
+                <p className="text-xs" style={{ color: 'var(--hud-text-tertiary)' }}>
+                  Actions awaiting your approval.
+                </p>
+                {pendingActions.length === 0 && (
+                  <p className="text-xs" style={{ color: 'var(--hud-text-tertiary)' }}>
+                    No pending actions.
+                  </p>
+                )}
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm text-left">
+                    <thead>
+                      <tr className="border-b border-border-subtle">
+                        <th className="px-4 py-2 text-left" style={{ color: 'var(--hud-text)' }}>Action Type</th>
+                        <th className="px-4 py-2 text-left" style={{ color: 'var(--hud-text)' }}>Permission Key</th>
+                        <th className="px-4 py-2 text-left" style={{ color: 'var(--hud-text)' }}>Tier</th>
+                        <th className="px-4 py-2 text-left" style={{ color: 'var(--hud-text)' }}>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pendingActions.map((action) => (
+                        <tr
+                          key={action.id}
+                          className="border-b border-border-subtle hover:bg-bg-secondary"
+                        >
+                          <td className="px-4 py-2">{action.action_type}</td>
+                          <td className="px-4 py-2">{action.permission_key}</td>
+                          <td className="px-4 py-2">{action.tier}</td>
+                          <td className="px-4 py-2">{action.status}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div>
+                <h4 className="text-sm font-medium mb-3" style={{ color: 'var(--hud-text)' }}>
+                  Permission Memory
+                </h4>
+                <p className="text-xs" style={{ color: 'var(--hud-text-tertiary)' }}>
+                  Remembered rules for auto-approving or auto-denying actions.
+                </p>
+                {memoryRules.length === 0 && (
+                  <p className="text-xs" style={{ color: 'var(--hud-text-tertiary)' }}>
+                    No permission rules saved.
+                  </p>
+                )}
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm text-left">
+                    <thead>
+                      <tr className="border-b border-border-subtle">
+                        <th className="px-4 py-2 text-left" style={{ color: 'var(--hud-text)' }}>
+                          Permission Key
+                        </th>
+                        <th className="px-4 py-2 text-left" style={{ color: 'var(--hud-text)' }}>
+                          Decision
+                        </th>
+                        <th className="px-4 py-2 text-left" style={{ color: 'var(--hud-text)' }}>
+                          Count
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {memoryRules.map((rule) => (
+                        <tr
+                          key={rule.permission_key}
+                          className="border-b border-border-subtle hover:bg-bg-secondary"
+                        >
+                          <td className="px-4 py-2">{rule.permission_key}</td>
+                          <td className="px-4 py-2">
+                            {rule.decision === 'always_approve'
+                              ? 'Always approve'
+                              : 'Always deny'}
+                          </td>
+                          <td className="px-4 py-2">
+                            {rule.times_approved} /
+                            {rule.times_denied}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="flex gap-3">
+                <button
+                  onClick={handleResetPermissions}
+                  className="flex-1 flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer"
+                  style={{
+                    background: 'var(--hud-danger)',
+                    color: 'white',
+                    border: '1px solid var(--hud-danger)',
+                  }}
+                >
+                  <AlertCircle size={14} /> Reset Permissions
+                </button>
+                <button
+                  onClick={() => window.open('/approvals', '_blank')}
+                  className="flex-1 flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer"
+                  style={{
+                    background: 'var(--hud-bg-tertiary)',
+                    color: 'var(--hud-text)',
+                    border: '1px solid var(--hud-border)',
+                  }}
+                >
+                  <List size={14} /> View Details
+                </button>
+              </div>
+            </div>
+          </Section>
+
           {/* Memory */}
           <Section title="Memory">
             <MemoryStatusRow status={memoryStatus} onRetry={() => { void refreshMemoryStatus(); }} />
@@ -695,7 +883,7 @@ export function SettingsPage() {
                 }}
                 className="relative w-11 h-6 rounded-full transition-colors cursor-pointer"
                 style={{
-                  background: memoryEnabled ? 'var(--color-accent)' : 'var(--color-bg-tertiary)',
+                  background: memoryEnabled ? 'var(--hud-accent)' : 'var(--hud-bg-tertiary)',
                 }}
               >
                 <span
@@ -717,9 +905,9 @@ export function SettingsPage() {
                 }}
                 className="text-sm px-3 py-1.5 rounded-lg outline-none cursor-pointer"
                 style={{
-                  background: 'var(--color-bg-secondary)',
-                  color: 'var(--color-text)',
-                  border: '1px solid var(--color-border)',
+                  background: 'var(--hud-bg-secondary)',
+                  color: 'var(--hud-text)',
+                  border: '1px solid var(--hud-border)',
                 }}
               >
                 <option value="sqlite">sqlite</option>
@@ -742,7 +930,7 @@ export function SettingsPage() {
                   try { localStorage.setItem('openjarvis-memory-top-k', String(v)); } catch {}
                   showSaved();
                 }}
-                className="w-32 cursor-pointer accent-[var(--color-accent)]"
+                className="w-32 cursor-pointer accent-[var(--hud-accent)]"
               />
             </SettingRow>
             <SettingRow label="Min relevance score" description={`${memoryMinScore}`}>
@@ -758,7 +946,7 @@ export function SettingsPage() {
                   try { localStorage.setItem('openjarvis-memory-min-score', String(v)); } catch {}
                   showSaved();
                 }}
-                className="w-32 cursor-pointer accent-[var(--color-accent)]"
+                className="w-32 cursor-pointer accent-[var(--hud-accent)]"
               />
             </SettingRow>
             <SettingRow label="Max context tokens" description={`${memoryMaxTokens}`}>
@@ -774,7 +962,7 @@ export function SettingsPage() {
                   try { localStorage.setItem('openjarvis-memory-max-tokens', String(v)); } catch {}
                   showSaved();
                 }}
-                className="w-32 cursor-pointer accent-[var(--color-accent)]"
+                className="w-32 cursor-pointer accent-[var(--hud-accent)]"
               />
             </SettingRow>
           </Section>
@@ -789,7 +977,7 @@ export function SettingsPage() {
                 step="0.1"
                 value={settings.temperature}
                 onChange={(e) => { updateSettings({ temperature: parseFloat(e.target.value) }); showSaved(); }}
-                className="w-32 cursor-pointer accent-[var(--color-accent)]"
+                className="w-32 cursor-pointer accent-[var(--hud-accent)]"
               />
             </SettingRow>
             <SettingRow label="Max tokens" description={`${settings.maxTokens}`}>
@@ -800,7 +988,7 @@ export function SettingsPage() {
                 step="256"
                 value={settings.maxTokens}
                 onChange={(e) => { updateSettings({ maxTokens: parseInt(e.target.value) }); showSaved(); }}
-                className="w-32 cursor-pointer accent-[var(--color-accent)]"
+                className="w-32 cursor-pointer accent-[var(--hud-accent)]"
               />
             </SettingRow>
           </Section>
@@ -812,7 +1000,7 @@ export function SettingsPage() {
                 onClick={() => { updateSettings({ speechEnabled: !settings.speechEnabled }); showSaved(); }}
                 className="relative w-11 h-6 rounded-full transition-colors cursor-pointer"
                 style={{
-                  background: settings.speechEnabled ? 'var(--color-accent)' : 'var(--color-bg-tertiary)',
+                  background: settings.speechEnabled ? 'var(--hud-accent)' : 'var(--hud-bg-tertiary)',
                 }}
               >
                 <span
@@ -829,7 +1017,7 @@ export function SettingsPage() {
                 onClick={() => { updateSettings({ voiceOutputEnabled: !settings.voiceOutputEnabled }); showSaved(); }}
                 className="relative w-11 h-6 rounded-full transition-colors cursor-pointer"
                 style={{
-                  background: settings.voiceOutputEnabled ? 'var(--color-accent)' : 'var(--color-bg-tertiary)',
+                  background: settings.voiceOutputEnabled ? 'var(--hud-accent)' : 'var(--hud-bg-tertiary)',
                 }}
               >
                 <span
@@ -847,7 +1035,7 @@ export function SettingsPage() {
                 disabled={!settings.voiceOutputEnabled}
                 className="relative w-11 h-6 rounded-full transition-colors cursor-pointer"
                 style={{
-                  background: settings.voiceAutoplay && settings.voiceOutputEnabled ? 'var(--color-accent)' : 'var(--color-bg-tertiary)',
+                  background: settings.voiceAutoplay && settings.voiceOutputEnabled ? 'var(--hud-accent)' : 'var(--hud-bg-tertiary)',
                   opacity: settings.voiceOutputEnabled ? 1 : 0.4,
                   cursor: settings.voiceOutputEnabled ? 'pointer' : 'default',
                 }}
@@ -866,10 +1054,10 @@ export function SettingsPage() {
                 <span
                   className="w-2 h-2 rounded-full"
                   style={{
-                    background: ttsBackend?.available ? 'var(--color-success)' : 'var(--color-text-tertiary)',
+                    background: ttsBackend?.available ? 'var(--hud-success)' : 'var(--hud-text-tertiary)',
                   }}
                 />
-                <span className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+                <span className="text-xs" style={{ color: 'var(--hud-text-dim)' }}>
                   {ttsBackend === null ? 'Checking...'
                     : ttsBackend.available ? `${ttsBackend.backend}${ttsBackend.voice_id ? ` / ${ttsBackend.voice_id}` : ''}`
                     : 'Not configured'}
@@ -881,12 +1069,12 @@ export function SettingsPage() {
                 <span
                   className="w-2 h-2 rounded-full"
                   style={{
-                    background: speechBackendAvailable === true ? 'var(--color-success)'
-                      : speechBackendAvailable === false ? 'var(--color-text-tertiary)'
-                      : 'var(--color-text-tertiary)',
+                    background: speechBackendAvailable === true ? 'var(--hud-success)'
+                      : speechBackendAvailable === false ? 'var(--hud-text-tertiary)'
+                      : 'var(--hud-text-tertiary)',
                   }}
                 />
-                <span className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+                <span className="text-xs" style={{ color: 'var(--hud-text-dim)' }}>
                   {speechBackendAvailable === null ? 'Checking...'
                     : speechBackendAvailable ? 'Available'
                     : 'Not configured'}
@@ -894,9 +1082,9 @@ export function SettingsPage() {
               </div>
             </SettingRow>
             {!speechBackendAvailable && speechBackendAvailable !== null && (
-              <div className="text-xs mt-2 px-1" style={{ color: 'var(--color-text-tertiary)' }}>
+              <div className="text-xs mt-2 px-1" style={{ color: 'var(--hud-text-tertiary)' }}>
                 Set up a speech backend to use voice input.
-                See the <a href="https://open-jarvis.github.io/OpenJarvis/user-guide/tools/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--color-accent)' }}>documentation</a> for details.
+                See the <a href="https://open-jarvis.github.io/OpenJarvis/user-guide/tools/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--hud-accent)' }}>documentation</a> for details.
               </div>
             )}
           </Section>
@@ -908,18 +1096,18 @@ export function SettingsPage() {
                 <button
                   onClick={handleExport}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer"
-                  style={{ background: 'var(--color-bg-secondary)', color: 'var(--color-text-secondary)', border: '1px solid var(--color-border)' }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-bg-tertiary)')}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--color-bg-secondary)')}
+                  style={{ background: 'var(--hud-bg-secondary)', color: 'var(--hud-text-dim)', border: '1px solid var(--hud-border)' }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--hud-bg-tertiary)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--hud-bg-secondary)')}
                 >
                   <Download size={12} /> Export
                 </button>
                 <button
                   onClick={handleImport}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer"
-                  style={{ background: 'var(--color-bg-secondary)', color: 'var(--color-text-secondary)', border: '1px solid var(--color-border)' }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-bg-tertiary)')}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--color-bg-secondary)')}
+                  style={{ background: 'var(--hud-bg-secondary)', color: 'var(--hud-text-dim)', border: '1px solid var(--hud-border)' }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--hud-bg-tertiary)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--hud-bg-secondary)')}
                 >
                   <Upload size={12} /> Import
                 </button>
@@ -930,9 +1118,9 @@ export function SettingsPage() {
                 onClick={handleClear}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer"
                 style={{
-                  color: confirmClear ? 'white' : 'var(--color-error)',
-                  background: confirmClear ? 'var(--color-error)' : 'transparent',
-                  border: '1px solid var(--color-error)',
+                  color: confirmClear ? 'white' : 'var(--hud-danger)',
+                  background: confirmClear ? 'var(--hud-danger)' : 'transparent',
+                  border: '1px solid var(--hud-danger)',
                 }}
                 onMouseEnter={(e) => { if (!confirmClear) e.currentTarget.style.background = 'rgba(220,38,38,0.1)'; }}
                 onMouseLeave={(e) => { if (!confirmClear) e.currentTarget.style.background = 'transparent'; }}
@@ -948,7 +1136,7 @@ export function SettingsPage() {
               <button
                 onClick={() => handleAutoUpdateToggle(!autoUpdateEnabled)}
                 className="relative inline-flex h-5 w-9 items-center rounded-full transition-colors"
-                style={{ background: autoUpdateEnabled ? 'var(--color-accent)' : 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)' }}
+                style={{ background: autoUpdateEnabled ? 'var(--hud-accent)' : 'var(--hud-bg-tertiary)', border: '1px solid var(--hud-border)' }}
               >
                 <span
                   className="inline-block h-3.5 w-3.5 rounded-full transition-transform"
@@ -963,7 +1151,7 @@ export function SettingsPage() {
               <button
                 onClick={handleCheckNow}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
-                style={{ background: 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)', color: 'var(--color-text)', cursor: 'pointer' }}
+                style={{ background: 'var(--hud-bg-tertiary)', border: '1px solid var(--hud-border)', color: 'var(--hud-text)', cursor: 'pointer' }}
                 disabled={updateCheckState === 'checking'}
               >
                 <RefreshCw size={12} className={updateCheckState === 'checking' ? 'animate-spin' : ''} />
@@ -977,11 +1165,11 @@ export function SettingsPage() {
 
           {/* About */}
           <Section title="About">
-            <div className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
+            <div className="text-sm" style={{ color: 'var(--hud-text-dim)' }}>
               <p className="mb-2">
-                <span className="font-semibold" style={{ color: 'var(--color-text)' }}>Machina</span> — Programming abstractions for on-device AI.
+                <span className="font-semibold" style={{ color: 'var(--hud-text)' }}>Machina</span> — Programming abstractions for on-device AI.
               </p>
-              <p className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
+              <p className="text-xs" style={{ color: 'var(--hud-text-tertiary)' }}>
                 Part of Intelligence Per Watt, a research initiative at Stanford SAIL.
               </p>
               <div className="flex gap-3 mt-3 text-xs">
@@ -989,7 +1177,7 @@ export function SettingsPage() {
                   href="https://openjarvis.stanford.edu/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ color: 'var(--color-accent)' }}
+                  style={{ color: 'var(--hud-accent)' }}
                 >
                   Project site
                 </a>
@@ -997,7 +1185,7 @@ export function SettingsPage() {
                   href="https://open-jarvis.github.io/OpenJarvis/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ color: 'var(--color-accent)' }}
+                  style={{ color: 'var(--hud-accent)' }}
                 >
                   Documentation
                 </a>

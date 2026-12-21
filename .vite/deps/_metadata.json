@@ -1,0 +1,15 @@
+{
+  "hash": "20343285",
+  "configHash": "4f0bf55f",
+  "lockfileHash": "e3b0c442",
+  "browserHash": "646f7d23",
+  "optimized": {
+    "@tauri-apps/api/core": {
+      "src": "../../frontend/node_modules/@tauri-apps/api/core.js",
+      "file": "@tauri-apps_api_core.js",
+      "fileHash": "65d75047",
+      "needsInterop": false
+    }
+  },
+  "chunks": {}
+}

@@ -75,12 +75,15 @@ html,body,:root{
     <div class="dot"></div>
     <span>Ouvindo...</span>
   </div>
+  <div id="drag-handle" style="position:absolute;top:0;left:0;right:0;height:30px;cursor:move;z-index:100;background:transparent;"></div>
 </div>
 <script type="module">
 // Standalone Machina 3D Avatar with Three.js (loaded from CDN)
 // Polls /v1/avatar/state for active/listening status
 
 import { createMachinaAvatar } from '../lib/machinaAvatar.js';
+import { listen } from '@tauri-apps/api/event';
+import { invoke } from '@tauri-apps/api/core';
 
 const stage = document.getElementById('avatar-stage');
 const listeningIndicator = document.getElementById('listening-indicator');
@@ -265,6 +268,25 @@ function pollState() {
     .catch(() => {});
 }
 
+// Listen for Tauri events (payload, not detail)
+listen('avatar:active', (event) => {
+  if (avatarHandle) avatarHandle.setActive(Boolean(event.payload));
+});
+
+listen('avatar:listening', (event) => {
+  if (event.payload) listeningIndicator.classList.add('active');
+  else listeningIndicator.classList.remove('active');
+});
+
+listen('avatar:minimized', (event) => {
+  const minimized = Boolean(event.payload);
+  const container = document.getElementById('avatar-container');
+  if (container) {
+    container.style.opacity = minimized ? '0.5' : '1.0';
+    container.style.pointerEvents = 'auto';
+  }
+});
+
 // Initial poll + interval
 pollState();
 setInterval(pollState, 1500);
@@ -275,6 +297,83 @@ document.addEventListener('visibilitychange', () => {
     // The machinaAvatar library handles this internally via IntersectionObserver
   }
 });
+
+// Drag anywhere on the avatar; a click without movement toggles listening.
+// JS sends logical-pixel deltas; Rust converts to physical via scale factor.
+let pointerDown = false;
+let didMove = false;
+let lastX = 0;
+let lastY = 0;
+let downX = 0;
+let downY = 0;
+
+const avatarContainer = document.getElementById('avatar-container');
+
+function onPointerDown(e) {
+  pointerDown = true;
+  didMove = false;
+  lastX = downX = e.clientX;
+  lastY = downY = e.clientY;
+  e.preventDefault();
+}
+  
+async function onPointerMove(e) {
+  if (!pointerDown) return;
+  if (!didMove && Math.hypot(e.clientX - downX, e.clientY - downY) < 4) return;
+  didMove = true;
+  const dx = e.clientX - lastX;
+  const dy = e.clientY - lastY;
+  lastX = e.clientX;
+  lastY = e.clientY;
+  try {
+    await invoke('set_avatar_position', { dx, dy });
+  } catch (err) {
+    console.warn('[Machina Avatar] Falha ao mover janela:', err);
+  }
+}
+
+async function onPointerUp() {
+  if (!pointerDown) return;
+  pointerDown = false;
+  if (didMove) return;
+  // Click (no drag): toggle mic listening via backend
+  try {
+    const state = await fetch(`${API_BASE}/v1/avatar/state`).then((r) => r.json());
+    await fetch(`${API_BASE}/v1/avatar/listening`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ active: !(state?.listening ?? false) }),
+    });
+  } catch (err) {
+    console.warn('[Machina Avatar] Falha ao alternar escuta:', err);
+  }
+}
+
+if (avatarContainer) {
+  avatarContainer.addEventListener('mousedown', onPointerDown);
+}
+document.addEventListener('mousemove', onPointerMove);
+document.addEventListener('mouseup', onPointerUp);
+
+// Click on avatar to toggle listening (POST to /v1/avatar/listening)
+const avatarStage = document.getElementById('avatar-stage');
+if (avatarStage) {
+  avatarStage.addEventListener('click', async () => {
+    try {
+      // Get current listening state from backend
+      const state = await fetch(`${API_BASE}/v1/avatar/state`).then(r => r.json());
+      const currentListening = state?.listening ?? false;
+      // Toggle listening via backend API
+      await fetch(`${API_BASE}/v1/avatar/listening`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ active: !currentListening }),
+      });
+    } catch (err) {
+      console.warn('[Machina Avatar] Falha ao alternar escuta:', err);
+    }
+  });
+}
 </script>
 </body>
 </html>

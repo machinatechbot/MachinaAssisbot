@@ -136,6 +136,7 @@ dogfood_report*.md
 # Second Repos
 Inline/
 scratch/
+MachinaAssisbot/
 
 # ---------------------------------------------------------------------------
 # Distillation runtime artifacts (defense in depth — these should always live

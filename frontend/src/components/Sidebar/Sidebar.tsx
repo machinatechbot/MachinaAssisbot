@@ -47,18 +47,17 @@ export function Sidebar() {
   const handleNewChat = () => {
     // Don't create a new chat if the current one is empty
     if (messages.length === 0) {
-      navigate('/');
+      navigate('/chat');
       return;
     }
     createConversation(selectedModel);
-    navigate('/');
+    navigate('/chat');
   };
 
   const navItems = [
-    { path: '/', icon: MessageSquare, label: 'Chat' },
-    { path: '/dashboard', icon: BarChart3, label: 'Dashboard' },
-    { path: '/data-sources', icon: Database, label: 'Data Sources' },
+    { path: '/chat', icon: MessageSquare, label: 'Chat' },
     { path: '/agents', icon: Bot, label: 'Agents' },
+    { path: '/data-sources', icon: Database, label: 'Data Sources' },
     { path: '/logs', icon: ScrollText, label: 'Logs' },
     { path: '/settings', icon: Settings, label: 'Settings' },
     { path: '/auto-repair', icon: Wrench, label: 'Auto Repair' },
@@ -73,9 +72,9 @@ export function Sidebar() {
         <button
           onClick={toggleSidebar}
           className="fixed top-3 left-3 z-30 p-2 rounded-lg transition-colors cursor-pointer"
-          style={{ color: 'var(--color-text-secondary)', background: 'var(--color-bg-secondary)' }}
-          onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-bg-tertiary)')}
-          onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--color-bg-secondary)')}
+          style={{ color: 'var(--hud-text-dim)', background: 'var(--hud-bg-secondary)' }}
+          onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--hud-bg-tertiary)')}
+          onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--hud-bg-secondary)')}
         >
           <PanelLeft size={18} />
         </button>
@@ -88,40 +87,21 @@ export function Sidebar() {
           ${sidebarOpen ? 'w-[260px]' : 'w-0'}
         `}
         style={{
-          background: 'var(--color-sidebar)',
+          background: 'var(--hud-bg-secondary)',
           backdropFilter: 'blur(20px)',
           WebkitBackdropFilter: 'blur(20px)',
-          borderRight: sidebarOpen ? '1px solid var(--color-border)' : 'none',
+          borderRight: sidebarOpen ? '1px solid var(--hud-border)' : 'none',
         }}
       >
         <div className="flex flex-col h-full w-[260px]">
           {/* Header */}
           <div className="flex items-center justify-between px-3 pt-3 pb-2">
-            <button
-              onClick={toggleSidebar}
-              className="p-2 rounded-lg transition-colors cursor-pointer"
-              style={{ color: 'var(--color-text-secondary)' }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-bg-tertiary)')}
-              onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-            >
-              <PanelLeftClose size={18} />
-            </button>
             <div className="flex items-center gap-1">
-              <button
-                onClick={() => updateSettings({ theme: nextTheme })}
-                className="p-2 rounded-lg transition-colors cursor-pointer"
-                style={{ color: 'var(--color-text-secondary)' }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-bg-tertiary)')}
-                onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                title={`Theme: ${settings.theme} (click for ${nextTheme})`}
-              >
-                <ThemeIcon size={16} />
-              </button>
               <button
                 onClick={handleNewChat}
                 className="p-2 rounded-lg transition-colors cursor-pointer"
-                style={{ color: 'var(--color-text-secondary)' }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-bg-tertiary)')}
+                style={{ color: 'var(--hud-text-dim)' }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--hud-bg-tertiary)')}
                 onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                 title="New chat"
               >
@@ -135,29 +115,29 @@ export function Sidebar() {
             onClick={() => setCommandPaletteOpen(true)}
             className="mx-3 mb-2 flex items-center gap-2 px-3 py-2 rounded-lg text-xs transition-colors cursor-pointer"
             style={{
-              background: 'var(--color-bg-secondary)',
-              color: 'var(--color-text-secondary)',
-              border: '1px solid var(--color-border)',
+              background: 'var(--hud-bg-secondary)',
+              color: 'var(--hud-text-dim)',
+              border: '1px solid var(--hud-border)',
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-bg-tertiary)')}
-            onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--color-bg-secondary)')}
+            onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--hud-bg-tertiary)')}
+            onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--hud-bg-secondary)')}
           >
             {modelLoading ? (
-              <Loader2 size={14} className="animate-spin" style={{ color: 'var(--color-accent)' }} />
+              <Loader2 size={14} className="animate-spin" style={{ color: 'var(--hud-accent)' }} />
             ) : (
               <Cpu size={14} />
             )}
             <div className="flex-1 min-w-0">
               <span
                 className="truncate block text-left"
-                style={{ color: deepResearch ? 'var(--color-accent)' : 'var(--color-text)' }}
+                style={{ color: deepResearch ? 'var(--hud-accent)' : 'var(--hud-text)' }}
               >
                 {deepResearch
                   ? 'Deep Research'
                   : selectedModel || serverInfo?.model || 'Select model'}
               </span>
               {modelLoading && (
-                <span className="text-[10px] block text-left" style={{ color: 'var(--color-accent)' }}>
+                <span className="text-[10px] block text-left" style={{ color: 'var(--hud-accent)' }}>
                   Loading model...
                 </span>
               )}
@@ -165,7 +145,7 @@ export function Sidebar() {
             {!modelLoading && (
               <kbd
                 className="text-[10px] px-1.5 py-0.5 rounded font-mono"
-                style={{ background: 'var(--color-bg-tertiary)', color: 'var(--color-text-tertiary)' }}
+                style={{ background: 'var(--hud-bg-tertiary)', color: 'var(--hud-text-tertiary)' }}
               >
                 ⌘K
               </kbd>
@@ -176,16 +156,16 @@ export function Sidebar() {
           <div className="px-3 mb-2">
             <div
               className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm"
-              style={{ background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)' }}
+              style={{ background: 'var(--hud-bg-secondary)', border: '1px solid var(--hud-border)' }}
             >
-              <Search size={14} style={{ color: 'var(--color-text-tertiary)' }} />
+              <Search size={14} style={{ color: 'var(--hud-text-tertiary)' }} />
               <input
                 type="text"
                 placeholder="Search chats..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="flex-1 bg-transparent outline-none text-sm"
-                style={{ color: 'var(--color-text)' }}
+                style={{ color: 'var(--hud-text)' }}
               />
             </div>
           </div>
@@ -196,7 +176,7 @@ export function Sidebar() {
           </div>
 
           {/* Bottom nav */}
-          <nav className="px-2 pb-3 pt-2 flex flex-col gap-0.5" style={{ borderTop: '1px solid var(--color-border)' }}>
+          <nav className="px-2 pb-3 pt-2 flex flex-col gap-0.5" style={{ borderTop: '1px solid var(--hud-border)' }}>
             {navItems.map((item) => {
               const isActive = location.pathname === item.path;
               return (
@@ -205,12 +185,12 @@ export function Sidebar() {
                   onClick={() => navigate(item.path)}
                   className="relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors w-full text-left cursor-pointer"
                   style={{
-                    background: isActive ? 'var(--color-accent-subtle)' : 'transparent',
-                    color: isActive ? 'var(--color-text)' : 'var(--color-text-secondary)',
+                    background: isActive ? 'var(--hud-accent-subtle)' : 'transparent',
+                    color: isActive ? 'var(--hud-text)' : 'var(--hud-text-dim)',
                     fontWeight: isActive ? 500 : 400,
                   }}
                   onMouseEnter={(e) => {
-                    if (!isActive) e.currentTarget.style.background = 'var(--color-bg-secondary)';
+                    if (!isActive) e.currentTarget.style.background = 'var(--hud-bg-secondary)';
                   }}
                   onMouseLeave={(e) => {
                     if (!isActive) e.currentTarget.style.background = 'transparent';
@@ -221,12 +201,12 @@ export function Sidebar() {
                       aria-hidden="true"
                       className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-full"
                       style={{
-                        background: 'var(--color-accent)',
-                        boxShadow: '0 0 8px var(--color-accent-glow)',
+                        background: 'var(--hud-accent)',
+                        boxShadow: '0 0 8px var(--hud-accent-glow)',
                       }}
                     />
                   )}
-                  <item.icon size={16} style={isActive ? { color: 'var(--color-accent)' } : undefined} />
+                  <item.icon size={16} style={isActive ? { color: 'var(--hud-accent)' } : undefined} />
                   {item.label}
                 </button>
               );

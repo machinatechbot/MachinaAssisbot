@@ -10,6 +10,7 @@ These are the areas where active development is happening and contributions are 
 - **Plugin ecosystem** — community-contributed engines, tools, and agents distributed as Python packages
 - **Federated memory** — memory backends that synchronize across devices
 - **Machina home migration** — replace the existing chat-first home with the HUD dashboard while preserving every OpenJarvis function through compatibility routes
+- **Machina local media generation** — keep Ollama chat models on portable storage and configure ComfyUI for Wan2.2 video generation
 - **LLM-guided spec search:** Frontier-driven harness learning — a frontier model analyzes your traces and proposes config improvements. See [user guide](../user-guide/llm-guided-spec-search.md) and [architecture](../architecture/learning.md#llm-guided-spec-search-frontier-driven-harness-learning).
 
 ---
@@ -25,7 +26,7 @@ These are the areas where active development is happening and contributions are 
 
 ## Workstreams
 
-OpenJarvis development is organized into **six workstreams**. Contributors can
+OpenJarvis development is organized into **seven workstreams**. Contributors can
 pick any track that matches their skills and interests — the workstreams are
 designed to be worked on in parallel without blocking each other.
 
@@ -178,3 +179,52 @@ Adding a new hardware target involves up to four components: hardware detection 
 | Intel Lunar Lake NPU via OpenVINO | **Design Needed** | 48 TOPS — most mature NPU software stack for x86 laptops. New engine wrapping OpenVINO GenAI. |
 | Raspberry Pi 5 | **Design Needed** | CPU-only via llama.cpp ARM NEON for 1-3B models. $100 entry point for hobbyists. |
 | Unified hardware benchmark suite | **Design Needed** | Standardized benchmark that runs the same workloads across all supported hardware, producing comparable energy/latency/throughput/cost numbers. |
+
+---
+
+### Workstream 6: Machina Local Model & Media Storage
+
+Machina uses Ollama for live chat and a separate ComfyUI runtime for local
+video generation. These runtimes must remain independent because Ollama
+serves language models while ComfyUI serves diffusion workflows.
+
+#### Storage and runtime status
+
+| Item | Status | Details |
+|------|--------|---------|
+| Ollama model storage on USB | **Complete** | Existing `qwen3.5:2b`, `qwen3.5:4b`, and `qwen3.5:9b` model files were copied to `F:\ollama\models`, verified with SHA-256, and the original model directory was removed. |
+| Ollama USB path | **Complete** | `OLLAMA_MODELS=F:\ollama\models` is configured. Ollama 0.40.22 was restarted and `qwen3.5:9b` was validated with `100% GPU` offload. |
+| ComfyUI code on USB | **Complete** | The ComfyUI repository is stored at `F:\Wan2.2\ComfyUI`. |
+| Wan2.2 TI2V-5B model files | **In progress** | Downloading the ComfyUI-repackaged 5B diffusion model, INT8 text encoder, and VAE to `F:\Wan2.2\ComfyUI\models`. |
+| ComfyUI configuration | **Next** | Configure the Python environment, install ComfyUI dependencies, verify model folders, and start the ComfyUI server. |
+| RTX 3060 feasibility | **Research needed** | The standard Wan2.2 TI2V-5B instructions require at least 24 GB of VRAM. The 12 GB RTX 3060 will need validated CPU/GPU offload or a smaller/quantized diffusion checkpoint. |
+| Machina-ComfyUI integration | **Planned** | Add a controlled API adapter so Machina can submit text-to-video and image-to-video jobs and retrieve outputs. |
+| Portable storage fallback | **Planned** | Detect when the USB drive is unavailable and report a clear error instead of silently switching to a missing model path. |
+
+#### ComfyUI setup required
+
+ComfyUI is not automatically configured by the Ollama migration. Before
+Machina can use Wan2.2:
+
+1. Create a dedicated Python environment for ComfyUI.
+2. Install ComfyUI dependencies and the required PyTorch/CUDA build.
+3. Verify the model files are in:
+   - `models/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors`
+   - `models/text_encoders/umt5_xxl_int8_convrot.safetensors`
+   - `models/vae/wan2.2_vae.safetensors`
+4. Start ComfyUI and load the Wan2.2 5B TI2V workflow.
+5. Validate text-to-video and image-to-video generation on the RTX 3060,
+   including CPU/GPU offload and a quantized checkpoint if the 12 GB VRAM
+   limit prevents the standard workflow from running.
+6. Expose only the validated workflow through the Machina API adapter.
+
+#### Wan2.2 capability boundary
+
+The selected **Wan2.2-TI2V-5B** model generates **video**, not static images.
+
+- **Text-to-video:** generates a video from a text prompt.
+- **Image-to-video:** uses an input image as the first visual condition and
+  generates a video from it.
+- **Static image generation:** not supported by this model. A separate
+  text-to-image model such as a Stable Diffusion/FLUX-family model is needed
+  for image-only generation.

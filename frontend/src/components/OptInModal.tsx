@@ -83,13 +83,13 @@ export function OptInModal({ onClose }: OptInModalProps) {
 
   const busy = saving || analyticsLoading;
   const primaryStyle = {
-    background: 'var(--color-accent)',
-    color: 'var(--color-on-accent)',
+    background: 'var(--hud-accent)',
+    color: 'var(--hud-text-inverse)',
   };
   const inputStyle = {
-    background: 'var(--color-bg-secondary)',
-    border: '1px solid var(--color-border)',
-    color: 'var(--color-text)',
+    background: 'var(--hud-bg-secondary)',
+    border: '1px solid var(--hud-border)',
+    color: 'var(--hud-text)',
   };
   const buttonClass = 'min-h-10 rounded-xl px-3 py-2 text-sm font-medium cursor-pointer disabled:opacity-50';
 
@@ -106,8 +106,8 @@ export function OptInModal({ onClose }: OptInModalProps) {
         aria-labelledby="sharing-modal-title"
         className="relative w-full max-w-md mx-4 max-h-[90dvh] overflow-y-auto rounded-2xl p-4 sm:p-6"
         style={{
-          background: 'var(--color-bg)',
-          border: '1px solid var(--color-border)',
+          background: 'var(--hud-bg)',
+          border: '1px solid var(--hud-border)',
           boxShadow: '0 24px 80px rgba(0,0,0,0.25)',
         }}
         onKeyDown={(event) => {
@@ -134,24 +134,24 @@ export function OptInModal({ onClose }: OptInModalProps) {
           onClick={onClose}
           disabled={saving}
           className="absolute right-3 top-3 p-1.5 rounded-lg cursor-pointer"
-          style={{ color: 'var(--color-text-tertiary)' }}
+          style={{ color: 'var(--hud-text-tertiary)' }}
         ><X size={16} /></button>
 
         <div className="flex items-center gap-3 pr-6 mb-2">
           <div
             className="flex items-center justify-center w-9 h-9 rounded-xl shrink-0"
-            style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-accent)' }}
+            style={{ background: 'var(--hud-accent-subtle)', color: 'var(--hud-accent)' }}
           ><Trophy size={20} /></div>
-          <h2 id="sharing-modal-title" className="text-xl font-semibold" style={{ color: 'var(--color-text)' }}>
+          <h2 id="sharing-modal-title" className="text-xl font-semibold" style={{ color: 'var(--hud-text)' }}>
             Win a Mac mini
           </h2>
         </div>
-        <p className="text-sm leading-relaxed mb-3" style={{ color: 'var(--color-text-secondary)' }}>
+        <p className="text-sm leading-relaxed mb-3" style={{ color: 'var(--hud-text-dim)' }}>
           Share your savings on the leaderboard for a chance to win a Mac mini.
         </p>
 
-        {error && <p role="alert" className="text-xs mb-3" style={{ color: 'var(--color-error)' }}>{error}</p>}
-        {status && <p role="status" className="text-xs mb-3" style={{ color: 'var(--color-text-secondary)' }}>{status}</p>}
+        {error && <p role="alert" className="text-xs mb-3" style={{ color: 'var(--hud-danger)' }}>{error}</p>}
+        {status && <p role="status" className="text-xs mb-3" style={{ color: 'var(--hud-text-dim)' }}>{status}</p>}
 
         {!joined && (
           <form
@@ -160,7 +160,7 @@ export function OptInModal({ onClose }: OptInModalProps) {
             className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3"
           >
             <div>
-              <label htmlFor="sharing-display-name" className="block text-xs mb-1.5" style={{ color: 'var(--color-text-secondary)' }}>
+              <label htmlFor="sharing-display-name" className="block text-xs mb-1.5" style={{ color: 'var(--hud-text-dim)' }}>
                 Display name (public)
               </label>
               <input
@@ -177,7 +177,7 @@ export function OptInModal({ onClose }: OptInModalProps) {
               />
             </div>
             <div>
-              <label htmlFor="sharing-contact-email" className="block text-xs mb-1.5" style={{ color: 'var(--color-text-secondary)' }}>
+              <label htmlFor="sharing-contact-email" className="block text-xs mb-1.5" style={{ color: 'var(--hud-text-dim)' }}>
                 Email (not displayed)
               </label>
               <input
@@ -194,7 +194,7 @@ export function OptInModal({ onClose }: OptInModalProps) {
           </form>
         )}
 
-        <div className="text-xs leading-relaxed mb-3" style={{ color: 'var(--color-text-secondary)' }}>
+        <div className="text-xs leading-relaxed mb-3" style={{ color: 'var(--hud-text-dim)' }}>
           <p className="mb-1">
             Optional analytics sends usage counts, timings, errors, environment metadata,
             and a random ID to PostHog.
@@ -213,7 +213,7 @@ export function OptInModal({ onClose }: OptInModalProps) {
 
         {joined ? (
           <div className="space-y-2">
-            <p className="text-sm mb-3" style={{ color: 'var(--color-text)' }}>
+            <p className="text-sm mb-3" style={{ color: 'var(--hud-text)' }}>
               Leaderboard sharing enabled · Analytics {analyticsEnabled ? 'on' : 'off'}
             </p>
             <button
@@ -224,13 +224,13 @@ export function OptInModal({ onClose }: OptInModalProps) {
               style={primaryStyle}
             >{saving ? 'Saving…' : analyticsEnabled ? 'Disable analytics' : 'Enable analytics'}</button>
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={onClose} disabled={saving} className={buttonClass} style={{ color: 'var(--color-text)' }}>Done</button>
+              <button type="button" onClick={onClose} disabled={saving} className={buttonClass} style={{ color: 'var(--hud-text)' }}>Done</button>
               <button
                 type="button"
                 onClick={() => { setOptIn(false, '', ''); setJoined(false); onClose(); }}
                 disabled={saving}
                 className={buttonClass}
-                style={{ color: 'var(--color-text-secondary)' }}
+                style={{ color: 'var(--hud-text-dim)' }}
               >Stop leaderboard updates</button>
             </div>
           </div>
@@ -244,10 +244,10 @@ export function OptInModal({ onClose }: OptInModalProps) {
               style={primaryStyle}
             >{saving ? 'Saving…' : 'Enable analytics & enter giveaway'}</button>
             <div className="grid grid-cols-2 gap-2">
-              <button type="submit" form="sharing-entry-form" disabled={busy} className={buttonClass} style={{ color: 'var(--color-text)' }}>
+              <button type="submit" form="sharing-entry-form" disabled={busy} className={buttonClass} style={{ color: 'var(--hud-text)' }}>
                 Enter giveaway only
               </button>
-              <button type="button" onClick={() => void handleAnalytics(true, true)} disabled={busy} className={buttonClass} style={{ color: 'var(--color-text)' }}>
+              <button type="button" onClick={() => void handleAnalytics(true, true)} disabled={busy} className={buttonClass} style={{ color: 'var(--hud-text)' }}>
                 Enable analytics only
               </button>
             </div>
@@ -256,7 +256,7 @@ export function OptInModal({ onClose }: OptInModalProps) {
               onClick={() => void handleAnalytics(false, true)}
               disabled={busy}
               className={buttonClass + ' w-full border'}
-              style={{ color: 'var(--color-text)', borderColor: 'var(--color-border)' }}
+              style={{ color: 'var(--hud-text)', borderColor: 'var(--hud-border)' }}
             >Continue without sharing</button>
           </div>
         )}
