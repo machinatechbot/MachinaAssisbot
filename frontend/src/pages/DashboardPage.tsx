@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
 import {
   MachinaDashboard,
   type MachinaDashboardAction,
@@ -20,8 +19,8 @@ interface TelemetryStats {
 }
 
 export function DashboardPage() {
-  const navigate = useNavigate();
   const savings = useAppStore((state) => state.savings);
+  const openWindow = useAppStore((state) => state.openWindow);
   const [telemetry, setTelemetry] = useState<MachinaDashboardTelemetry>();
 
   const refresh = useCallback(async () => {
@@ -51,19 +50,20 @@ export function DashboardPage() {
     return () => window.clearInterval(timer);
   }, [refresh]);
 
+  // Dashboard actions open HUD windows instead of navigating routes.
   const handleAction = useCallback((action: MachinaDashboardAction) => {
-    const routes: Record<MachinaDashboardAction, string> = {
-      voice: '/chat?mode=voice',
-      text: '/chat',
-      repair: '/auto-repair',
-      apps: '/internal-apps',
-      settings: '/settings',
-      agents: '/agents',
-      data: '/data-sources',
-      logs: '/logs',
+    const windows: Record<MachinaDashboardAction, string> = {
+      voice: 'chat-voice',
+      text: 'chat',
+      repair: 'repair',
+      apps: 'apps',
+      settings: 'settings',
+      agents: 'agents',
+      data: 'data',
+      logs: 'logs',
     };
-    navigate(routes[action]);
-  }, [navigate]);
+    openWindow(windows[action]);
+  }, [openWindow]);
 
   return (
     <div style={{ height: '100%', width: '100%' }}>

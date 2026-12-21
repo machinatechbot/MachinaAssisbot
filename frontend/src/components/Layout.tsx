@@ -4,6 +4,7 @@ import { ApprovalBell } from './ApprovalBell';
 import { SystemPulse } from './SystemPulse';
 import { useAppStore } from '../lib/store';
 import { checkHealth } from '../lib/api';
+import { WindowHost } from './WindowHost';
 
 export function Layout() {
   const [apiReachable, setApiReachable] = useState<boolean | null>(null);
@@ -65,6 +66,7 @@ export function Layout() {
           <Outlet />
         </div>
       </main>
+      <WindowHost />
     </div>
   );
 }

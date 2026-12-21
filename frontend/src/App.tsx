@@ -1,15 +1,9 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { Routes, Route, Navigate } from 'react-router';
 import { Layout } from './components/Layout';
-import { ChatPage } from './pages/ChatPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { SettingsPage } from './pages/SettingsPage';
+import { RouteToWindow } from './components/RouteToWindow';
 import { GetStartedPage } from './pages/GetStartedPage';
-import { AgentsPage } from './pages/AgentsPage';
-import { DataSourcesPage } from './pages/DataSourcesPage';
-import { LogsPage } from './pages/LogsPage';
-import { AutoRepairPage } from './pages/AutoRepairPage';
-import { InternalAppsPage } from './pages/InternalAppsPage';
+import { DashboardPage } from './pages/DashboardPage';
 import { CommandPalette } from './components/CommandPalette';
 import { SetupScreen } from './components/SetupScreen';
 import { Toaster } from './components/ui/sonner';
@@ -196,14 +190,14 @@ export default function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<DashboardPage />} />
-          <Route path="chat" element={<ChatPage />} />
-          <Route path="settings" element={<SettingsPage />} />
+          <Route path="chat" element={<RouteToWindow windowKey="chat" />} />
+          <Route path="settings" element={<RouteToWindow windowKey="settings" />} />
           <Route path="get-started" element={<GetStartedPage />} />
-          <Route path="data-sources" element={<DataSourcesPage />} />
-          <Route path="agents" element={<AgentsPage />} />
-          <Route path="logs" element={<LogsPage />} />
-          <Route path="auto-repair" element={<AutoRepairPage />} />
-          <Route path="internal-apps" element={<InternalAppsPage />} />
+          <Route path="data-sources" element={<RouteToWindow windowKey="data" />} />
+          <Route path="agents" element={<RouteToWindow windowKey="agents" />} />
+          <Route path="logs" element={<RouteToWindow windowKey="logs" />} />
+          <Route path="auto-repair" element={<RouteToWindow windowKey="repair" />} />
+          <Route path="internal-apps" element={<RouteToWindow windowKey="apps" />} />
         </Route>
         {/* Dashboard is the main home page — /dashboard redirects to / */}
         <Route path="dashboard" element={<Navigate to="/" replace />} />

@@ -179,6 +179,9 @@ interface AppState {
   // System panel
   systemPanelOpen: boolean;
 
+  // HUD windows (WindowHost)
+  openWindows: string[];
+
   // Opt-in sharing
   optInEnabled: boolean;
   optInDisplayName: string;
@@ -235,6 +238,10 @@ interface AppState {
   setSidebarOpen: (open: boolean) => void;
   toggleSystemPanel: () => void;
   setSystemPanelOpen: (open: boolean) => void;
+
+  // Actions: HUD windows
+  openWindow: (key: string) => void;
+  closeWindow: (key: string) => void;
 
   // Data sources (cached between visits to avoid empty-state flicker)
   cachedConnectors: CachedConnector[] | null;
@@ -296,6 +303,7 @@ export const useAppStore = create<AppState>((set, get) => {
     commandPaletteOpen: false,
     sidebarOpen: true,
     systemPanelOpen: true,
+    openWindows: [],
 
     optInEnabled: localStorage.getItem(OPTIN_KEY) === 'true',
     optInDisplayName: localStorage.getItem(OPTIN_NAME_KEY) || '',
@@ -559,7 +567,11 @@ export const useAppStore = create<AppState>((set, get) => {
     toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
     setSidebarOpen: (open: boolean) => set({ sidebarOpen: open }),
     toggleSystemPanel: () => set((s) => ({ systemPanelOpen: !s.systemPanelOpen })),
-    setSystemPanelOpen: (open: boolean) => set({ systemPanelOpen: open }),
+    setSystemPanelOpen: (open) => set({ systemPanelOpen: open }),
+
+    openWindow: (key) => set((s) =>
+      s.openWindows.includes(key) ? {} : { openWindows: [...s.openWindows, key] }),
+    closeWindow: (key) => set((s) => ({ openWindows: s.openWindows.filter((k) => k !== key) })),
 
     // ── Agents ─────────────────────────────────────────────────────
 
