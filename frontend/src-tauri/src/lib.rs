@@ -3393,6 +3393,7 @@ async fn toggle_avatar_window(app: tauri::AppHandle) -> Result<(), String> {
         if window.is_visible().unwrap_or(false) {
             let _ = window.hide();
         } else {
+            restore_avatar_position(&app);
             let _ = window.show();
             let _ = window.set_focus();
         }
@@ -3430,6 +3431,69 @@ async fn set_avatar_position(app: tauri::AppHandle, dx: i32, dy: i32) -> Result<
         let _ = window.set_position(tauri::PhysicalPosition::new(nx, ny));
     }
     Ok(())
+}
+
+#[tauri::command]
+async fn save_avatar_position(app: tauri::AppHandle) -> Result<(), String> {
+    // Persist the current window position; restored on next open.
+    let Some(window) = app.get_webview_window("avatar") else {
+        return Ok(());
+    };
+    let pos = window.outer_position().map_err(|e| e.to_string())?;
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let file = dir.join("avatar_position.json");
+    if let Err(e) = std::fs::create_dir_all(&dir) {
+        return Err(e.to_string());
+    }
+    let json = serde_json::json!({
+        "x": pos.x as f64 / scale,
+        "y": pos.y as f64 / scale,
+        "scale": scale,
+    });
+    std::fs::write(&file, serde_json::to_string(&json).map_err(|e| e.to_string())?)
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+fn restore_avatar_position(app: &tauri::AppHandle) {
+    let dir = match app.path().app_data_dir() {
+        Ok(d) => d,
+        Err(_) => return,
+    };
+    let file = dir.join("avatar_position.json");
+    let content = match std::fs::read_to_string(&file) {
+        Ok(c) => c,
+        Err(_) => return, // First launch: keep the default position
+    };
+    let v: serde_json::Value = match serde_json::from_str(&content) {
+        Ok(v) => v,
+        Err(_) => return,
+    };
+    let scale = v.get("scale").and_then(|s| s.as_f64()).unwrap_or(1.0);
+    let lx = v.get("x").and_then(|s| s.as_f64()).unwrap_or(0.0);
+    let ly = v.get("y").and_then(|s| s.as_f64()).unwrap_or(0.0);
+    let Some(window) = app.get_webview_window("avatar") else {
+        return;
+    };
+    let scale = window.scale_factor().unwrap_or(scale);
+    // Validate against available monitors so the window never restores
+    // off-screen after a resolution/layout change.
+    let monitors = match app.available_monitors() {
+        Ok(m) if !m.is_empty() => m,
+        _ => return,
+    };
+    let px = (lx * scale).round() as i32;
+    let py = (ly * scale).round() as i32;
+    let in_bounds = monitors.iter().any(|m| {
+        let pos = m.position();
+        let size = m.size();
+        let (w, h) = (size.width as i32, size.height as i32);
+        px >= pos.x && px < pos.x + w && py >= pos.y && py < pos.y + h
+    });
+    if in_bounds {
+        let _ = window.set_position(tauri::PhysicalPosition::new(px, py));
+    }
 }
 
 #[tauri::command]
@@ -3575,6 +3639,7 @@ pub fn run() {
                             if visible {
                                 let _ = window.hide();
                             } else {
+                                restore_avatar_position(app);
                                 let _ = window.show();
                                 let _ = window.set_focus();
                             }
@@ -3634,6 +3699,7 @@ pub fn run() {
             toggle_avatar_window,
             set_avatar_active,
             set_avatar_listening,
+            save_avatar_position,
             set_avatar_position,
             set_avatar_minimized,
             fetch_learning_stats,

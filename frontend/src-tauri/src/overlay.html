@@ -302,19 +302,25 @@ document.addEventListener('visibilitychange', () => {
 // as a click and toggles listening on the backend.
 let downX = 0;
 let downY = 0;
+let dragging = false;
+let saveTimer = 0;
 
 const avatarContainer = document.getElementById('avatar-container');
 if (avatarContainer) {
   avatarContainer.addEventListener('pointerdown', (e) => {
-    downX = e.clientX;
-    downY = e.clientY;
+    dragging = true;
+    downX = lastX = e.clientX;
+    downY = lastY = e.clientY;
     e.preventDefault();
     import('@tauri-apps/api/window').then(({ getCurrentWindow }) => {
       return getCurrentWindow().startDragging();
     }).catch(() => {});
   });
-  avatarContainer.addEventListener('pointerup', (e) => {
-    if (Math.hypot(e.clientX - downX, e.clientY - downY) < 5) {
+  window.addEventListener('pointerup', async (e) => {
+    if (!dragging) return;
+    dragging = false;
+    const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+    if (moved < 5) {
       // Single click: toggle listening via backend API
       fetch(`${API_BASE}/v1/avatar/state`)
         .then((r) => r.json())
@@ -324,6 +330,15 @@ if (avatarContainer) {
           body: JSON.stringify({ active: !(state?.listening ?? false) }),
         }))
         .catch((err) => console.warn('[Machina Avatar] Falha ao alternar escuta:', err));
+    } else {
+      // Debounced position save after drag
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        import('@tauri-apps/api/core').then(({ invoke }) =>
+          invoke('save_avatar_position').catch((err) =>
+            console.warn('[Machina Avatar] Falha ao salvar posição:', err)),
+        );
+      }, 300);
     }
   });
 }
