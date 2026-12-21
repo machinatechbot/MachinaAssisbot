@@ -132,10 +132,6 @@ rem ---------- 4) Ativar modo de escuta ativa em segundo plano ----------
 echo Ativando escuta ativa ("Ei Machina")...
 powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -WindowStyle Hidden -FilePath '%RAIZ%\.venv\Scripts\python.exe' -ArgumentList 'src\openjarvis\voice_assistant.py' -WorkingDirectory '%RAIZ%'"
 
-rem ---------- 5) System Tray Icon (Machina Assistant) ----------
-echo Iniciando icone na bandeja (Machina Assistant)...
-powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -WindowStyle Hidden -FilePath '%RAIZ%\.venv\Scripts\python.exe' -ArgumentList 'src\openjarvis\tray_icon.py' -WorkingDirectory '%RAIZ%'"
-
 echo.
 echo ==========================================
 echo Pronto! O Machina esta rodando NATIVO (Tauri)
@@ -144,7 +140,7 @@ echo - Servidor API: http://127.0.0.1:%PORTA%
 echo - App Tauri:    %TAURI_EXE%
 echo - Ollama:       http://127.0.0.1:11434
 echo - Modo voz:     ouvindo "Ei Machina" (Shift+Insert)
-echo - Bandeja:      icone Machina Assistant ativo
+echo - Bandeja:      icone nativo do Tauri
 echo - Hotkey global: Ctrl+Space (precisa tauri-plugin-global-shortcut)
 echo.
 echo DICA: Use "Machina.bat build" para recompilar apos mudacoes no frontend.

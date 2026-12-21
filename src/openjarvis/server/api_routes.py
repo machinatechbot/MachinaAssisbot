@@ -19,6 +19,19 @@ from fastapi import (
 )
 from pydantic import BaseModel
 
+from openjarvis.server.avatar_state import (
+    get_state as get_avatar_state,
+)
+from openjarvis.server.avatar_state import (
+    set_active as set_avatar_state_active,
+)
+from openjarvis.server.avatar_state import (
+    set_listening as set_avatar_state_listening,
+)
+from openjarvis.server.avatar_state import (
+    set_live as set_avatar_state_live,
+)
+
 logger = logging.getLogger(__name__)
 
 # ---- Request/Response models ----
@@ -72,6 +85,10 @@ class OptimizeRunRequest(BaseModel):
 
 class AvatarActiveRequest(BaseModel):
     active: bool
+
+
+class AvatarLiveRequest(BaseModel):
+    live: bool
 
 
 # ---- Agent routes ----
@@ -1311,18 +1328,18 @@ async def start_optimize_run(req: OptimizeRunRequest, request: Request):
 # Avatar router
 avatar_router = APIRouter(prefix="/v1/avatar", tags=["avatar"])
 
-from openjarvis.server.avatar_state import (
-    get_state as get_avatar_state,
-    set_active as set_avatar_state_active,
-    set_listening as set_avatar_state_listening,
-)
-
 @avatar_router.post("/active")
 async def set_avatar_active(req: AvatarActiveRequest):
     """Set avatar active state (thinking/speaking glow)."""
     # This endpoint is called by voice assistant to trigger avatar glow
     # The floating avatar polls GET /v1/avatar/state
     set_avatar_state_active(req.active)
+    return get_avatar_state()
+
+@avatar_router.post("/live")
+async def set_avatar_live(req: AvatarLiveRequest):
+    """Set avatar live mode. Only this route changes "live"."""
+    set_avatar_state_live(req.live)
     return get_avatar_state()
 
 @avatar_router.post("/listening")

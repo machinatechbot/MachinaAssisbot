@@ -2181,3 +2181,43 @@ class TestConfiguredModelOrdering:
         returned = [m["id"] for m in resp.json()["data"]]
         assert "not-installed" not in returned
         assert returned == self._MODELS
+
+
+# ---------------------------------------------------------------------------
+# Avatar live mode tests
+# ---------------------------------------------------------------------------
+
+
+class TestAvatarLive:
+    def test_get_state_includes_live_field(self, client):
+        from openjarvis.server import avatar_state
+
+        avatar_state.set_live(False)
+        resp = client.get('/v1/avatar/state')
+        assert resp.status_code == 200
+        assert resp.json()['live'] is False
+
+    def test_post_live_toggles_state(self, client):
+        from openjarvis.server import avatar_state
+
+        resp = client.post('/v1/avatar/live', json={'live': True})
+        assert resp.status_code == 200
+        assert resp.json()['live'] is True
+        assert avatar_state.is_live() is True
+
+        resp = client.post('/v1/avatar/live', json={'live': False})
+        assert resp.json()['live'] is False
+        assert avatar_state.is_live() is False
+
+    def test_live_does_not_affect_active_or_listening(self, client):
+        from openjarvis.server import avatar_state
+
+        avatar_state.set_active(True)
+        avatar_state.set_listening(True)
+        client.post('/v1/avatar/live', json={'live': True})
+        state = client.get('/v1/avatar/state').json()
+        assert state['active'] is True
+        assert state['listening'] is True
+        avatar_state.set_active(False)
+        avatar_state.set_listening(False)
+

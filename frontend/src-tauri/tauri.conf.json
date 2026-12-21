@@ -38,12 +38,7 @@
         "minHeight": 250,
         "maxWidth": 400,
         "maxHeight": 400,
-        "resizable": true,
-        "decorations": false,
-        "transparent": true,
-        "alwaysOnTop": true,
-        "skipTaskbar": true,
-        "visible": false
+        "resizable": true
       }
     ],
     "security": {

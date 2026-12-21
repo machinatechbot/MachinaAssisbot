@@ -11,6 +11,7 @@ import threading
 
 _active = False
 _listening = False
+_live = False
 _lock = threading.Lock()
 
 
@@ -36,6 +37,23 @@ def is_listening() -> bool:
         return _listening
 
 
+def set_live(live: bool) -> None:
+    """Live mode keeps the avatar/loop active across commands."""
+    global _live
+    with _lock:
+        _live = live
+
+
+def is_live() -> bool:
+    with _lock:
+        return _live
+
+
 def get_state() -> dict:
     with _lock:
-        return {"active": _active, "listening": _listening, "status": "ok"}
+        return {
+            "active": _active,
+            "listening": _listening,
+            "live": _live,
+            "status": "ok",
+        }

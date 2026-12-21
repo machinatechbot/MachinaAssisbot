@@ -298,79 +298,32 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-// Drag anywhere on the avatar; a click without movement toggles listening.
-// JS sends logical-pixel deltas; Rust converts to physical via scale factor.
-let pointerDown = false;
-let didMove = false;
-let lastX = 0;
-let lastY = 0;
+// Drag the avatar window via Tauri; a press with < 5px movement counts
+// as a click and toggles listening on the backend.
 let downX = 0;
 let downY = 0;
 
 const avatarContainer = document.getElementById('avatar-container');
-
-function onPointerDown(e) {
-  pointerDown = true;
-  didMove = false;
-  lastX = downX = e.clientX;
-  lastY = downY = e.clientY;
-  e.preventDefault();
-}
-  
-async function onPointerMove(e) {
-  if (!pointerDown) return;
-  if (!didMove && Math.hypot(e.clientX - downX, e.clientY - downY) < 4) return;
-  didMove = true;
-  const dx = e.clientX - lastX;
-  const dy = e.clientY - lastY;
-  lastX = e.clientX;
-  lastY = e.clientY;
-  try {
-    await invoke('set_avatar_position', { dx, dy });
-  } catch (err) {
-    console.warn('[Machina Avatar] Falha ao mover janela:', err);
-  }
-}
-
-async function onPointerUp() {
-  if (!pointerDown) return;
-  pointerDown = false;
-  if (didMove) return;
-  // Click (no drag): toggle mic listening via backend
-  try {
-    const state = await fetch(`${API_BASE}/v1/avatar/state`).then((r) => r.json());
-    await fetch(`${API_BASE}/v1/avatar/listening`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ active: !(state?.listening ?? false) }),
-    });
-  } catch (err) {
-    console.warn('[Machina Avatar] Falha ao alternar escuta:', err);
-  }
-}
-
 if (avatarContainer) {
-  avatarContainer.addEventListener('mousedown', onPointerDown);
-}
-document.addEventListener('mousemove', onPointerMove);
-document.addEventListener('mouseup', onPointerUp);
-
-// Click on avatar to toggle listening (POST to /v1/avatar/listening)
-const avatarStage = document.getElementById('avatar-stage');
-if (avatarStage) {
-  avatarStage.addEventListener('click', async () => {
-    try {
-      // Get current listening state from backend
-      const state = await fetch(`${API_BASE}/v1/avatar/state`).then(r => r.json());
-      const currentListening = state?.listening ?? false;
-      // Toggle listening via backend API
-      await fetch(`${API_BASE}/v1/avatar/listening`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ active: !currentListening }),
-      });
-    } catch (err) {
-      console.warn('[Machina Avatar] Falha ao alternar escuta:', err);
+  avatarContainer.addEventListener('pointerdown', (e) => {
+    downX = e.clientX;
+    downY = e.clientY;
+    e.preventDefault();
+    import('@tauri-apps/api/window').then(({ getCurrentWindow }) => {
+      return getCurrentWindow().startDragging();
+    }).catch(() => {});
+  });
+  avatarContainer.addEventListener('pointerup', (e) => {
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) < 5) {
+      // Single click: toggle listening via backend API
+      fetch(`${API_BASE}/v1/avatar/state`)
+        .then((r) => r.json())
+        .then((state) => fetch(`${API_BASE}/v1/avatar/listening`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ active: !(state?.listening ?? false) }),
+        }))
+        .catch((err) => console.warn('[Machina Avatar] Falha ao alternar escuta:', err));
     }
   });
 }

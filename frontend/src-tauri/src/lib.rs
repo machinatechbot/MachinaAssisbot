@@ -3504,18 +3504,18 @@ pub fn run() {
             // Handle minimize/restore to show/hide avatar overlay.
             // Tauri 2.6+ does not expose WindowEvent::Minimized/Restored;
             // use Focused(bool) and check window.is_minimized().
+            // Hide the avatar only when the main window is minimized;
+            // losing focus alone must not hide it.
             if let tauri::WindowEvent::Focused(_focused) = event {
                 if window.label() == "main" {
                     let minimized = window.is_minimized().unwrap_or(false);
                     let app = window.app_handle().clone();
                     tauri::async_runtime::spawn(async move {
+                        if !minimized {
+                            return;
+                        }
                         if let Some(avatar_window) = app.get_webview_window("avatar") {
-                            if minimized {
-                                let _ = avatar_window.show();
-                                let _ = avatar_window.set_focus();
-                            } else {
-                                let _ = avatar_window.hide();
-                            }
+                            let _ = avatar_window.hide();
                         }
                     });
                 }
@@ -3555,8 +3555,24 @@ pub fn run() {
                         }
                     }
                     "show_avatar" => {
+                        let visible = app
+                            .get_webview_window("avatar")
+                            .is_some_and(|w| w.is_visible().unwrap_or(false));
+                        let base = api_base();
+                        // Live mode only changes via POST /v1/avatar/live;
+                        // it stays active even when the window is hidden.
+                        if !visible {
+                            tauri::async_runtime::spawn(async move {
+                                let _ = reqwest::Client::new()
+                                    .post(format!("{base}/v1/avatar/live"))
+                                    .json(&serde_json::json!({ "live": true }))
+                                    .timeout(std::time::Duration::from_secs(3))
+                                    .send()
+                                    .await;
+                            });
+                        }
                         if let Some(window) = app.get_webview_window("avatar") {
-                            if window.is_visible().unwrap_or(false) {
+                            if visible {
                                 let _ = window.hide();
                             } else {
                                 let _ = window.show();

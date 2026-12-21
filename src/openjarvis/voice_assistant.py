@@ -214,6 +214,23 @@ def speak_text(text: str, voice: str = "", speed: float = 1.0) -> None:
 # ── Avatar Control ─────────────────────────────────────────────────────────
 AVATAR_ACTIVE_URL = "/v1/avatar/active"
 AVATAR_LISTENING_URL = "/v1/avatar/listening"
+AVATAR_LIVE_URL = "/v1/avatar/live"
+
+_AVATAR_LIVE_CACHE: tuple[bool, float] = (False, 0.0)
+
+def is_avatar_live() -> bool:
+    """Live mode keeps listening across commands when enabled via POST /v1/avatar/live."""
+    global _AVATAR_LIVE_CACHE
+    now = time.monotonic()
+    if now - _AVATAR_LIVE_CACHE[1] < 5:
+        return _AVATAR_LIVE_CACHE[0]
+    try:
+        resp = requests.get(f"{MACHINA_API}/v1/avatar/state", timeout=2)
+        live = bool(resp.json().get("live"))
+    except Exception:
+        live = False
+    _AVATAR_LIVE_CACHE = (live, now)
+    return live
 
 def set_avatar_active(active: bool) -> None:
     """Tell the frontend to set MachinaAvatar active state."""
@@ -292,17 +309,20 @@ def send_to_machina(text: str) -> Optional[str]:
         if resp.status_code == 200:
             data = resp.json()
             response = data.get("choices", [{}])[0].get("message", {}).get("content", "")
-            # Set avatar back to inactive after response
-            set_avatar_active(False)
+            # Live mode keeps the avatar active across commands
+            if not is_avatar_live():
+                set_avatar_active(False)
             logging.info(f"Resposta do Machina: {response[:80]}...")
             return response
         else:
             logging.error(f"Erro {resp.status_code} da API: {resp.text}")
-            set_avatar_active(False)
+            if not is_avatar_live():
+                set_avatar_active(False)
             return None
     except Exception as e:
         logging.error(f"Erro ao conectar com Machina: {e}")
-        set_avatar_active(False)
+        if not is_avatar_live():
+            set_avatar_active(False)
         return None
 
 # ── Wake Word Detection ────────────────────────────────────────────────────
@@ -356,8 +376,9 @@ def _on_hotkey() -> None:
     command_audio = record_until_silence(max_seconds=15)
 
     hotkey_active = False
-    set_avatar_listening(False)
-    set_avatar_active(False)
+    if not is_avatar_live():
+        set_avatar_listening(False)
+        set_avatar_active(False)
 
     if command_audio:
         text = transcribe_audio(command_audio)
@@ -436,7 +457,8 @@ def main_loop() -> None:
                     command_audio = record_until_silence(max_seconds=30)
 
                     listening = False
-                    set_avatar_listening(False)
+                    if not is_avatar_live():
+                        set_avatar_listening(False)
 
                     if command_audio:
                         text = transcribe_audio(command_audio)
@@ -500,8 +522,9 @@ def main_loop() -> None:
                     else:
                         logging.warning("Não foi possível gravar o comando")
 
-                    # Set avatar back to inactive
-                    set_avatar_active(False)
+                    # Live mode keeps the avatar active across commands
+                    if not is_avatar_live():
+                        set_avatar_active(False)
 
                     # Wait before next listen to avoid rapid triggering
                     time.sleep(1.0)
@@ -515,7 +538,8 @@ def main_loop() -> None:
     except KeyboardInterrupt:
         logging.info("Encerrando assistente de voz...")
     finally:
-        set_avatar_active(False)
+        if not is_avatar_live():
+            set_avatar_active(False)
         logging.info("=== Machina Voice Assistant Stopped ===")
 
 # ── Entry point ────────────────────────────────────────────────────────────
