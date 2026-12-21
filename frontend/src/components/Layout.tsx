@@ -4,7 +4,6 @@ import { ApprovalBell } from './ApprovalBell';
 import { SystemPulse } from './SystemPulse';
 import { useAppStore } from '../lib/store';
 import { checkHealth } from '../lib/api';
-import { FloatingMachinaAvatar } from './FloatingMachinaAvatar';
 
 export function Layout() {
   const [apiReachable, setApiReachable] = useState<boolean | null>(null);
@@ -66,7 +65,6 @@ export function Layout() {
           <Outlet />
         </div>
       </main>
-      <FloatingMachinaAvatar />
     </div>
   );
 }
