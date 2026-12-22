@@ -379,6 +379,8 @@ class TestSystemTelemetryRoute:
         assert data["processes"] is not None and data["processes"] > 0
         # VRAM degrades to None without NVIDIA hardware; keys must exist.
         assert "vram_used_gb" in data and "vram_total_gb" in data
+        assert "gpu_temp_c" in data
+        assert "cpu_temp_c" in data
         assert data["timestamp"] > 0
 
 

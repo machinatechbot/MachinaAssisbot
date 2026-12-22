@@ -366,10 +366,12 @@ export async function fetchTelemetry(): Promise<unknown> {
 
 export interface SystemTelemetry {
   cpu_percent: number;
+  cpu_temp_c: number | null;
   ram_used_gb: number;
   ram_total_gb: number;
   vram_used_gb: number | null;
   vram_total_gb: number | null;
+  gpu_temp_c: number | null;
   processes: number | null;
   timestamp: number;
 }

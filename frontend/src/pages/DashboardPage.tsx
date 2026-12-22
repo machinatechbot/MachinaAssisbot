@@ -46,10 +46,12 @@ export function DashboardPage() {
       totalEnergyJ: energy?.total_energy_j,
       energyPerTokenJ: energy?.energy_per_token_j,
       cpuPct: system?.cpu_percent,
+      cpuTempC: system?.cpu_temp_c ?? undefined,
       ramUsedGb: system?.ram_used_gb,
       ramTotalGb: system?.ram_total_gb,
       vramUsedGb: system?.vram_used_gb ?? undefined,
       vramTotalGb: system?.vram_total_gb ?? undefined,
+      gpuTempC: system?.gpu_temp_c ?? undefined,
       processes: system?.processes ?? undefined,
     });
   }, [savings]);

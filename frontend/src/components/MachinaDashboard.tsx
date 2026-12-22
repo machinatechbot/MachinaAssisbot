@@ -31,10 +31,12 @@ export interface MachinaDashboardTelemetry {
   energyPerTokenJ?: number;
   // Live system telemetry (psutil endpoint). undefined -> DEMO fallback.
   cpuPct?: number;
+  cpuTempC?: number;
   ramUsedGb?: number;
   ramTotalGb?: number;
   vramUsedGb?: number;
   vramTotalGb?: number;
+  gpuTempC?: number;
   processes?: number;
 }
 
@@ -161,6 +163,8 @@ export function MachinaDashboard({
     energy: telemetry?.totalEnergyJ ?? 18_420,
     energyPerToken: telemetry?.energyPerTokenJ ?? 0.019,
     cpu: telemetry?.cpuPct,
+    cpuTemp: telemetry?.cpuTempC,
+    gpuTemp: telemetry?.gpuTempC,
     ramUsed: telemetry?.ramUsedGb,
     ramTotal: telemetry?.ramTotalGb,
     vramUsed: telemetry?.vramUsedGb,
@@ -243,8 +247,17 @@ export function MachinaDashboard({
                 <div>
                   <strong>CPU / TEMPERATURE</strong>
                   <span>
-                    {live.cpu !== undefined ? `${live.cpu.toFixed(1)} %` : '42 C'}
-                    {live.cpu === undefined && <i className="machina-demo-badge">DEMO</i>}
+                    {live.cpu !== undefined
+                      ? `${live.cpu.toFixed(1)} %`
+                      : live.cpuTemp !== undefined
+                      ? `${live.cpuTemp.toFixed(0)} C`
+                      : '42 C'}
+                    {live.gpuTemp !== undefined && (
+                      <span> // GPU {live.gpuTemp.toFixed(0)} C</span>
+                    )}
+                    {live.cpu === undefined && live.cpuTemp === undefined && (
+                      <i className="machina-demo-badge">DEMO</i>
+                    )}
                   </span>
                   <MiniBars
                     values={live.cpu !== undefined

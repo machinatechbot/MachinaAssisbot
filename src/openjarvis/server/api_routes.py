@@ -593,6 +593,7 @@ async def telemetry_system(request: Request):
 
     vram_used_gb: float | None = None
     vram_total_gb: float | None = None
+    gpu_temp_c: float | None = None
     try:
         import pynvml
 
@@ -602,19 +603,40 @@ async def telemetry_system(request: Request):
             info = pynvml.nvmlDeviceGetMemoryInfo(handle)
             vram_used_gb = info.used / (1024**3)
             vram_total_gb = info.total / (1024**3)
+            gpu_temp_c = pynvml.nvmlDeviceGetTemperature(
+                handle, pynvml.NVML_TEMPERATURE_GPU
+            )
         finally:
             pynvml.nvmlShutdown()
     except Exception:
-        # No NVIDIA GPU / pynvml unavailable: leave VRAM as None.
+        # No NVIDIA GPU / pynvml unavailable: leave VRAM/temperature as None.
         vram_used_gb = None
         vram_total_gb = None
+        gpu_temp_c = None
+
+    # CPU temperature: best-effort; Windows usually reports no sensors.
+    cpu_temp_c: float | None = None
+    try:
+        temps = psutil.sensors_temperatures()
+        for key in ("coretemp", "k10temp", "cpu_thermal", "cpu"):
+            sensors = temps.get(key)
+            if not sensors:
+                continue
+            current = [s.current for s in sensors if s.current and s.current > 0]
+            if current:
+                cpu_temp_c = max(current)
+            break
+    except Exception:
+        cpu_temp_c = None
 
     return {
         "cpu_percent": cpu_percent,
+        "cpu_temp_c": cpu_temp_c,
         "ram_used_gb": memory.used / (1024 ** 3),
         "ram_total_gb": memory.total / (1024 ** 3),
         "vram_used_gb": vram_used_gb,
         "vram_total_gb": vram_total_gb,
+        "gpu_temp_c": gpu_temp_c,
         "processes": processes,
         "timestamp": time.time(),
     }
