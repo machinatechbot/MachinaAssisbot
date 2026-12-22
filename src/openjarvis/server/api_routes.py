@@ -6,6 +6,7 @@ import asyncio
 import inspect
 import json
 import logging
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -571,6 +572,52 @@ async def telemetry_energy(request: Request):
             agg.close()
     except Exception as exc:
         return {"error": str(exc)}
+
+
+@telemetry_router.get("/system")
+async def telemetry_system(request: Request):
+    """Live system telemetry: CPU, RAM, VRAM, processes.
+
+    VRAM is populated from pynvml when an NVIDIA GPU is present; every
+    unavailable field degrades to None so the UI can render a DEMO badge.
+    """
+    import psutil
+
+    cpu_percent = psutil.cpu_percent(interval=None)
+    memory = psutil.virtual_memory()
+    processes = 0
+    try:
+        processes = len(psutil.pids())
+    except Exception:
+        processes = None
+
+    vram_used_gb: float | None = None
+    vram_total_gb: float | None = None
+    try:
+        import pynvml
+
+        pynvml.nvmlInit()
+        try:
+            handle = pynvml.nvmlDeviceGetHandleByIndex(0)
+            info = pynvml.nvmlDeviceGetMemoryInfo(handle)
+            vram_used_gb = info.used / (1024**3)
+            vram_total_gb = info.total / (1024**3)
+        finally:
+            pynvml.nvmlShutdown()
+    except Exception:
+        # No NVIDIA GPU / pynvml unavailable: leave VRAM as None.
+        vram_used_gb = None
+        vram_total_gb = None
+
+    return {
+        "cpu_percent": cpu_percent,
+        "ram_used_gb": memory.used / (1024 ** 3),
+        "ram_total_gb": memory.total / (1024 ** 3),
+        "vram_used_gb": vram_used_gb,
+        "vram_total_gb": vram_total_gb,
+        "processes": processes,
+        "timestamp": time.time(),
+    }
 
 
 # ---- Skills routes ----

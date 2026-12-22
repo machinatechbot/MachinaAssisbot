@@ -32,6 +32,7 @@ async function browserFallback<T>(
     check_health: '/health',
     fetch_energy: '/v1/telemetry/energy',
     fetch_telemetry: '/v1/telemetry/stats',
+    fetch_system: '/v1/telemetry/system',
     fetch_traces: `/v1/traces?limit=${args.limit || 20}`,
     fetch_trace: `/v1/traces/${args.traceId}`,
     fetch_learning_stats: '/v1/learning/stats',

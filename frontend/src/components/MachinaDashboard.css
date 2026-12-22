@@ -259,6 +259,18 @@
   opacity: 0.8;
 }
 
+.machina-demo-badge {
+  margin-left: 6px;
+  font-size: 7px;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #03080c;
+  background: var(--hud-amber, #ffb454);
+  padding: 1px 4px;
+  border-radius: 2px;
+}
+
 .machina-processes {
   display: grid;
   grid-template-columns: 0.75fr 1.25fr;

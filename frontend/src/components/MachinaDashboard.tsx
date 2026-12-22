@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import {
   Activity,
   Bot,
@@ -17,6 +17,10 @@ import {
   Zap,
 } from 'lucide-react';
 import { MachinaAvatar } from './MachinaAvatar';
+import {
+  getTtsAudioLevel,
+  getTtsWaveformBars,
+} from '../lib/tts-audio-graph';
 import './MachinaDashboard.css';
 
 export interface MachinaDashboardTelemetry {
@@ -25,6 +29,13 @@ export interface MachinaDashboardTelemetry {
   avgPowerW?: number;
   totalEnergyJ?: number;
   energyPerTokenJ?: number;
+  // Live system telemetry (psutil endpoint). undefined -> DEMO fallback.
+  cpuPct?: number;
+  ramUsedGb?: number;
+  ramTotalGb?: number;
+  vramUsedGb?: number;
+  vramTotalGb?: number;
+  processes?: number;
 }
 
 export type MachinaDashboardAction =
@@ -98,6 +109,9 @@ export function MachinaDashboard({
   const [internalActive, setInternalActive] = useState(false);
   const [internalListening, setInternalListening] = useState(false);
   const [openTabModal, setOpenTabModal] = useState<string | null>(null);
+  const [liveWave, setLiveWave] = useState<number[] | null>(null);
+  const [audioLevel, setAudioLevel] = useState(0);
+  const rafRef = useRef(0);
   const active = activeProp ?? internalActive;
   const listening = listeningProp ?? internalListening;
 
@@ -108,12 +122,50 @@ export function MachinaDashboard({
     return () => window.clearInterval(timer);
   }, []);
 
+  // Real-time waveform + core pulse driven by the TTS AnalyserNode.
+  // State only updates when a value actually changes (frame-level re-render
+  // of the whole HUD is avoided); static DEMO bars stay while no graph exists.
+  useEffect(() => {
+    let running = true;
+    let lastWave: number[] | null = null;
+    let lastLevel = -1;
+    const tick = () => {
+      if (!running) return;
+      const wave = getTtsWaveformBars(WAVE_BARS.length);
+      const quantLevel = Math.round(getTtsAudioLevel() * 20) / 20;
+      const waveChanged =
+        wave !== lastWave &&
+        !(wave && lastWave && lastWave.length === wave.length &&
+          wave.every((v, i) => v === lastWave![i]));
+      if (waveChanged) {
+        lastWave = wave;
+        setLiveWave(wave);
+      }
+      if (quantLevel !== lastLevel) {
+        lastLevel = quantLevel;
+        setAudioLevel(quantLevel);
+      }
+      rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+    return () => {
+      running = false;
+      cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
+
   const live = useMemo(() => ({
     requests: telemetry?.totalRequests ?? 1284,
     tokens: telemetry?.totalTokens ?? 842_930,
     power: telemetry?.avgPowerW ?? 42.8,
     energy: telemetry?.totalEnergyJ ?? 18_420,
     energyPerToken: telemetry?.energyPerTokenJ ?? 0.019,
+    cpu: telemetry?.cpuPct,
+    ramUsed: telemetry?.ramUsedGb,
+    ramTotal: telemetry?.ramTotalGb,
+    vramUsed: telemetry?.vramUsedGb,
+    vramTotal: telemetry?.vramTotalGb,
+    processes: telemetry?.processes,
   }), [telemetry]);
 
   const handleAction = (action: MachinaDashboardAction) => {
@@ -160,22 +212,55 @@ export function MachinaDashboard({
               <div className="machina-hardware-grid">
                 <div>
                   <strong>RAM</strong>
-                  <span>18.4 GB / 64 GB</span>
-                  <MiniBars values={[18, 24, 31, 39, 43, 48, 55, 61]} label="RAM usage" />
+                  <span>
+                    {live.ramUsed !== undefined && live.ramTotal !== undefined
+                      ? `${live.ramUsed.toFixed(1)} GB / ${live.ramTotal.toFixed(0)} GB`
+                      : '18.4 GB / 64 GB'}
+                    {live.ramUsed === undefined && <i className="machina-demo-badge">DEMO</i>}
+                  </span>
+                  <MiniBars
+                    values={live.ramUsed !== undefined && live.ramTotal !== undefined
+                      ? Array.from({ length: 8 }, (_, i) => Math.min(100, (live.ramUsed! / live.ramTotal!) * 100 + i * 4))
+                      : [18, 24, 31, 39, 43, 48, 55, 61]}
+                    label="RAM usage"
+                  />
                 </div>
                 <div>
                   <strong>VRAM</strong>
-                  <span>12.8 GB / 24 GB</span>
-                  <MiniBars values={[26, 31, 38, 44, 49, 57, 64, 71]} label="VRAM usage" />
+                  <span>
+                    {live.vramUsed !== undefined && live.vramTotal !== undefined
+                      ? `${live.vramUsed.toFixed(1)} GB / ${live.vramTotal.toFixed(0)} GB`
+                      : '12.8 GB / 24 GB'}
+                    {live.vramUsed === undefined && <i className="machina-demo-badge">DEMO</i>}
+                  </span>
+                  <MiniBars
+                    values={live.vramUsed !== undefined && live.vramTotal !== undefined
+                      ? Array.from({ length: 8 }, (_, i) => Math.min(100, (live.vramUsed! / live.vramTotal!) * 100 + i * 4))
+                      : [26, 31, 38, 44, 49, 57, 64, 71]}
+                    label="VRAM usage"
+                  />
                 </div>
                 <div>
                   <strong>CPU / TEMPERATURE</strong>
-                  <span>{live.power.toFixed(1)} W // 42 C</span>
-                  <MiniBars values={CPU_BARS} label="CPU load" />
+                  <span>
+                    {live.cpu !== undefined ? `${live.cpu.toFixed(1)} %` : '42 C'}
+                    {live.cpu === undefined && <i className="machina-demo-badge">DEMO</i>}
+                  </span>
+                  <MiniBars
+                    values={live.cpu !== undefined
+                      ? Array.from({ length: 16 }, (_, i) => Math.max(4, live.cpu! - i * 2))
+                      : CPU_BARS}
+                    label="CPU load"
+                  />
                 </div>
                 <div>
                   <strong>PROCESSES</strong>
-                  <span>214 ACTIVE // 6.2 GB</span>
+                  <span>
+                    {live.processes !== undefined
+                      ? `${live.processes} ACTIVE`
+                      : '214 ACTIVE // 6.2 GB'}
+                    {live.processes === undefined && <i className="machina-demo-badge">DEMO</i>}
+                  </span>
                   <MiniBars values={TOKEN_BARS} label="Process activity" />
                 </div>
               </div>
@@ -211,7 +296,9 @@ export function MachinaDashboard({
           </aside>
 
           <section className="machina-core">
-            <div className="machina-core-radar" aria-hidden="true">
+            <div className="machina-core-radar" aria-hidden="true" style={{
+              boxShadow: `0 0 ${20 + audioLevel * 60}px rgba(81, 197, 253, ${0.08 + audioLevel * 0.5}), 0 0 ${45 + audioLevel * 100}px rgba(142, 109, 252, ${0.05 + audioLevel * 0.4})`,
+            }}>
               <span /><span /><span /><span />
             </div>
             <div className="machina-core-label machina-core-label-left">
@@ -325,7 +412,10 @@ export function MachinaDashboard({
               <div className="machina-modal-body">
                 <Panel title="MACHINA VOICE INTERACTION // SPEAKING / LISTENING" className="machina-voice-panel">
                   <div className="machina-waveform">
-                    <MiniBars values={WAVE_BARS} label="Voice waveform" />
+                    <MiniBars
+                      values={liveWave ?? WAVE_BARS}
+                      label="Voice waveform"
+                    />
                   </div>
                   <span className={`machina-voice-state ${listening ? 'is-listening' : ''}`}>
                     <Radio size={12} /> {listening ? 'LISTENING' : 'READY'}
@@ -394,9 +484,9 @@ export function MachinaDashboard({
                 <Panel title="MACHINA TELEMETRY FEEDS" className="machina-feed-panel">
                   <div className="machina-feed-list">
                     <span><Activity /> ENGINE {live.power.toFixed(1)} W</span>
-                    <span><Cpu /> CPU LOAD 68%</span>
+                    <span><Cpu /> CPU LOAD {live.cpu !== undefined ? `${live.cpu.toFixed(0)}%` : '68%'}</span>
                     <span><Gauge /> REQUESTS {live.requests.toLocaleString()}</span>
-                    <span><HardDrive /> MEMORY 18.4 GB</span>
+                    <span><HardDrive /> MEMORY {live.ramUsed !== undefined ? `${live.ramUsed.toFixed(1)} GB` : '18.4 GB'}</span>
                     <span><Zap /> ENERGY {(live.energy / 1000).toFixed(1)} kJ</span>
                   </div>
                 </Panel>

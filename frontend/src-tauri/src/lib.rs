@@ -1896,6 +1896,21 @@ async fn fetch_telemetry(api_url: String) -> Result<serde_json::Value, String> {
 }
 
 #[tauri::command]
+async fn fetch_system(api_url: String) -> Result<serde_json::Value, String> {
+    let base = if api_url.is_empty() {
+        api_base()
+    } else {
+        api_url
+    };
+    let resp = reqwest::get(format!("{}/v1/telemetry/system", base))
+        .await
+        .map_err(|e| format!("Connection failed: {}", e))?;
+    resp.json()
+        .await
+        .map_err(|e| format!("Invalid response: {}", e))
+}
+
+#[tauri::command]
 async fn fetch_traces(api_url: String, limit: u32) -> Result<serde_json::Value, String> {
     let base = if api_url.is_empty() {
         api_base()
@@ -3830,6 +3845,7 @@ pub fn run() {
             check_health,
             fetch_energy,
             fetch_telemetry,
+            fetch_system,
             fetch_traces,
             fetch_trace,
             toggle_avatar_window,

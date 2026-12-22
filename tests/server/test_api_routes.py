@@ -366,6 +366,22 @@ class TestMetricsRoute:
         assert "openjarvis_latency_avg_ms 500" in resp.text
 
 
+class TestSystemTelemetryRoute:
+    def test_system_endpoint_reports_live_os_values(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("OPENJARVIS_HOME", str(tmp_path))
+        client = TestClient(_make_app())
+        resp = client.get("/v1/telemetry/system")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert 0 <= data["cpu_percent"] <= 100
+        assert data["ram_total_gb"] > 0
+        assert 0 < data["ram_used_gb"] < data["ram_total_gb"]
+        assert data["processes"] is not None and data["processes"] > 0
+        # VRAM degrades to None without NVIDIA hardware; keys must exist.
+        assert "vram_used_gb" in data and "vram_total_gb" in data
+        assert data["timestamp"] > 0
+
+
 class TestSkillRoutes:
     def test_list_skills(self):
         client = TestClient(_make_app())
