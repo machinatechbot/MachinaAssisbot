@@ -6,7 +6,12 @@ import itertools
 import threading
 from typing import Any, Dict, List
 
-from openjarvis.mcp.protocol import MCPError, MCPRequest, MCPResponse
+from openjarvis.mcp.protocol import (
+    PROTOCOL_VERSION,
+    MCPError,
+    MCPRequest,
+    MCPResponse,
+)
 from openjarvis.mcp.transport import MCPTransport
 from openjarvis.tools._stubs import ToolSpec
 
@@ -18,10 +23,22 @@ class MCPClient:
     ----------
     transport:
         The transport layer to use for communication.
+    list_tools_timeout:
+        Wall-clock ceiling (seconds) for the ``tools/list`` discovery
+        request. Shorter than the transport default so a hung server
+        cannot block agent startup (#751).
     """
 
-    def __init__(self, transport: MCPTransport) -> None:
+    def __init__(
+        self,
+        transport: MCPTransport,
+        *,
+        list_tools_timeout: float = 45.0,
+    ) -> None:
+        if list_tools_timeout <= 0:
+            raise ValueError("list_tools_timeout must be positive")
         self._transport = transport
+        self._list_tools_timeout = list_tools_timeout
         self._initialized = False
         self._capabilities: Dict[str, Any] = {}
         self._id_counter = itertools.count(1)
@@ -40,7 +57,13 @@ class MCPClient:
     def _next_id(self) -> int:
         return next(self._id_counter)
 
-    def _send(self, method: str, params: Dict[str, Any] | None = None) -> MCPResponse:
+    def _send(
+        self,
+        method: str,
+        params: Dict[str, Any] | None = None,
+        *,
+        timeout: float | None = None,
+    ) -> MCPResponse:
         """Send a request and check for errors."""
         with self._request_lock:
             self._raise_if_closed()
@@ -49,7 +72,7 @@ class MCPClient:
                 params=params or {},
                 id=self._next_id(),
             )
-            response = self._transport.send(request)
+            response = self._transport.send(request, timeout=timeout)
         if response.error is not None:
             raise MCPError(
                 code=response.error.get("code", -1),
@@ -72,7 +95,7 @@ class MCPClient:
         Returns the server capabilities.
         """
         params = {
-            "protocolVersion": "2025-03-26",
+            "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {},
             "clientInfo": {"name": "openjarvis", "version": "0.1.0"},
         }
@@ -100,9 +123,11 @@ class MCPClient:
     def list_tools(self) -> List[ToolSpec]:
         """Discover available tools from the server.
 
-        Returns a list of ``ToolSpec`` objects.
+        Returns a list of ``ToolSpec`` objects. The discovery request is
+        bounded by ``list_tools_timeout`` so a stuck server cannot hold
+        up agent startup.
         """
-        response = self._send("tools/list")
+        response = self._send("tools/list", timeout=self._list_tools_timeout)
         tools = response.result.get("tools", [])
         # MCP tools often wrap long-running pentest/scan commands. The default
         # ToolSpec timeout (30s) kills them mid-scan. Bump to 600s — individual

@@ -6,12 +6,11 @@
 [intelligence]
 default_model = "qwen3.5:7b"       # Middle ground between 4B and 9B
 fallback_model = "qwen3.5:7b"      # Same for fallback
-preferred_engine = "vllm"          # MoE model, vLLM is best for A100s
 provider = "local"                 # Running locally on this machine
 quantization = "none"              # Full precision, qwen3.5:7b is light
-# Generation defaults for eval
-temperature = 0.0                  # Deterministic for reproducibility
-max_tokens = 256                 # Contexto reduzido para respostas mais rápidas
+# Generation defaults (overridable per-call)
+temperature = 0.7                  # default; deterministic evals can override 0.0
+max_tokens = 1024                  # standard ceiling; lower for quick local answers
 top_p = 0.9
 top_k = 40
 repetition_penalty = 1.0
@@ -35,6 +34,14 @@ db_path = "~/.openjarvis/memory.db"
 
 [tools.mcp]
 enabled = true
+# npx resolves to npx.cmd on Windows (StdioTransport wraps in `cmd /c`).
+servers = '''
+[
+  {"name": "filesystem", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", "C:\\OpenJarvis-main"]},
+  {"name": "fetch", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-fetch"]},
+  {"name": "memory", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-memory"]}
+]
+'''
 
 # ═══════════════════════════════════════════════════════════════
 # PILLAR 4: Engine — The Inference Runtime
@@ -120,5 +127,5 @@ db_path = "~/.openjarvis/traces.db"
 # non-loopback bind without a key. The "server" security profile also flips
 # this to 0.0.0.0 intentionally.
 host = "127.0.0.1"
-port = 8000
+port = 5701
 agent = "native_openhands"

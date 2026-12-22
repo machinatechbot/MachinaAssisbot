@@ -11,6 +11,7 @@ from openjarvis.mcp.protocol import (
     INTERNAL_ERROR,
     INVALID_PARAMS,
     METHOD_NOT_FOUND,
+    PROTOCOL_VERSION,
     MCPRequest,
     MCPResponse,
 )
@@ -52,7 +53,9 @@ class MCPServer:
 
     SERVER_NAME = "openjarvis"
     SERVER_VERSION = "0.1.0"
-    PROTOCOL_VERSION = "2025-11-25"
+    # Single source of truth for the negotiated version — shared with the
+    # client so the two sides cannot diverge (#751).
+    PROTOCOL_VERSION = PROTOCOL_VERSION
 
     def __init__(
         self,

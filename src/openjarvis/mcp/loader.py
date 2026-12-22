@@ -106,7 +106,10 @@ def load_mcp_tools_from_config(
             if url:
                 transport = StreamableHTTPTransport(url=url, token=token)
             elif command:
-                transport = StdioTransport(command=[command] + args)
+                transport = StdioTransport(
+                    command=[command] + args,
+                    env=cfg.get("env"),
+                )
             else:
                 logger.warning(
                     "MCP server '%s' has neither 'url' nor 'command' — skipping",
@@ -114,7 +117,10 @@ def load_mcp_tools_from_config(
                 )
                 continue
 
-            client = MCPClient(transport)
+            client = MCPClient(
+                transport,
+                list_tools_timeout=float(cfg.get("list_tools_timeout", 45.0)),
+            )
             try:
                 client.initialize()
             except Exception:
@@ -154,7 +160,10 @@ def load_mcp_tools_from_config(
                 "Discovered %d MCP tools from server '%s'", len(discovered), name
             )
         except Exception as exc:  # per-server isolation
-            logger.warning(
+            # A *configured* server failing is an operator-visible config or
+            # environment problem, not transient noise — log at error level
+            # so it isn't lost in warning-level discovery chatter (#751).
+            logger.error(
                 "Failed to discover MCP tools from '%s': %s",
                 cfg.get("name", "<unnamed>") if "cfg" in locals() else "<unparsed>",
                 exc,

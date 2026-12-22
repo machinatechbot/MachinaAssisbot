@@ -116,7 +116,7 @@ class TestMCPClient:
                 self.max_active = 0
                 self.lock = threading.Lock()
 
-            def send(self, request):
+            def send(self, request, *, timeout: float | None = None):
                 with self.lock:
                     self.active += 1
                     self.max_active = max(self.max_active, self.active)
@@ -149,7 +149,7 @@ class TestMCPClient:
                 self.close_called = threading.Event()
                 self.send_count = 0
 
-            def send(self, request):
+            def send(self, request, *, timeout: float | None = None):
                 self.send_count += 1
                 self.send_started.set()
                 self.send_released.wait()

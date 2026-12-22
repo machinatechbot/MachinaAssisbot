@@ -703,7 +703,10 @@ class SystemBuilder:
         if url:
             transport = StreamableHTTPTransport(url=url, token=token)
         elif command:
-            transport = StdioTransport(command=[command] + args)
+            transport = StdioTransport(
+                command=[command] + args,
+                env=cfg.get("env"),
+            )
         else:
             logger.warning(
                 "MCP server '%s' has neither 'url' nor 'command' — skipping",
@@ -711,7 +714,10 @@ class SystemBuilder:
             )
             return []
 
-        client = MCPClient(transport)
+        client = MCPClient(
+            transport,
+            list_tools_timeout=float(cfg.get("list_tools_timeout", 45.0)),
+        )
         try:
             client.initialize()
         except Exception:

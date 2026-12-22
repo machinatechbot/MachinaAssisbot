@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import queue
+import shutil
 import subprocess
 import threading
 import time
@@ -19,11 +21,33 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def _resolve_command(command: List[str]) -> List[str]:
+    """Resolve the program name so ``Popen`` can spawn it on Windows.
+
+    ``npx`` / ``npm`` are ``.cmd`` aliases on Windows, which
+    ``Popen`` cannot run without ``shell=True``. Wrap them in
+    ``cmd /c`` after locating them via ``PATH`` (#751).
+    """
+    if not command:
+        return list(command)
+    program = command[0]
+    if os.name == "nt":
+        resolved = shutil.which(program)
+        if resolved and resolved.lower().endswith((".cmd", ".bat")):
+            return ["cmd", "/c"] + list(command)
+    return list(command)
+
+
 class MCPTransport(ABC):
     """Abstract transport layer for MCP communication."""
 
     @abstractmethod
-    def send(self, request: MCPRequest) -> MCPResponse:
+    def send(
+        self,
+        request: MCPRequest,
+        *,
+        timeout: Optional[float] = None,
+    ) -> MCPResponse:
         """Send a request and return the response."""
 
     def send_notification(self, request: MCPRequest) -> None:
@@ -50,7 +74,12 @@ class InProcessTransport(MCPTransport):
     def __init__(self, server: MCPServer) -> None:
         self._server = server
 
-    def send(self, request: MCPRequest) -> MCPResponse:
+    def send(
+        self,
+        request: MCPRequest,
+        *,
+        timeout: Optional[float] = None,
+    ) -> MCPResponse:
         """Dispatch request directly to the server."""
         return self._server.handle(request)
 
@@ -73,11 +102,15 @@ class StdioTransport(MCPTransport):
         command: List[str],
         *,
         response_timeout: float = 600.0,
+        env: Optional[dict] = None,
     ) -> None:
         if response_timeout <= 0:
             raise ValueError("response_timeout must be positive")
-        self._command = command
+        self._command = _resolve_command(command)
         self._response_timeout = response_timeout
+        # Per-server env overlay (e.g. API keys for npx MCP servers).
+        # None keeps the parent environment untouched.
+        self._env = env
         self._process: Optional[subprocess.Popen[str]] = None
         self._stdout_queue: queue.Queue[Any] = queue.Queue(
             maxsize=self._STDOUT_QUEUE_SIZE
@@ -100,6 +133,7 @@ class StdioTransport(MCPTransport):
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
+            env=self._env,
         )
         self._reader_thread = threading.Thread(
             target=self._read_stdout,
@@ -172,13 +206,22 @@ class StdioTransport(MCPTransport):
             if line:
                 logger.debug("[%s stderr] %s", self._command[0], line)
 
-    def send(self, request: MCPRequest) -> MCPResponse:
+    def send(
+        self,
+        request: MCPRequest,
+        *,
+        timeout: Optional[float] = None,
+    ) -> MCPResponse:
         """Write request as JSON line, read lines until the matching response.
 
         MCP servers may emit unsolicited notifications or stray/stale
         replies on stdout before the real response. Skip anything that
         isn't a well-formed JSON-RPC response carrying this request's id,
         rather than treating the first line as gospel (#751).
+
+        ``timeout`` bounds this single request's read deadline (used by
+        client-side ``list_tools`` so discovery cannot hang agent
+        startup); it falls back to ``response_timeout`` when omitted.
         """
         with self._request_lock:
             proc = self._process
@@ -189,7 +232,10 @@ class StdioTransport(MCPTransport):
             proc.stdin.write(line)
             proc.stdin.flush()
 
-            deadline = time.monotonic() + self._response_timeout
+            request_timeout = self._response_timeout if timeout is None else timeout
+            if request_timeout <= 0:
+                raise ValueError("request timeout must be positive")
+            deadline = time.monotonic() + request_timeout
             while True:
                 # Check the wall-clock deadline even when a server continuously
                 # floods stdout, so queued blank/noise/notification lines cannot
@@ -313,7 +359,7 @@ class StreamableHTTPTransport(MCPTransport):
             headers["Mcp-Session-Id"] = self._session_id
         return headers
 
-    def _post(self, request: MCPRequest) -> Any:
+    def _post(self, request: MCPRequest, *, timeout: Optional[float] = None) -> Any:
         """Post a request and return the raw httpx response."""
         import httpx
 
@@ -323,6 +369,7 @@ class StreamableHTTPTransport(MCPTransport):
                 self._url,
                 json=request.to_dict(),
                 headers=headers,
+                timeout=timeout,
             )
             response.raise_for_status()
         except httpx.ConnectError as exc:
@@ -369,13 +416,14 @@ class StreamableHTTPTransport(MCPTransport):
             )
         return last_data
 
-    def send(self, request: MCPRequest) -> MCPResponse:
-        """Send request via HTTP POST following the MCP Streamable HTTP spec.
-
-        Handles both ``application/json`` and ``text/event-stream`` responses
-        as allowed by the MCP Streamable HTTP specification.
-        """
-        response = self._post(request)
+    def send(
+        self,
+        request: MCPRequest,
+        *,
+        timeout: Optional[float] = None,
+    ) -> MCPResponse:
+        """Post a request; ``timeout`` bounds this single request when set."""
+        response = self._post(request, timeout=timeout)
         content_type = response.headers.get("content-type", "")
         body = response.text
         if "text/event-stream" in content_type or body.lstrip().startswith("event:"):

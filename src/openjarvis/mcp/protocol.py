@@ -6,6 +6,10 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Dict, Optional
 
+# Shared MCP protocol version: both the client handshake and the built-in
+# server negotiate with this single value so they never diverge (#751).
+PROTOCOL_VERSION = "2025-11-25"
+
 # Error codes per JSON-RPC 2.0 / MCP spec
 PARSE_ERROR = -32700
 INVALID_REQUEST = -32600
@@ -141,5 +145,6 @@ __all__ = [
     "MCPRequest",
     "MCPResponse",
     "METHOD_NOT_FOUND",
+    "PROTOCOL_VERSION",
     "PARSE_ERROR",
 ]
