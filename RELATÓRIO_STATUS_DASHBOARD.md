@@ -161,4 +161,37 @@ frontend/src-tauri/target/x86_64-pc-windows-gnu/release/
 
 ---
 
-*Relatório gerado automaticamente em 14/12/2026. Para suporte técnico adicional, consultar documentação do Tauri e OpenJarvis.*
+---
+
+## Atualização 24/12/2026
+
+### O Que Foi Concluído
+
+| Item | Commit |
+|------|--------|
+| Prop `showNeuralBrain` no `MachinaAvatar` (HUD core) | `012c266` |
+| Migração de classes Tailwind brutas para tokens HUD (`VoiceSelectionPanel`, `AudioPlayer`) | `a451331` |
+| Referência visual: `machina-dashboard.html` standalone + sprite sheet + assets | `07fee7d` |
+
+### Validação
+
+- `npx tsc --noEmit` → 0 erros
+- Vite dev server → `http://localhost:5173` 200 OK
+- Backend porta 5701 → `/health`, `/v1/info`, `/v1/models`, `/v1/telemetry/system`, `/v1/telemetry/stats`, `/v1/savings` → todos 200
+- Vite proxy → 200 OK
+- **Tauri cargo build --release → SUCESSO** (incremental, 2.04s)
+  - Executável: `frontend/src-tauri/target/x86_64-pc-windows-gnu/release/machina-desktop.exe` (39.90 MB)
+  - O problema de memória/regex citado no relatório de 14/12 foi resolvido (toolchain atual 1.100.1)
+
+### Estado Atual
+
+| Item | Status |
+|------|--------|
+| Design tokens HUD unificados | ✅ |
+| Páginas migradas para tokens | ✅ |
+| Build frontend (`npm run build:tauri`) | ✅ |
+| Build executável Tauri | ✅ (39.90 MB, 24/12/2026) |
+| Abas extras no dashboard | ✅ |
+| Web server (`localhost:5173`) | ✅ |
+
+*Atualizado em 24/12/2026.*
