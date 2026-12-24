@@ -323,7 +323,11 @@ export function MachinaDashboard({
               <span>{live.requests.toLocaleString()} REQUESTS</span>
             </div>
             <div className="machina-avatar-stage">
-              <MachinaAvatar active={active} listening={listening} />
+              <MachinaAvatar
+                active={active}
+                listening={listening}
+                showNeuralBrain
+              />
             </div>
             <div className="machina-core-readout">
               <span>CORE // {active ? 'THINKING' : listening ? 'LISTENING' : 'STABLE'}</span>
