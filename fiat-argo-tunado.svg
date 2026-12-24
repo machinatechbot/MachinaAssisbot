@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 520" width="1000" height="520">
+  <defs>
+    <linearGradient id="pearl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".55" stop-color="#f2f4f6"/>
+      <stop offset="1" stop-color="#d9dee3"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b3a44"/>
+      <stop offset="1" stop-color="#0d151a"/>
+    </linearGradient>
+  </defs>
+  <rect width="1000" height="520" fill="#101418"/>
+  <ellipse cx="500" cy="430" rx="420" ry="28" fill="#000" opacity=".55"/>
+  <!-- body kit / shadow -->
+  <path d="M95 350 L150 345 L210 300 L330 285 L430 205 L610 200 L700 275 L830 300 L905 330 L915 365 L880 380 L760 385 A62 62 0 0 0 636 385 L365 385 A62 62 0 0 0 241 385 L120 380 Z" fill="#0a0a0a"/>
+  <!-- main body pearl white -->
+  <path d="M100 345 L155 340 L215 295 L335 280 L435 200 L615 195 L705 270 L835 295 L905 325 L912 355 L875 368 L765 372 A60 60 0 0 0 645 372 L370 372 A60 60 0 0 0 250 372 L125 368 Z" fill="url(#pearl)" stroke="#00e5ff" stroke-width="3"/>
+  <!-- black roof -->
+  <path d="M435 200 L615 195 L665 240 L430 245 Z" fill="#050505" stroke="#00e5ff" stroke-width="2"/>
+  <!-- windows -->
+  <path d="M455 215 L530 212 L530 242 L445 245 Z" fill="url(#glass)"/>
+  <path d="M545 212 L605 210 L645 240 L545 242 Z" fill="url(#glass)"/>
+  <!-- cyan outline stickers / stripes -->
+  <path d="M180 330 L820 320 L835 335 L190 348 Z" fill="none" stroke="#00e5ff" stroke-width="5"/>
+  <path d="M220 305 L420 290 L430 302 L230 318 Z" fill="#00e5ff" opacity=".9"/>
+  <path d="M700 285 L830 305 L825 318 L705 300 Z" fill="#00e5ff" opacity=".9"/>
+  <circle cx="430" cy="275" r="7" fill="#00e5ff"/>
+  <!-- doors / handles -->
+  <path d="M535 250 L535 365 M430 250 L430 365" stroke="#9aa3ab" stroke-width="3" fill="none"/>
+  <rect x="460" y="262" width="42" height="8" rx="4" fill="#222"/>
+  <rect x="560" y="262" width="42" height="8" rx="4" fill="#222"/>
+  <!-- lights -->
+  <path d="M845 305 L900 325 L895 340 L840 330 Z" fill="#bfefff" stroke="#00e5ff" stroke-width="2"/>
+  <path d="M105 330 L150 328 L145 345 L108 348 Z" fill="#ff3b30"/>
+  <!-- body kit: front splitter, side skirt, rear diffuser -->
+  <path d="M860 360 L920 360 L915 382 L855 380 Z" fill="#111" stroke="#00e5ff" stroke-width="2"/>
+  <path d="M250 372 L645 372 L645 390 L250 390 Z" fill="#111" stroke="#00e5ff" stroke-width="2"/>
+  <path d="M85 355 L140 352 L138 378 L90 380 Z" fill="#111" stroke="#00e5ff" stroke-width="2"/>
+  <!-- wheels alloy -->
+  <g>
+    <circle cx="310" cy="375" r="58" fill="#0b0b0b" stroke="#00e5ff" stroke-width="3"/>
+    <circle cx="310" cy="375" r="34" fill="#c8ccd0" stroke="#00e5ff" stroke-width="2"/>
+    <g stroke="#222" stroke-width="7">
+      <line x1="310" y1="375" x2="310" y2="345"/><line x1="310" y1="375" x2="336" y2="390"/>
+      <line x1="310" y1="375" x2="284" y2="390"/><line x1="310" y1="375" x2="285" y2="360"/>
+      <line x1="310" y1="375" x2="335" y2="360"/>
+    </g>
+    <circle cx="310" cy="375" r="9" fill="#00e5ff"/>
+  </g>
+  <g>
+    <circle cx="705" cy="375" r="58" fill="#0b0b0b" stroke="#00e5ff" stroke-width="3"/>
+    <circle cx="705" cy="375" r="34" fill="#c8ccd0" stroke="#00e5ff" stroke-width="2"/>
+    <g stroke="#222" stroke-width="7">
+      <line x1="705" y1="375" x2="705" y2="345"/><line x1="705" y1="375" x2="731" y2="390"/>
+      <line x1="705" y1="375" x2="679" y2="390"/><line x1="705" y1="375" x2="680" y2="360"/>
+      <line x1="705" y1="375" x2="730" y2="360"/>
+    </g>
+    <circle cx="705" cy="375" r="9" fill="#00e5ff"/>
+  </g>
+  <text x="500" y="485" text-anchor="middle" font-family="Arial" font-size="26" fill="#00e5ff" letter-spacing="4">FIAT ARGO • PEARL WHITE • BLACK ROOF • CYAN</text>
+</svg>
