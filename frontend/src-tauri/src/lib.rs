@@ -1131,8 +1131,47 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
             s.detail = "Starting inference engine...".into();
         }
 
+        // Se já houver um Ollama respondendo na porta (iniciado pelo usuário
+        // sem OLLAMA_MODELS), ele usa o diretório padrão de modelos e forçaria
+        // re-download. Só o matamos se ele não tiver o modelo desejado; se já
+        // tiver, apenas anexamos a ele.
+        let desired_model = plan
+            .model_to_pull
+            .clone()
+            .unwrap_or_else(|| STARTUP_MODEL.to_string());
+        let existing_ollama_has_model = {
+            let url = format!("http://127.0.0.1:{}/api/tags", OLLAMA_PORT);
+            let client = reqwest::Client::builder()
+                .timeout(Duration::from_secs(2))
+                .build()
+                .unwrap();
+            match client.get(&url).send().await {
+                Ok(resp) if resp.status().is_success() => {
+                    let names = resp
+                        .json::<serde_json::Value>()
+                        .await
+                        .map(|b| parse_ollama_model_names(&b))
+                        .unwrap_or_default();
+                    matching_installed_model(&names, &desired_model).is_some()
+                }
+                _ => false,
+            }
+        };
+
+        if !existing_ollama_has_model && cfg!(target_os = "windows") {
+            let _ = std::process::Command::new("taskkill")
+                .args(["/F", "/IM", "ollama.exe"])
+                .output();
+            let _ = std::process::Command::new("taskkill")
+                .args(["/F", "/IM", "ollama app.exe"])
+                .output();
+            tokio::time::sleep(Duration::from_millis(800)).await;
+        }
+
         // Try the bundled sidecar first, fall back to system ollama
-        let ollama_child = {
+        let ollama_child = if existing_ollama_has_model {
+            None
+        } else {
             let ollama_bin = resolve_bin("ollama");
             let mut sidecar_cmd = tokio::process::Command::new(&ollama_bin);
             sidecar_cmd
