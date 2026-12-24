@@ -1,0 +1,741 @@
+<title>Machina dashboard</title>
+<meta name="claude:search" content="Dashboard futurista de IA chamado Machina, para o assistente OpenJarvis. Mostra telemetria do PC, processos, rede neural com cabeça de robô, notícias, mercados, calendário e e-mails, com chat em popup e forma de onda de voz ligada ao TTS Kokoro. Visual azul-ciano escuro, estilo HUD de ficção científica, parecido com painel de Jarvis.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap">
+<style>
+/* Layout: HUD de 3 colunas (telemetria | núcleo neural | mundo), faixa inferior com voz, controles e e-mail.
+   Em tela estreita tudo empilha, núcleo primeiro. Tema único escuro, por escolha. */
+:root{
+  color-scheme:dark;
+  --bg:#030a14; --bg2:#071a30; --panel:rgba(7,30,54,.74); --panel2:rgba(10,44,76,.55);
+  --line:#1b6794; --line-hi:#3fd6ff; --cyan:#4fe3ff; --teal:#2ff3d0; --amber:#ffb23e;
+  --green:#38e07b; --red:#ff5b6b; --magenta:#ff4fa3; --text:#c4ecff; --dim:#6ea4c4;
+  --display:'Orbitron','Eurostile','Arial Black',sans-serif;
+  --ui:'Rajdhani','Segoe UI',system-ui,sans-serif;
+  --mono:'Share Tech Mono',ui-monospace,Consolas,monospace;
+  --lvl:0;
+}
+*{box-sizing:border-box}
+body{
+  background-color:var(--bg);
+  background-image:radial-gradient(ellipse at 50% 38%,#0c2b4d 0%,rgba(7,26,48,.6) 38%,transparent 70%),
+    linear-gradient(rgba(63,214,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(63,214,255,.035) 1px,transparent 1px);
+  background-size:auto,38px 38px,38px 38px;
+  color:var(--text);font-family:var(--ui);margin:0;min-height:100vh;
+}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.shell{
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:14px;
+}
+.hud{
+  font-size:clamp(11px,.76vw,16px);max-width:2200px;margin:0 auto;position:relative;
+  border:1px solid var(--line);border-radius:.8rem;padding:1.1rem;
+  background:linear-gradient(180deg,rgba(4,16,32,.55),rgba(3,10,20,.2));
+  box-shadow:0 0 0 1px rgba(63,214,255,.08) inset,0 0 2.2rem rgba(31,140,210,.18);
+}
+.hud::before,.hud::after{content:"";position:absolute;width:3.2rem;height:3.2rem;border:2px solid var(--line-hi);pointer-events:none;filter:drop-shadow(0 0 .35rem var(--cyan))}
+.hud::before{left:-1px;top:-1px;border-right:0;border-bottom:0;border-top-left-radius:.8rem}
+.hud::after{right:-1px;bottom:-1px;border-left:0;border-top:0;border-bottom-right-radius:.8rem}
+.page{display:block}
+
+/* header */
+.top{display:grid;grid-template-columns:1fr auto 1fr;gap:1rem;align-items:start;margin-bottom:1rem}
+.top .side{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding-top:1rem;font:600 1.3em var(--ui);letter-spacing:.05em;color:var(--text);border-bottom:1px solid rgba(63,214,255,.25);padding-bottom:.6rem;flex-wrap:wrap}
+.top b{color:var(--cyan);font-weight:600}
+.title-wrap{clip-path:polygon(0 0,100% 0,93% 100%,7% 100%);background:var(--line-hi);padding:1px 1px 0;margin-top:-1.1rem;min-width:min(42vw,46rem)}
+.title{clip-path:polygon(0 0,100% 0,93% 100%,7% 100%);background:linear-gradient(180deg,#0b2d4f,#06182c);text-align:center;padding:1.4rem 2rem 1rem}
+.title h1{margin:0;font:900 3.5em/1 var(--display);letter-spacing:.07em;color:var(--cyan);text-shadow:0 0 .8rem rgba(79,227,255,.65)}
+.title p{margin:.5rem 0 0;font:600 1.2em var(--ui);letter-spacing:.12em;color:var(--text)}
+.chip{border:1px solid var(--line-hi);background:rgba(63,214,255,.1);color:var(--cyan);padding:.1rem .7rem;border-radius:999px;font:600 .8em var(--mono);letter-spacing:.08em}
+.chip.live{border-color:var(--green);color:var(--green);background:rgba(56,224,123,.1)}
+
+/* panels */
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);gap:1rem;align-items:stretch}
+.col{display:flex;flex-direction:column;gap:1rem;min-width:0}
+.bottom{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-top:1rem}
+.panel{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:.4rem;min-width:0;display:flex;flex-direction:column;backdrop-filter:blur(2px)}
+.panel>h2{margin:0;padding:.55rem .9rem;font:700 1.1em var(--ui);letter-spacing:.04em;color:#e3f6ff;
+  background:linear-gradient(90deg,rgba(40,140,205,.42),rgba(40,140,205,.04));clip-path:polygon(0 0,95% 0,98% 100%,0 100%);display:flex;align-items:center;gap:.6rem;border-radius:.35rem .35rem 0 0}
+.panel>h2 .chip{margin-left:auto;margin-right:1.8rem}
+.pb{padding:.75rem .9rem .9rem;display:flex;flex-direction:column;gap:.8rem;flex:1;min-width:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:.9rem 1.1rem}
+.lbl{font:700 1.1em var(--ui);letter-spacing:.04em;color:#e3f6ff}
+.sub{font:400 .88em var(--mono);color:var(--dim);margin-top:.1rem;letter-spacing:.02em}
+canvas{display:block;width:100%}
+.cv{height:4.6rem;margin-top:.4rem}
+.bar{height:.55rem;border-radius:2px;background:rgba(79,227,255,.12);border:1px solid rgba(79,227,255,.25);overflow:hidden;position:relative}
+.bar>i{display:block;height:100%;width:calc(var(--v,50) * 1%);background:linear-gradient(90deg,#1b7fb8,var(--cyan));transition:width .8s}
+.bar.warn>i{background:linear-gradient(90deg,#1b7fb8,var(--cyan) 70%,var(--amber))}
+.bar.ok>i{background:linear-gradient(90deg,#1b7fb8,var(--teal),#a3ff9a)}
+.rows{display:flex;flex-direction:column;gap:.55rem}
+.rows .r{display:grid;grid-template-columns:1fr;gap:.25rem}
+.mono{font-family:var(--mono)}
+
+/* processes */
+.proc{display:grid;grid-template-columns:1fr 1fr;gap:1rem 1.2rem}
+.pl{display:flex;flex-direction:column;gap:.7rem}
+.pi{display:grid;grid-template-columns:2.6rem 1fr;gap:.7rem;align-items:center}
+.pi .ico{width:2.6rem;height:2.6rem;border:1px solid var(--line);border-radius:.45rem;background:rgba(14,60,100,.5);display:grid;place-items:center;color:var(--cyan)}
+.pi .ico svg{width:1.5rem;height:1.5rem}
+.pi .n{font:700 1.05em var(--ui);margin-bottom:.25rem;letter-spacing:.03em}
+.pi .n em{font-style:normal;color:var(--green)}
+.mini{display:grid;grid-template-columns:1fr 5.5rem;gap:.6rem;align-items:center;font:500 .98em var(--mono);color:var(--text)}
+.mini .bar{height:.45rem}
+
+/* core */
+.col-c{display:flex;flex-direction:column;min-width:0}
+.card{position:relative;z-index:2;align-self:center;width:min(86%,30rem);background:rgba(6,26,48,.9);border:1px solid var(--line);border-radius:.35rem;padding:.7rem .9rem .8rem;box-shadow:0 0 1.4rem rgba(3,10,20,.9)}
+.card h3{margin:0;font:700 1.2em var(--ui);letter-spacing:.04em;color:#e3f6ff}
+.card small{display:block;font:400 .85em var(--mono);color:var(--dim);margin-bottom:.4rem}
+.card .big{font:500 2em var(--mono);color:var(--cyan);text-shadow:0 0 .5rem rgba(79,227,255,.5)}
+.trow{display:grid;grid-template-columns:auto 1fr auto;gap:.8rem;align-items:center;margin-bottom:.6rem}
+.trow canvas{height:2rem}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:.7rem;align-items:center;font:500 .95em var(--mono);margin-bottom:.4rem}
+.kv2{display:flex;justify-content:space-between;gap:.5rem;font:500 .95em var(--mono);flex-wrap:wrap}
+.card em{font-style:normal;color:var(--amber)}
+.kv em.c{color:var(--cyan)}
+.tk{display:grid;grid-template-columns:1fr auto;gap:.8rem;align-items:center;margin:.4rem 0}
+.tk canvas{height:2.4rem}
+.ring{--p:70;width:2.4rem;height:2.4rem;border-radius:50%;background:conic-gradient(var(--cyan) calc(var(--p)*1%),rgba(79,227,255,.15) 0);display:grid;place-items:center;position:relative}
+.ring::after{content:"";position:absolute;inset:.35rem;border-radius:50%;background:#071a30}
+.ring svg{position:relative;z-index:1;width:1rem;height:1rem;color:var(--amber)}
+.core{position:relative;aspect-ratio:1/1;width:100%;margin:-4.2rem 0;z-index:1;--glow:calc(.25 + var(--lvl) * .75)}
+.core canvas{position:absolute;inset:0;width:100%;height:100%}
+.mecha{position:absolute;left:50%;top:51%;width:46%;transform:translate(-50%,-50%);filter:drop-shadow(0 0 calc(.6rem + var(--lvl) * 1.4rem) rgba(47,243,208,calc(.25 + var(--lvl) * .6)))}
+.mecha svg,.mecha img{width:100%;height:auto;display:block}
+.mecha .mh-eye{filter:brightness(calc(.9 + var(--lvl) * 1.1))}
+.mecha .mh-vent{stroke:#2ff3d0;stroke-opacity:calc(.15 + var(--lvl) * .85)}
+
+/* news */
+.globe-box{position:relative;aspect-ratio:1.14/1;width:100%}
+.globe-box canvas{position:absolute;left:50%;top:50%;width:68%;aspect-ratio:1/1;height:auto;transform:translate(-50%,-50%)}
+.globe-box svg.links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tag{position:absolute;max-width:30%;background:rgba(10,52,88,.88);border:1px solid var(--line);border-radius:.3rem;padding:.3rem .5rem;font:600 .92em/1.15 var(--ui);letter-spacing:.02em;color:#e3f6ff}
+.tag b{display:block;color:var(--cyan);font-weight:700}
+.tag.ny{left:2%;top:22%}.tag.ld{left:36%;top:0}.tag.cai{right:2%;top:5%}.tag.tk{right:0;top:35%}.tag.sp{left:3%;bottom:6%}.tag.sy{right:2%;bottom:3%}
+
+/* markets / calendar */
+.mk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:.9rem;align-items:center}
+.mk .row{display:grid;grid-template-columns:5.2em 4.6em 1fr;gap:.4rem;font:500 .95em var(--mono);padding:.15rem 0}
+.up{color:var(--green)}.dn{color:var(--red)}
+.cal{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:1rem}
+.cal .g{display:grid;grid-template-columns:repeat(7,1fr);gap:.3rem .1rem;text-align:center;font:500 .95em var(--mono)}
+.cal .g .h{color:var(--dim)}
+.cal .g .d{padding:.12rem 0;border-radius:.2rem;color:var(--text)}
+.cal .g .d.out{opacity:0}
+.cal .g .d.today{background:var(--cyan);color:#031422;font-weight:700}
+.cal .g .d.ev{box-shadow:inset 0 0 0 1px var(--amber)}
+.ev-l{display:flex;flex-direction:column;gap:.3rem;font:500 .92em var(--mono)}
+.ev-l div{display:grid;grid-template-columns:3.6em 1fr;gap:.5rem}
+.ev-l b{color:var(--amber);font-weight:500}
+
+/* voice */
+.wave{height:9.5rem;border:1px solid rgba(63,214,255,.18);background:rgba(3,16,30,.55);border-radius:.25rem}
+.axis{display:flex;justify-content:space-between;font:400 .85em var(--mono);color:var(--dim);padding:.1rem .2rem 0}
+.state{font:600 .8em var(--mono);letter-spacing:.08em}
+.state.speaking{color:var(--teal);border-color:var(--teal)}
+.state.listening{color:var(--amber);border-color:var(--amber)}
+
+/* controls */
+.qa-g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.7rem}
+.qa{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;padding:1rem .3rem .8rem;border:1px solid var(--line);border-radius:.4rem;background:linear-gradient(180deg,rgba(20,86,138,.55),rgba(8,40,70,.65));font:700 1em var(--ui);letter-spacing:.04em;text-align:center;transition:.15s;color:#e3f6ff}
+.qa svg{width:2.3rem;height:2.3rem;color:#59b8f0}
+.qa:hover{border-color:var(--line-hi);box-shadow:0 0 1rem rgba(63,214,255,.35);transform:translateY(-1px)}
+.qa[aria-pressed="true"]{border-color:var(--amber);box-shadow:0 0 1rem rgba(255,178,62,.35)}
+.qa[aria-pressed="true"] svg{color:var(--amber)}
+
+/* mail */
+.mail{display:flex;flex-direction:column;font:500 .95em var(--mono);gap:.1rem;max-height:11rem;overflow:auto}
+.mail .m{display:grid;grid-template-columns:1.2em 9em 1fr auto;gap:.6rem;align-items:center;padding:.28rem 0;border-bottom:1px dashed rgba(63,214,255,.15)}
+.mail .m svg{width:1em;height:1em;color:var(--cyan)}
+.mail .m .s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.mail .m .f{color:var(--cyan);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mail .m .t{color:var(--dim)}
+.panel>h2 .ico-s{width:1.2em;height:1.2em;margin-left:.2rem;color:var(--cyan)}
+
+/* modal + chat */
+.ov[hidden],.toast[hidden]{display:none}
+.ov{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:rgba(1,6,14,.72);backdrop-filter:blur(5px)}
+.win{width:min(46rem,100%);max-height:min(44rem,100%);display:flex;flex-direction:column;background:linear-gradient(180deg,#08213d,#041528);border:1px solid var(--line-hi);border-radius:.6rem;box-shadow:0 0 3rem rgba(63,214,255,.25);font-size:15px;overflow:hidden}
+.win.sm{width:min(32rem,100%)}
+.wh{display:flex;align-items:center;gap:.8rem;padding:.7rem 1rem;background:linear-gradient(90deg,rgba(40,140,205,.45),rgba(40,140,205,.05));border-bottom:1px solid var(--line)}
+.wh h2{margin:0;font:700 1.15em var(--ui);letter-spacing:.06em;flex:1}
+.ib{background:transparent;border:1px solid var(--line);border-radius:.3rem;width:2.1rem;height:2.1rem;display:grid;place-items:center;color:var(--text)}
+.ib:hover{border-color:var(--line-hi);color:var(--cyan)}
+.ib svg{width:1.1rem;height:1.1rem}
+.ib[aria-pressed="false"]{opacity:.5}
+.cw{height:2.6rem;margin:.6rem 1rem 0;border:1px solid rgba(63,214,255,.18);background:rgba(3,16,30,.6);border-radius:.25rem}
+.log{flex:1;min-height:12rem;overflow:auto;padding:.9rem 1rem;display:flex;flex-direction:column;gap:.7rem}
+.msg{max-width:86%;padding:.55rem .8rem;border-radius:.45rem;font:500 1.05em/1.4 var(--ui);white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.user{align-self:flex-end;background:rgba(27,127,184,.35);border:1px solid var(--line)}
+.msg.ai{align-self:flex-start;background:rgba(10,44,76,.7);border:1px solid rgba(63,214,255,.3)}
+.msg.err{align-self:flex-start;background:rgba(255,91,107,.12);border:1px solid var(--red);color:#ffd2d7}
+.msg .who{display:block;font:600 .72em var(--mono);letter-spacing:.1em;color:var(--cyan);margin-bottom:.2rem}
+.dots i{display:inline-block;width:.45rem;height:.45rem;margin-right:.25rem;border-radius:50%;background:var(--cyan);animation:b 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+.cf{display:flex;gap:.6rem;padding:.7rem 1rem;border-top:1px solid var(--line);align-items:flex-end}
+.cf textarea{flex:1;resize:none;min-height:2.6rem;max-height:7rem;background:rgba(3,16,30,.8);border:1px solid var(--line);border-radius:.35rem;color:var(--text);font:500 1.05em var(--ui);padding:.55rem .7rem}
+.go{background:linear-gradient(180deg,#1f8ac7,#14609a);border:1px solid var(--line-hi);border-radius:.35rem;width:2.8rem;height:2.6rem;display:grid;place-items:center;color:#fff}
+.go svg{width:1.1rem;height:1.1rem}
+.go:disabled{opacity:.5;cursor:wait}
+.note{padding:0 1rem .7rem;font:400 .8em var(--mono);color:var(--dim)}
+.form{padding:1rem;display:grid;gap:.8rem;overflow:auto}
+.form label{display:grid;gap:.25rem;font:600 .9em var(--ui);letter-spacing:.05em;color:var(--dim)}
+.form input,.form select{background:rgba(3,16,30,.8);border:1px solid var(--line);border-radius:.3rem;color:var(--text);padding:.5rem .6rem;font:500 1em var(--mono)}
+.form .btns{display:flex;justify-content:flex-end;gap:.6rem}
+.btn{padding:.5rem 1.1rem;border-radius:.3rem;border:1px solid var(--line);background:rgba(20,86,138,.4);font:700 1em var(--ui);letter-spacing:.05em}
+.btn.p{border-color:var(--line-hi);background:linear-gradient(180deg,#1f8ac7,#14609a)}
+.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:80;background:#0b2d4f;border:1px solid var(--line-hi);border-radius:.4rem;padding:.6rem 1rem;font:600 14px var(--ui);max-width:min(32rem,92vw);box-shadow:0 0 1.4rem rgba(63,214,255,.3)}
+
+/* narrow screens: one column, core first */
+@media (max-width:980px){
+  .hud{font-size:13px;padding:.8rem}
+  .top{grid-template-columns:1fr}
+  .title-wrap{order:-1;margin-top:0;min-width:0;clip-path:none;background:none;padding:0}
+  .title{clip-path:none;border:1px solid var(--line-hi);padding:1rem}
+  .title h1{font-size:2.1em}
+  .page{display:flex;flex-direction:column;gap:1rem}
+  .main,.col,.col-c,.bottom{display:contents}
+  #pThink{order:1}#pCore{order:2}#pTok{order:3}#pVoice{order:4}#pCtl{order:5}#pHw{order:6}#pProc{order:7}#pNews{order:8}#pMkt{order:9}#pCal{order:10}#pMail{order:11}
+  .card{width:100%}
+  .core{margin:-1.5rem 0}
+  .qa-g{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .proc,.two,.cal,.mk{grid-template-columns:1fr}
+  .globe-box{aspect-ratio:auto;display:flex;flex-direction:column;gap:.6rem}
+  .globe-box canvas{position:static;transform:none;width:min(100%,18rem);margin:0 auto}
+  .globe-box svg.links{display:none}
+  .tag{position:static;max-width:none}
+  .tags{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+  .mail .m{grid-template-columns:1.2em 6em 1fr auto}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- MACHINA sprite sheet. Use: <svg><use href="machina-sprites.svg#ic-mic"/></svg> -->
+
+  <symbol id="ic-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/>
+  </symbol>
+  <symbol id="ic-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>
+  </symbol>
+  <symbol id="ic-wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+  </symbol>
+  <symbol id="ic-grid" viewBox="0 0 24 24" fill="currentColor">
+    <rect x="3" y="3" width="5" height="5" rx="1.2"/><rect x="9.5" y="3" width="5" height="5" rx="1.2"/><rect x="16" y="3" width="5" height="5" rx="1.2"/>
+    <rect x="3" y="9.5" width="5" height="5" rx="1.2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.2"/><rect x="16" y="9.5" width="5" height="5" rx="1.2"/>
+    <rect x="3" y="16" width="5" height="5" rx="1.2"/><rect x="9.5" y="16" width="5" height="5" rx="1.2"/><rect x="16" y="16" width="5" height="5" rx="1.2"/>
+  </symbol>
+  <symbol id="ic-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="6.6"/>
+    <path d="M12 2.4v3M12 18.6v3M2.4 12h3M18.6 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1"/>
+  </symbol>
+  <symbol id="ic-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>
+  </symbol>
+  <symbol id="ic-filter" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></symbol>
+  <symbol id="ic-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="ic-send" viewBox="0 0 24 24" fill="currentColor"><path d="M3 11.5 21 3l-8.5 18-2.2-7.3z"/></symbol>
+  <symbol id="ic-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></symbol>
+  <symbol id="ic-bolt" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="ic-speaker" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>
+  </symbol>
+  <symbol id="ic-stop" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+
+  <!-- process icons -->
+  <symbol id="ic-script" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="12.5" height="10.5" rx="4" fill="#3d8fd1"/>
+    <rect x="8.5" y="10.5" width="12.5" height="10.5" rx="4" fill="#f2c94c"/>
+    <circle cx="7.2" cy="6.6" r="1.1" fill="#0a2238"/><circle cx="16.8" cy="17.4" r="1.1" fill="#0a2238"/>
+  </symbol>
+  <symbol id="ic-voice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+    <path d="M3 11v2M6.5 8v8M10 5v14M13.5 8v8M17 10v4M20.5 11v2"/>
+  </symbol>
+  <symbol id="ic-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 10l3 3-3 3M12 16h5"/>
+  </symbol>
+  <symbol id="ic-database" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3 3 7 3s7-1.3 7-3v-6"/>
+  </symbol>
+  <symbol id="ic-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M6 12l3-3 2 3 3-4 4 3"/>
+  </symbol>
+
+  <!-- ORIGINAL mecha head (not a licensed character). Replace with your own render if you prefer. -->
+  <symbol id="mecha-head" viewBox="0 0 300 300">
+    <defs>
+      <linearGradient id="mh-steel" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#eaf6fb"/><stop offset=".55" stop-color="#9cc3d8"/><stop offset="1" stop-color="#5f8fae"/>
+      </linearGradient>
+      <linearGradient id="mh-steel2" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#bcdcea"/><stop offset="1" stop-color="#4b7894"/>
+      </linearGradient>
+      <linearGradient id="mh-dark" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#16435c"/><stop offset="1" stop-color="#0a2234"/>
+      </linearGradient>
+      <radialGradient id="mh-glow" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#e8fffb"/><stop offset=".45" stop-color="#2ff3d0"/><stop offset="1" stop-color="#2ff3d0" stop-opacity="0"/>
+      </radialGradient>
+      <g id="mh-half">
+        <!-- crown blade -->
+        <polygon points="84,34 128,86 114,98 70,66" fill="url(#mh-steel)" stroke="#e6c878" stroke-width="1.4" stroke-linejoin="round"/>
+        <!-- neck + shoulder -->
+        <polygon points="118,206 150,206 150,262 104,262" fill="url(#mh-dark)"/>
+        <polygon points="60,262 150,262 150,300 46,300" fill="url(#mh-steel2)" opacity=".85"/>
+        <path d="M112 222h38M108 236h42M104 250h46" stroke="#38d3ff" stroke-opacity=".35" stroke-width="2"/>
+        <!-- helmet -->
+        <polygon points="150,62 118,70 96,96 92,140 104,176 150,190" fill="url(#mh-steel)" stroke="#c8e6f3" stroke-width="1.2" stroke-linejoin="round"/>
+        <polygon points="150,70 124,78 108,100 150,108" fill="#ffffff" opacity=".35"/>
+        <!-- visor -->
+        <polygon points="150,116 104,120 98,140 112,152 150,148" fill="#0b2a3a" stroke="#38d3ff" stroke-width="1" stroke-linejoin="round"/>
+        <polygon class="mh-eye" points="147,126 112,128 107,138 118,143 147,139" fill="#2ff3d0"/>
+        <!-- cheek + chin -->
+        <polygon points="104,176 92,140 68,152 72,188 108,208 130,206" fill="url(#mh-steel2)" stroke="#c8e6f3" stroke-width="1.2" stroke-linejoin="round"/>
+        <polygon points="150,190 104,176 130,206 150,216" fill="url(#mh-steel)" stroke="#c8e6f3" stroke-width="1.2" stroke-linejoin="round"/>
+        <path class="mh-vent" d="M146 194v16M138 192v16M130 190v14" stroke="#0b2a3a" stroke-width="3" stroke-linecap="round"/>
+        <!-- ear pod -->
+        <circle cx="82" cy="140" r="12" fill="#0b2a3a" stroke="#38d3ff" stroke-width="1.4"/>
+        <circle class="mh-eye" cx="82" cy="140" r="5" fill="#2ff3d0"/>
+        <path d="M92 108l-14 22" stroke="#e6c878" stroke-width="1.6" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <use href="#mh-half"/>
+    <use href="#mh-half" transform="translate(300 0) scale(-1 1)"/>
+    <!-- center crest -->
+    <polygon points="150,6 164,80 136,80" fill="url(#mh-steel)" stroke="#e6c878" stroke-width="1.4" stroke-linejoin="round"/>
+    <polygon points="150,86 164,94 164,110 150,118 136,110 136,94" fill="#0b2a3a" stroke="#38d3ff" stroke-width="1.2"/>
+    <circle class="mh-eye" cx="150" cy="102" r="14" fill="url(#mh-glow)"/>
+    <polygon class="mh-eye" points="150,95 156,99 156,106 150,110 144,106 144,99" fill="#2ff3d0"/>
+  </symbol>
+</svg>
+
+
+<div class="shell"><div class="hud">
+ <header class="top">
+  <div class="side">
+   <span>STATUS: <b id="stTxt">OPTIMAL</b> // <b id="stPct">100%</b> ONLINE</span>
+   <button class="chip" id="modeChip" type="button" title="Abrir configurações">MODO DEMO</button>
+   <span id="clk">--:-- --</span><span id="dt">--/--/----</span>
+  </div>
+  <div class="title-wrap"><div class="title"><h1>M.A.C.H.I.N.A.</h1><p>A.I. COGNITIVE ENGINE // PC SYSTEM OVERVIEW</p></div></div>
+  <div class="side"><span>ENCRYPTION CODE: <b id="enc">09AXSK2S</b></span><span>LEVEL 5 CLEARANCE</span></div>
+ </header>
+
+ <div class="page">
+ <div class="main">
+  <div class="col">
+   <section class="panel" id="pHw"><h2>PC HARDWARE - SYSTEM TELEMETRY</h2>
+    <div class="pb"><div class="two">
+     <div><div class="lbl">RAM</div><div class="sub" id="ramTx">-- // DDR5</div><canvas class="cv" id="cRam"></canvas></div>
+     <div><div class="lbl">VRAM</div><div class="sub" id="vramTx">-- // GPU MEMORY</div><canvas class="cv" id="cVram"></canvas></div>
+     <div><div class="lbl">PROCESSES</div><div class="sub" id="thrTx">ACTIVE THREADS: -- // CPU LOAD --</div><canvas class="cv" id="cThr"></canvas></div>
+     <div class="rows">
+      <div class="r"><div class="lbl">TEMPERATURE</div><div class="bar warn" id="tCpu"><i></i></div><div class="bar warn" id="tGpu"><i></i></div><div class="sub" id="tTx">CPU -- // GPU --</div></div>
+      <div class="r" style="margin-top:.5rem"><div class="lbl">DISK / STORAGE</div><div id="disks" class="rows"></div></div>
+     </div>
+    </div></div>
+   </section>
+   <section class="panel" id="pProc" style="flex:1"><h2>ACTIVE PROCESSES &amp; MECHA FRAME</h2>
+    <div class="pb"><div class="proc">
+     <div class="pl" id="procL"></div>
+     <div class="rows">
+      <div class="lbl">RUNNING PROCESSES</div><div class="rows" id="procR"></div>
+      <canvas id="cAct" style="height:4.2rem;margin-top:.3rem"></canvas>
+      <div class="lbl" style="margin-top:.3rem">GPU SYNAPTIC LOAD</div><div class="rows" id="gpuL"></div>
+     </div>
+    </div></div>
+   </section>
+  </div>
+
+  <div class="col-c">
+   <section class="card" id="pThink"><h3>TEMPO GASTO PENSANDO</h3><small>THINKING TIME // COGNITIVE PROCESS</small>
+    <div class="trow"><b class="big" id="tt">00:03.48s</b><canvas id="cTw"></canvas><svg width="22" height="22" style="color:var(--cyan)"><use href="#ic-list"/></svg></div>
+    <div class="kv"><span>REASONING DEPTH // <em id="rd">92%</em></span><div class="bar ok" id="rdb" style="--v:92"><i></i></div></div>
+    <div class="kv2"><span>THOUGHT CYCLES // <em id="tc">4,612</em></span><span>LATENCY: <em id="lt">558ms</em></span></div>
+   </section>
+   <div class="core" id="pCore"><canvas id="net" aria-hidden="true"></canvas><div class="mecha" id="mecha"><svg viewBox="0 0 300 300" role="img" aria-label="Cabeça do robô Machina"><use href="#mecha-head"/></svg></div></div>
+   <section class="card" id="pTok"><h3>INFORMAÇÃO DE TOKENS DE IA GASTOS</h3><small>AI TOKEN CONS. // CONSUMPTION</small>
+    <div class="kv2" style="margin-bottom:.2rem"><span>TOTAL TOKENS: <em id="tTot">15,420</em> // INPUT: <em class="c" id="tIn" style="color:var(--cyan)">12,540</em> // OUTPUT: <em id="tOut">2,880</em></span></div>
+    <div class="tk"><canvas id="cTok"></canvas><div class="ring" id="ring"><svg><use href="#ic-bolt"/></svg></div></div>
+    <div class="kv2"><span>TOKEN RATE // <em id="tRate">412 T/s</em></span><span>EFFICIENCY: <em id="tEff">97.4%</em></span></div>
+   </section>
+  </div>
+
+  <div class="col">
+   <section class="panel" id="pNews"><h2>GLOBAL NEWS TELEMETRY &amp; WORLD MATRIX<span class="chip">DEMO</span></h2>
+    <div class="pb"><div class="globe-box" id="gbox">
+     <svg class="links" viewBox="0 0 100 100" preserveAspectRatio="none"><g stroke="rgba(79,227,255,.55)" stroke-width=".35" fill="none" vector-effect="non-scaling-stroke">
+      <path d="M22 33 L33 40"/><path d="M44 13 L47 28"/><path d="M80 15 L66 32"/><path d="M82 45 L70 45"/><path d="M26 80 L36 68"/><path d="M80 82 L68 68"/></g></svg>
+     <canvas id="globe" aria-label="Globo holográfico"></canvas>
+     <div class="tags" id="tags" style="display:contents"></div>
+    </div></div>
+   </section>
+   <section class="panel" id="pMkt"><h2>GLOBAL FINANCIAL MARKETS // STOCK EXCHANGE<span class="chip">DEMO</span></h2>
+    <div class="pb"><div class="mk"><div id="mkRows"></div><canvas id="cMk" style="height:7rem"></canvas></div></div>
+   </section>
+   <section class="panel" id="pCal"><h2>CALENDAR &amp; SCHEDULE // IMPORTANT EVENTS<span class="chip">DEMO</span></h2>
+    <div class="pb"><div class="cal"><div class="g" id="calG"></div><div class="ev-l" id="evL"></div></div></div>
+   </section>
+  </div>
+ </div>
+
+ <div class="bottom">
+  <section class="panel" id="pVoice"><h2>MACHINA VOICE INTERACTION: SPEAKING // LISTENING<span class="chip state" id="vState">IDLE</span></h2>
+   <div class="pb" style="gap:.3rem"><canvas class="wave" id="cWave"></canvas><div class="axis" id="axis"></div></div>
+  </section>
+  <section class="panel" id="pCtl"><h2>QUICK ACCESS PROTOCOLS &amp; INTERACTIVE CONTROLS</h2>
+   <div class="pb"><div class="qa-g">
+    <button class="qa" type="button" data-act="voice" aria-pressed="false"><svg><use href="#ic-mic"/></svg>VOICE CHAT</button>
+    <button class="qa" type="button" data-act="text"><svg><use href="#ic-chat"/></svg>TEXT CHAT</button>
+    <button class="qa" type="button" data-act="repair"><svg><use href="#ic-wrench"/></svg>AUTO-REPAIR</button>
+    <button class="qa" type="button" data-act="apps"><svg><use href="#ic-grid"/></svg>INTERNAL APPS</button>
+    <button class="qa" type="button" data-act="settings"><svg><use href="#ic-gear"/></svg>SETTINGS</button>
+   </div></div>
+  </section>
+  <section class="panel" id="pMail"><h2>EMAIL INBOX // COMMUNICATIONS<span class="chip">DEMO</span><svg class="ico-s" style="margin-left:0"><use href="#ic-mail"/></svg></h2>
+   <div class="pb"><div class="mail" id="mail"></div></div>
+  </section>
+ </div>
+ </div>
+</div></div>
+
+<!-- chat popup -->
+<div class="ov" id="chatOv" hidden>
+ <div class="win" role="dialog" aria-modal="true" aria-labelledby="chatT">
+  <div class="wh"><svg width="20" height="20" style="color:var(--cyan)"><use href="#ic-chat"/></svg><h2 id="chatT">MACHINA // TEXT CHAT</h2>
+   <button class="ib" id="ttsBtn" type="button" aria-pressed="true" title="Falar respostas (Kokoro)"><svg><use href="#ic-speaker"/></svg></button>
+   <button class="ib" id="stopBtn" type="button" title="Parar fala"><svg><use href="#ic-stop"/></svg></button>
+   <button class="ib" id="chatX" type="button" title="Fechar (Esc)"><svg><use href="#ic-close"/></svg></button></div>
+  <canvas class="cw" id="cChat"></canvas>
+  <div class="log" id="log" aria-live="polite"></div>
+  <form class="cf" id="chatF"><textarea id="chatIn" rows="1" placeholder="Fale com a Machina…" aria-label="Mensagem"></textarea>
+   <button class="go" id="sendB" type="submit" title="Enviar"><svg><use href="#ic-send"/></svg></button></form>
+  <div class="note" id="chatNote"></div>
+ </div>
+</div>
+
+<!-- settings popup -->
+<div class="ov" id="setOv" hidden>
+ <div class="win sm" role="dialog" aria-modal="true" aria-labelledby="setT">
+  <div class="wh"><svg width="20" height="20" style="color:var(--cyan)"><use href="#ic-gear"/></svg><h2 id="setT">SETTINGS // CONEXÕES</h2>
+   <button class="ib" id="setX" type="button" title="Fechar"><svg><use href="#ic-close"/></svg></button></div>
+  <form class="form" id="setF">
+   <label>MODO<select id="fMode"><option value="demo">Demo (respostas e voz simuladas)</option><option value="live">Live (OpenJarvis + Kokoro)</option></select></label>
+   <label>URL DO OPENJARVIS<input id="fJ" type="text" autocomplete="off" spellcheck="false"></label>
+   <label>CAMINHO DO CHAT<input id="fP" type="text" autocomplete="off" spellcheck="false"></label>
+   <label>MODELO<input id="fM" type="text" autocomplete="off" spellcheck="false"></label>
+   <label>URL DO KOKORO<input id="fK" type="text" autocomplete="off" spellcheck="false"></label>
+   <label>VOZ DO KOKORO<input id="fV" type="text" autocomplete="off" spellcheck="false"></label>
+   <div class="btns"><button class="btn" type="button" id="setC">Cancelar</button><button class="btn p" type="submit">Salvar</button></div>
+  </form>
+ </div>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const css=getComputedStyle(document.documentElement);
+const C=n=>css.getPropertyValue(n).trim();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pad=(n,l=2)=>String(n).padStart(l,'0');
+
+/* ---------- config (pode ser sobrescrito por window.MACHINA_CONFIG antes deste script) ---------- */
+const isLocal=location.protocol==='file:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const DEF={mode:isLocal?'live':'demo',jarvisUrl:'http://127.0.0.1:8000',chatPath:'/v1/chat/completions',model:'default',
+  ttsUrl:'http://127.0.0.1:8880',voice:'pf_dora',avatarSrc:'',
+  system:'Você é a Machina, assistente de IA local. Responda em português do Brasil, de forma curta e clara.'};
+let cfg=Object.assign({},DEF,window.MACHINA_CONFIG||{});
+try{const s=JSON.parse(localStorage.getItem('machina.cfg')||'null');if(s)Object.assign(cfg,s)}catch(e){}
+const saveCfg=()=>{try{localStorage.setItem('machina.cfg',JSON.stringify({mode:cfg.mode,jarvisUrl:cfg.jarvisUrl,chatPath:cfg.chatPath,model:cfg.model,ttsUrl:cfg.ttsUrl,voice:cfg.voice}))}catch(e){}};
+
+/* ---------- dados do painel (D). MACHINA.update(patch) troca valores simulados por reais ---------- */
+const D={
+  status:'OPTIMAL',pct:100,
+  ram:[13.4,32],vram:[11.0,16],cpu:34,threads:130,tCpu:58,tGpu:64,
+  disks:[['SSD 1 (C:)',[478,1000]],['SSD 2 (D:)',[1190,2000]],['HDD 3 (E:)',[1900,2000]]],
+  procs:[['python.exe','ACTIVE','ic-script',72],['voice_sys.exe','','ic-voice',58],['compiler.exe','','ic-terminal',64],['data_core.exe','','ic-database',38],['sys_monitor.exe','','ic-monitor',30]],
+  running:[['jarvis_core',66],['kokoro_tts',58],['ollama_serve',34],['gpu_render',22],['net_daemon',18]],
+  gpu:[['CORE',22],['MEM',22],['ENC',23]],
+  think:{depth:92,cycles:4612,latency:558,last:3480},
+  tokens:{input:12540,output:2880,rate:412,eff:97.4},
+  markets:[['IBOV',1.58,128456],['S&P 500',0.85,5182],['NASDAQ',-0.44,18230],['BTC/USD',1.7,98650],['USD/BRL',-0.25,5.42]],
+  news:[['ny','NEW YORK','AI Summit opens'],['ld','LONDON','Global Digital Accord'],['cai','CAIRO','Fiber infrastructure upgrade'],['tk','TOKYO','Quantum computing milestone'],['sp','SÃO PAULO','Tech hub expansion'],['sy','SYDNEY','Regional cyber resilience']],
+  mail:[['machina_command','Instalar patch de segurança do sistema','01:25'],['sys_monitor','Calibração do sistema concluída','01:35'],['ai_updates','Novo modelo local disponível','16:45'],['security','Nível de acesso e segurança atualizado','03:15'],['scheduler','Backup semanal agendado','02:15'],['maintenance','Rotina de manutenção concluída','07:40']],
+  events:[['09:00','Standup do projeto'],['11:30','Revisão de código'],['14:50','Entrega da sprint'],['16:00','Backup dos modelos'],['18:30','Planejamento da semana']],
+  evDays:[3,10,17,22,28]
+};
+const live=new Set();
+const series=(n,v,j)=>Array.from({length:n},()=>clamp(v+rnd(-j,j),0,1));
+const H={ram:series(40,.42,.04),vram:series(40,.68,.05),thr:series(40,.4,.25),act:series(36,.4,.3),tok:series(44,.5,.3),mk:Array.from({length:34},()=>0)};
+let px=50;const cndl=H.mk.map(()=>{const o=px,c=clamp(o+rnd(-6,7),12,90);px=c;return{o,c,h:Math.max(o,c)+rnd(0,4),l:Math.min(o,c)-rnd(0,4)}});
+
+/* ---------- canvas helpers ---------- */
+function fit(c){const r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);const w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,h);return[x,w,h,d]}
+function grid(x,w,h,d,cx=8,cy=4){x.strokeStyle='rgba(79,227,255,.12)';x.lineWidth=d;x.beginPath();for(let i=1;i<cy;i++){const y=Math.round(h*i/cy);x.moveTo(0,y);x.lineTo(w,y)}for(let i=1;i<cx;i++){const xx=Math.round(w*i/cx);x.moveTo(xx,0);x.lineTo(xx,h)}x.stroke()}
+function area(c,data,color=C('--cyan'),fill=true){const[x,w,h,d]=fit(c);grid(x,w,h,d);const n=data.length;const p=data.map((v,i)=>[i/(n-1)*w,h-2*d-v*(h-4*d)]);
+  if(fill){const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(79,227,255,.38)');g.addColorStop(1,'rgba(79,227,255,.02)');x.beginPath();x.moveTo(0,h);p.forEach(q=>x.lineTo(q[0],q[1]));x.lineTo(w,h);x.closePath();x.fillStyle=g;x.fill()}
+  x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.strokeStyle=color;x.lineWidth=1.6*d;x.lineJoin='round';x.stroke();
+  const e=p[n-1];x.beginPath();x.arc(e[0]-2*d,e[1],2.6*d,0,7);x.fillStyle='#fff';x.fill()}
+function bars(c,data,hot=.75){const[x,w,h,d]=fit(c);const n=data.length,bw=w/n;data.forEach((v,i)=>{const bh=Math.max(2*d,v*(h-2*d));x.fillStyle=v>hot?C('--amber'):'rgba(79,227,255,.75)';x.fillRect(i*bw+bw*.18,h-bh,bw*.64,bh)});}
+function candles(c,data){const[x,w,h,d]=fit(c);grid(x,w,h,d,6,3);const n=data.length,bw=w/n;data.forEach((k,i)=>{const up=k.c>=k.o;x.strokeStyle=x.fillStyle=up?C('--green'):C('--red');const cx=i*bw+bw/2,Y=v=>h-(v/100)*h;x.lineWidth=d;x.beginPath();x.moveTo(cx,Y(k.h));x.lineTo(cx,Y(k.l));x.stroke();x.fillRect(cx-bw*.3,Math.min(Y(k.o),Y(k.c)),bw*.6,Math.max(d,Math.abs(Y(k.o)-Y(k.c))))})}
+function spark(c){const[x,w,h,d]=fit(c);x.beginPath();for(let i=0;i<w;i+=2*d){const t=i/w,v=Math.sin(t*38+perf*.004)*Math.sin(t*7)*(.25+.55*(think.on?1:.35));const y=h/2+v*h*.42;i?x.lineTo(i,y):x.moveTo(i,y)}x.strokeStyle=C('--cyan');x.lineWidth=1.4*d;x.stroke()}
+
+/* ---------- render do DOM ---------- */
+const fmt=n=>Math.round(n).toLocaleString('pt-BR');
+const barH=(id,v)=>{const e=typeof id==='string'?$(id):id;e.style.setProperty('--v',clamp(v,0,100))};
+function render(){
+  $('#stTxt').textContent=D.status;$('#stPct').textContent=D.pct+'%';
+  $('#ramTx').textContent=`${D.ram[0].toFixed(1)} / ${D.ram[1]} GB // DDR5`;
+  $('#vramTx').textContent=`${D.vram[0].toFixed(1)} / ${D.vram[1]} GB // GPU MEMORY`;
+  $('#thrTx').textContent=`ACTIVE THREADS: ${D.threads} // CPU LOAD ${Math.round(D.cpu)}%`;
+  barH('#tCpu',D.tCpu);barH('#tGpu',D.tGpu);$('#tTx').textContent=`CPU ${Math.round(D.tCpu)}°C // GPU ${Math.round(D.tGpu)}°C`;
+  $('#disks').innerHTML=D.disks.map(([n,[u,t]])=>`<div class="r"><div class="sub" style="margin:0;color:var(--text)">${n}: ${u>=1000?(u/1000).toFixed(1)+' TB':Math.round(u)+' GB'} / ${t>=1000?(t/1000)+' TB':t+' GB'}</div><div class="bar" style="--v:${u/t*100}"><i></i></div></div>`).join('');
+  $('#procL').innerHTML=D.procs.map(([n,s,ic,v])=>`<div class="pi"><div class="ico"><svg><use href="#${ic}"/></svg></div><div><div class="n">${n.toUpperCase()}${s?` // <em>${s}</em>`:''}</div><div class="bar ${v>60?'ok':''}" style="--v:${v}"><i></i></div></div></div>`).join('');
+  $('#procR').innerHTML=D.running.map(([n,v])=>`<div class="mini"><span>${n}</span><div class="bar" style="--v:${v}"><i></i></div></div>`).join('');
+  $('#gpuL').innerHTML=D.gpu.map(([n,v])=>`<div class="mini" style="grid-template-columns:3em 1fr 2.6em"><span>${n}</span><div class="bar" style="--v:${v}"><i></i></div><span>${Math.round(v)}%</span></div>`).join('');
+  $('#rd').textContent=D.think.depth+'%';barH('#rdb',D.think.depth);$('#tc').textContent=fmt(D.think.cycles);$('#lt').textContent=Math.round(D.think.latency)+'ms';
+  const t=D.tokens,tot=t.input+t.output;$('#tTot').textContent=fmt(tot);$('#tIn').textContent=fmt(t.input);$('#tOut').textContent=fmt(t.output);$('#tRate').textContent=Math.round(t.rate)+' T/s';$('#tEff').textContent=t.eff.toFixed(1)+'%';$('#ring').style.setProperty('--p',t.eff);
+  $('#mkRows').innerHTML=D.markets.map(([n,p,v])=>`<div class="row"><span>${n}</span><span class="${p>=0?'up':'dn'}">${p>=0?'+':''}${p.toFixed(2)}%</span><span>[${v>1000?fmt(v):v.toFixed(2)}]</span></div>`).join('');
+  $('#tags').innerHTML=D.news.map(([k,c,t])=>`<div class="tag ${k}"><b>${c}:</b>${t}</div>`).join('');
+  $('#mail').innerHTML=D.mail.map(([f,s,t])=>`<div class="m"><svg><use href="#ic-mail"/></svg><span class="f">${f.toUpperCase()}</span><span class="s">${s}</span><span class="t">${t}</span></div>`).join('');
+  $('#evL').innerHTML=D.events.map(([t,s])=>`<div><b>${t}</b><span>${s}</span></div>`).join('');
+}
+function calendar(){const n=new Date(),y=n.getFullYear(),m=n.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();
+  let h=['D','S','T','Q','Q','S','S'].map(s=>`<span class="h">${s}</span>`).join('');
+  for(let i=0;i<first;i++)h+='<span class="d out">0</span>';
+  for(let d=1;d<=days;d++)h+=`<span class="d${d===n.getDate()?' today':''}${D.evDays.includes(d)?' ev':''}">${d}</span>`;
+  $('#calG').innerHTML=h}
+function clock(){const n=new Date();$('#clk').textContent=n.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});$('#dt').textContent=n.toLocaleDateString('pt-BR')}
+
+/* ---------- simulação de telemetria (1 Hz) ---------- */
+const walk=(a,v,j)=>{a.push(clamp(v+rnd(-j,j),0,1));a.shift()};
+function tick(){
+  const sim=k=>!live.has(k);
+  if(sim('ram')){D.ram[0]=clamp(D.ram[0]+rnd(-.15,.17),10,22)}
+  if(sim('vram')){D.vram[0]=clamp(D.vram[0]+rnd(-.12,.14),8,14)}
+  if(sim('cpu')){D.cpu=clamp(D.cpu+rnd(-6,6),12,85);D.threads=Math.round(clamp(D.threads+rnd(-4,4),100,170))}
+  if(sim('temp')){D.tCpu=clamp(D.tCpu+rnd(-2,2),45,78);D.tGpu=clamp(D.tGpu+rnd(-2,2),48,82)}
+  if(sim('procs'))D.procs.forEach(p=>p[3]=clamp(p[3]+rnd(-8,8),15,90));
+  if(sim('running'))D.running.forEach(p=>p[1]=clamp(p[1]+rnd(-8,8),8,90));
+  if(sim('gpu'))D.gpu.forEach(p=>p[1]=clamp(p[1]+rnd(-3,3),8,60));
+  if(sim('markets'))D.markets.forEach(m=>{m[1]=clamp(m[1]+rnd(-.12,.12),-3,3)});
+  if(sim('think')&&!think.on){D.think.depth=Math.round(clamp(D.think.depth+rnd(-2,2),84,97));D.think.cycles+=Math.round(rnd(0,6))}
+  if(sim('tokens')&&!think.on){D.tokens.rate=clamp(D.tokens.rate+rnd(-14,14),300,520);D.tokens.eff=clamp(D.tokens.eff+rnd(-.2,.2),94,99.5)}
+  walk(H.ram,D.ram[0]/D.ram[1],.03);walk(H.vram,D.vram[0]/D.vram[1],.03);walk(H.thr,D.cpu/100,.18);walk(H.act,.4,.4);walk(H.tok,speaking?.8:.45,.3);
+  const last=cndl[cndl.length-1].c,c=clamp(last+rnd(-6,7),12,90);cndl.push({o:last,c,h:Math.max(last,c)+rnd(0,4),l:Math.min(last,c)-rnd(0,4)});cndl.shift();
+  render();drawCharts();
+}
+function drawCharts(){area($('#cRam'),H.ram);area($('#cVram'),H.vram);area($('#cThr'),H.thr,C('--cyan'),false);bars($('#cAct'),H.act);bars($('#cTok'),H.tok,.8);candles($('#cMk'),cndl)}
+
+/* ---------- áudio: analisador compartilhado (TTS real ou simulado) ---------- */
+let ctx,analyser,master,mediaSrc,speaking=false,listening=false,perf=0,lvl=0;
+const audioEl=new Audio();audioEl.preload='auto';
+function ensureAudio(){
+  if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();analyser=ctx.createAnalyser();analyser.fftSize=1024;analyser.smoothingTimeConstant=.4;master=ctx.createGain();analyser.connect(master);master.connect(ctx.destination)}
+  if(ctx.state==='suspended')ctx.resume();
+  master.gain.value=cfg.mode==='demo'?0:1;
+  if(cfg.mode!=='demo'&&!mediaSrc){mediaSrc=ctx.createMediaElementSource(audioEl);mediaSrc.connect(analyser)}
+}
+const buf=new Uint8Array(1024);
+function peak(){if(!analyser||!speaking)return 0;analyser.getByteTimeDomainData(buf);let m=0;for(let i=buf.length-480;i<buf.length;i++){const v=Math.abs(buf[i]-128)/128;if(v>m)m=v}return m}
+let stopDemo=null;
+function setSpeaking(v){speaking=v;vstate()}
+function stopSpeaking(){audioEl.pause();if(stopDemo){stopDemo();stopDemo=null}setSpeaking(false)}
+audioEl.addEventListener('ended',()=>setSpeaking(false));audioEl.addEventListener('pause',()=>{if(audioEl.ended||audioEl.currentTime===0||audioEl.paused)setSpeaking(false)});
+function demoSpeak(text){return new Promise(res=>{
+  const dur=clamp(text.length*.055,1.2,9),t0=ctx.currentTime+.03;
+  const osc=ctx.createOscillator();osc.type='sawtooth';osc.frequency.setValueAtTime(120,t0);
+  for(let t=0;t<dur;t+=.18)osc.frequency.linearRampToValueAtTime(rnd(95,165),t0+t);
+  const f1=ctx.createBiquadFilter(),f2=ctx.createBiquadFilter();f1.type=f2.type='bandpass';f1.frequency.value=700;f2.frequency.value=1800;f1.Q.value=f2.Q.value=4;
+  const env=ctx.createGain();env.gain.setValueAtTime(0,t0);
+  let t=0;while(t<dur){const s=rnd(.11,.24);env.gain.linearRampToValueAtTime(rnd(.3,.62),t0+t+.03);env.gain.linearRampToValueAtTime(.05,t0+t+s);t+=s+(Math.random()<.15?.2:.02)}
+  env.gain.linearRampToValueAtTime(0,t0+dur+.05);
+  osc.connect(f1);osc.connect(f2);f1.connect(env);f2.connect(env);env.connect(analyser);osc.start(t0);osc.stop(t0+dur+.1);
+  setSpeaking(true);
+  stopDemo=()=>{try{osc.stop()}catch(e){}};
+  osc.onended=()=>{setSpeaking(false);res()}})}
+async function speak(text){
+  stopSpeaking();ensureAudio();
+  if(cfg.mode==='demo')return demoSpeak(text);
+  const r=await fetch(cfg.ttsUrl.replace(/\/$/,'')+'/v1/audio/speech',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'kokoro',input:text,voice:cfg.voice,response_format:'mp3',speed:1})});
+  if(!r.ok)throw new Error('Kokoro respondeu '+r.status);
+  const blob=await r.blob();audioEl.src=URL.createObjectURL(blob);setSpeaking(true);
+  try{await audioEl.play()}catch(e){setSpeaking(false);throw e}
+}
+
+/* ---------- forma de onda (histórico de amplitude) ---------- */
+const hist=[];let hTick=0;
+function pushLevel(){
+  let v;
+  if(speaking)v=peak();else if(listening)v=.06+.22*Math.abs(Math.sin(perf*.006))*Math.random();else v=.012+Math.random()*.02;
+  hist.push(v);
+  lvl+=(Math.max(speaking?v:0,listening?.2:0)-lvl)*.25;
+  document.documentElement.style.setProperty('--lvl',lvl.toFixed(3));
+}
+function drawWave(c,thick){
+  const[x,w,h,d]=fit(c),bw=(thick?3:4)*d,n=Math.floor(w/bw);
+  while(hist.length>400)hist.shift();
+  const mid=h/2;x.strokeStyle='rgba(79,227,255,.25)';x.lineWidth=d;x.beginPath();x.moveTo(0,mid);x.lineTo(w,mid);x.stroke();
+  const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#b9f6ff');g.addColorStop(.5,'#3fb8e8');g.addColorStop(1,'#b9f6ff');x.fillStyle=g;
+  for(let i=0;i<n;i++){const v=hist[hist.length-n+i]??.01;const bh=Math.max(1.5*d,Math.min(1,v*1.7)*(h*.46));x.fillRect(i*bw,mid-bh,bw*.55,bh*2)}
+}
+function axis(){const c=$('#cWave'),n=Math.floor(c.getBoundingClientRect().width/4),s=n/30;$('#axis').innerHTML=Array.from({length:6},(_,i)=>`<span>${i===5?'AGORA':'-'+(s*(1-i/5)).toFixed(0)+'s'}</span>`).join('')}
+function vstate(){const e=$('#vState');e.className='chip state'+(speaking?' speaking':listening?' listening':'');e.textContent=speaking?'SPEAKING':listening?'LISTENING':'IDLE'}
+
+/* ---------- núcleo neural ---------- */
+const nodes=[],edges=[];
+(function(){const pal=['#4fe3ff','#4fe3ff','#2f8cff','#2f8cff','#ff4fa3','#ffd34f','#ffffff','#2ff3d0'];
+  const N=180;for(let i=0;i<N;i++){const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),a=i*2.399963;const rad=Math.random()<.55?1:rnd(1.08,1.55);
+    nodes.push({x:Math.cos(a)*r*rad,y:y*rad,z:Math.sin(a)*r*rad,col:pal[Math.floor(Math.random()*pal.length)],ph:Math.random()*6.28,s:rnd(.7,1.4)})}
+  nodes.forEach((a,i)=>{const near=nodes.map((b,j)=>[j,(a.x-b.x)**2+(a.y-b.y)**2+(a.z-b.z)**2]).filter(q=>q[0]!==i).sort((p,q)=>p[1]-q[1]).slice(0,3);near.forEach(q=>{if(q[1]<.5)edges.push([i,q[0]])})})})();
+let ay=0;
+function drawNet(){
+  const c=$('#net'),[x,w,h,d]=fit(c),R=Math.min(w,h)*.34,cx=w/2,cy=h/2;
+  if(!reduce)ay+=.0028+lvl*.01;const ca=Math.cos(ay),sa=Math.sin(ay),tilt=.35,ct=Math.cos(tilt),st=Math.sin(tilt);
+  const P=nodes.map(n=>{const x1=n.x*ca+n.z*sa,z1=-n.x*sa+n.z*ca,y2=n.y*ct-z1*st,z2=n.y*st+z1*ct;return{x:cx+x1*R,y:cy+y2*R,z:z2}});
+  // vidro
+  const gl=x.createRadialGradient(cx,cy,R*.2,cx,cy,R*1.02);gl.addColorStop(0,'rgba(20,90,150,.05)');gl.addColorStop(.85,'rgba(40,150,220,.12)');gl.addColorStop(1,`rgba(120,230,255,${.3+lvl*.4})`);
+  x.beginPath();x.arc(cx,cy,R*1.02,0,7);x.fillStyle=gl;x.fill();x.lineWidth=1.5*d;x.strokeStyle=`rgba(120,230,255,${.45+lvl*.5})`;x.stroke();
+  x.beginPath();x.arc(cx,cy,R*1.5,0,7);x.strokeStyle='rgba(63,214,255,.08)';x.setLineDash([4*d,8*d]);x.stroke();x.setLineDash([]);
+  x.lineWidth=d;edges.forEach(([a,b])=>{const p=P[a],q=P[b],al=clamp(.12+(p.z+q.z)*.12,.05,.4);x.strokeStyle=`rgba(110,200,255,${al})`;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.stroke()});
+  const order=P.map((p,i)=>i).sort((a,b)=>P[a].z-P[b].z);
+  order.forEach(i=>{const p=P[i],n=nodes[i],dep=clamp(.55+p.z*.25,.3,1),pulse=.6+.4*Math.sin(perf*.003*n.s+n.ph),r=(2+2.2*dep)*d*(1+lvl*.9*pulse);
+    x.globalAlpha=dep*(.55+.45*pulse);x.fillStyle=n.col;x.shadowColor=n.col;x.shadowBlur=(6+lvl*14)*d;x.beginPath();x.arc(p.x,p.y,r,0,7);x.fill()});
+  x.globalAlpha=1;x.shadowBlur=0;
+}
+
+/* ---------- globo ---------- */
+const LAND=[
+ [[-168,66],[-150,70],[-125,70],[-95,72],[-80,70],[-62,60],[-55,50],[-67,45],[-76,38],[-81,30],[-82,25],[-90,29],[-97,26],[-105,20],[-95,16],[-86,14],[-80,8],[-92,15],[-105,23],[-112,30],[-118,34],[-124,40],[-125,49],[-135,58],[-150,60],[-165,60]],
+ [[-80,8],[-72,12],[-62,10],[-52,4],[-35,-6],[-40,-22],[-48,-27],[-58,-38],[-65,-42],[-68,-52],[-73,-50],[-72,-35],[-71,-18],[-80,-5]],
+ [[-10,36],[-9,44],[-2,48],[4,52],[8,58],[18,62],[28,70],[40,66],[38,56],[30,46],[22,40],[12,38],[2,37]],
+ [[-17,21],[-10,35],[10,37],[32,31],[43,12],[51,11],[40,-12],[35,-25],[20,-35],[12,-18],[9,4],[-8,5],[-17,14]],
+ [[28,48],[40,68],[70,73],[110,76],[150,70],[180,66],[160,52],[142,46],[130,35],[122,30],[120,22],[108,12],[100,2],[104,10],[92,22],[80,10],[72,20],[58,24],[48,30],[36,36],[40,48]],
+ [[114,-22],[122,-18],[136,-12],[146,-18],[153,-27],[148,-38],[137,-35],[116,-35]],
+ [[-55,60],[-45,60],[-20,70],[-20,80],[-60,82],[-72,76]]];
+const inPoly=(pt,poly)=>{let o=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[xi,yi]=poly[i],[xj,yj]=poly[j];if((yi>pt[1])!==(yj>pt[1])&&pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi)o=!o}return o};
+const dots=[];for(let la=-84;la<=84;la+=3){const step=3/Math.max(.25,Math.cos(la*Math.PI/180));for(let lo=-180;lo<180;lo+=step){if(LAND.some(p=>inPoly([lo,la],p)))dots.push([lo,la])}}
+let gl=-30;
+function drawGlobe(){
+  const c=$('#globe'),[x,w,h,d]=fit(c),R=Math.min(w,h)/2-2*d,cx=w/2,cy=h/2;if(!reduce)gl+=.12;
+  const g=x.createRadialGradient(cx-R*.3,cy-R*.3,R*.1,cx,cy,R);g.addColorStop(0,'rgba(80,200,255,.30)');g.addColorStop(1,'rgba(10,60,110,.5)');
+  x.beginPath();x.arc(cx,cy,R,0,7);x.fillStyle=g;x.fill();x.strokeStyle='rgba(140,235,255,.85)';x.lineWidth=1.6*d;x.stroke();
+  const lam0=gl*Math.PI/180,phi0=.38,pr=(lo,la)=>{const l=lo*Math.PI/180-lam0,p=la*Math.PI/180;const cosc=Math.sin(phi0)*Math.sin(p)+Math.cos(phi0)*Math.cos(p)*Math.cos(l);return{x:cx+R*Math.cos(p)*Math.sin(l),y:cy-R*(Math.cos(phi0)*Math.sin(p)-Math.sin(phi0)*Math.cos(p)*Math.cos(l)),v:cosc>0}};
+  x.lineWidth=d;x.strokeStyle='rgba(120,220,255,.16)';
+  for(let la=-60;la<=60;la+=30){x.beginPath();let s=false;for(let lo=-180;lo<=180;lo+=6){const q=pr(lo,la);if(q.v){s?x.lineTo(q.x,q.y):x.moveTo(q.x,q.y);s=true}else s=false}x.stroke()}
+  for(let lo=-180;lo<180;lo+=30){x.beginPath();let s=false;for(let la=-90;la<=90;la+=6){const q=pr(lo,la);if(q.v){s?x.lineTo(q.x,q.y):x.moveTo(q.x,q.y);s=true}else s=false}x.stroke()}
+  x.fillStyle='rgba(160,245,255,.95)';const r=2*d;dots.forEach(([lo,la])=>{const q=pr(lo,la);if(q.v)x.fillRect(q.x-r/2,q.y-r/2,r,r)});
+}
+
+/* ---------- thinking ---------- */
+const think={on:false,t0:0};
+function drawThink(){const ms=think.on?perf-think.t0:D.think.last;$('#tt').textContent=`${pad(Math.floor(ms/60000))}:${pad(Math.floor(ms/1000)%60)}.${pad(Math.floor(ms/10)%100)}s`}
+
+/* ---------- loop ---------- */
+let wc=0;
+function frame(t){perf=t;wc++;
+  if(wc%2===0)pushLevel();
+  drawNet();drawWave($('#cWave'));drawThink();spark($('#cTw'));
+  if(!$('#chatOv').hidden)drawWave($('#cChat'),true);
+  if(wc%3===0)drawGlobe();
+  requestAnimationFrame(frame)}
+
+/* ---------- chat ---------- */
+const log=$('#log'),hist2=[];let ttsOn=true,busy=false;
+function addMsg(role,text){const m=document.createElement('div');m.className='msg '+role;const w=document.createElement('span');w.className='who';w.textContent=role==='user'?'VOCÊ':role==='ai'?'MACHINA':'ERRO';m.append(w,document.createTextNode(text));log.append(m);log.scrollTop=log.scrollHeight;return m}
+function demoReply(q){
+  const l=q.toLowerCase();
+  let t='Estou em modo demonstração: este painel ainda não está falando com o OpenJarvis. Abra o arquivo no seu PC e troque para o modo Live em Settings.';
+  if(/ol[áa]|oi\b|bom dia|boa tarde|boa noite/.test(l))t='Olá! Aqui é a Machina. Todos os sistemas estão operando normalmente. Em que posso ajudar?';
+  else if(/hora|horas/.test(l))t='Agora são '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.';
+  else if(/dia|data/.test(l)&&/hoje|qual/.test(l))t='Hoje é '+new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.';
+  return new Promise(r=>setTimeout(()=>r({text:t,usage:{prompt_tokens:Math.ceil(q.length/3.5)+40,completion_tokens:Math.ceil(t.length/3.5)}}),900+Math.random()*700));
+}
+async function askJarvis(){
+  if(cfg.mode==='demo')return demoReply(hist2[hist2.length-1].content);
+  const r=await fetch(cfg.jarvisUrl.replace(/\/$/,'')+cfg.chatPath,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:cfg.model,messages:[{role:'system',content:cfg.system},...hist2],stream:false})});
+  if(!r.ok)throw new Error('OpenJarvis respondeu '+r.status);
+  const j=await r.json();return{text:j.choices?.[0]?.message?.content??j.response??j.content??'',usage:j.usage};
+}
+async function send(text){
+  if(busy||!text.trim())return;busy=true;$('#sendB').disabled=true;
+  addMsg('user',text);hist2.push({role:'user',content:text});
+  const dots=document.createElement('div');dots.className='msg ai';dots.innerHTML='<span class="dots"><i></i><i></i><i></i></span>';log.append(dots);log.scrollTop=log.scrollHeight;
+  think.on=true;think.t0=perf;ensureAudio();const t0=performance.now();
+  try{
+    const{text:ans,usage}=await askJarvis();
+    const lat=performance.now()-t0;dots.remove();think.on=false;D.think.last=lat;D.think.latency=lat;D.think.cycles+=Math.round(lat/12);
+    hist2.push({role:'assistant',content:ans});addMsg('ai',ans||'(resposta vazia)');
+    const inT=usage?.prompt_tokens??Math.ceil(text.length/3.5),outT=usage?.completion_tokens??Math.ceil(ans.length/3.5);
+    D.tokens.input+=inT;D.tokens.output+=outT;D.tokens.rate=Math.round(outT/Math.max(.2,lat/1000));
+    if(ttsOn&&ans){speak(ans).catch(e=>addMsg('err','Não consegui tocar a voz: '+e.message+'. Confira a URL do Kokoro em Settings.'))}
+  }catch(e){
+    dots.remove();think.on=false;
+    addMsg('err',e.message+'. Confira em Settings se o OpenJarvis está rodando na URL certa e se o CORS permite esta origem.');
+  }
+  busy=false;$('#sendB').disabled=false;render();$('#chatIn').focus();
+}
+function openChat(){$('#chatOv').hidden=false;$('#chatNote').textContent=cfg.mode==='demo'?'Modo demo: respostas e forma de onda simuladas, sem áudio.':'Live: chat em '+cfg.jarvisUrl+' · voz Kokoro em '+cfg.ttsUrl+' ('+cfg.voice+')';
+  if(!log.children.length)addMsg('ai','Machina online. Digite uma mensagem para começar.');setTimeout(()=>$('#chatIn').focus(),30)}
+function closeChat(){$('#chatOv').hidden=true}
+$('#chatF').addEventListener('submit',e=>{e.preventDefault();const v=$('#chatIn').value;$('#chatIn').value='';send(v)});
+$('#chatIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#chatF').requestSubmit()}});
+$('#chatX').onclick=closeChat;
+$('#ttsBtn').onclick=e=>{ttsOn=!ttsOn;e.currentTarget.setAttribute('aria-pressed',ttsOn);if(!ttsOn)stopSpeaking()};
+$('#stopBtn').onclick=stopSpeaking;
+$('#chatOv').addEventListener('mousedown',e=>{if(e.target.id==='chatOv')closeChat()});
+
+/* ---------- voz (reconhecimento) e ações ---------- */
+let rec=null;
+function toggleVoice(){
+  const b=document.querySelector('[data-act="voice"]'),SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(listening&&rec){rec.stop();return}
+  if(!SR){toast('Este navegador não tem reconhecimento de voz. Use o chat de texto.');return}
+  try{rec=new SR();rec.lang='pt-BR';rec.interimResults=false;
+    rec.onstart=()=>{listening=true;b.setAttribute('aria-pressed','true');vstate()};
+    rec.onend=()=>{listening=false;b.setAttribute('aria-pressed','false');vstate()};
+    rec.onerror=e=>toast(e.error==='not-allowed'?'O navegador bloqueou o microfone aqui. Abra o painel direto no seu PC.':'Erro de voz: '+e.error);
+    rec.onresult=e=>{const t=e.results[0][0].transcript;openChat();send(t)};rec.start()
+  }catch(e){toast('Não foi possível iniciar o microfone.')}
+}
+function hook(n){const f=MACHINA.actions[n];if(typeof f==='function')f();else toast('A ação "'+n+'" ainda não está ligada ao OpenJarvis.')}
+const ACT={voice:toggleVoice,text:openChat,repair:()=>hook('auto-repair'),apps:()=>hook('internal-apps'),settings:openSet};
+document.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',()=>ACT[b.dataset.act]()));
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3600)}
+
+/* ---------- settings ---------- */
+function modeChip(){const c=$('#modeChip');c.textContent=cfg.mode==='live'?'MODO LIVE':'MODO DEMO';c.classList.toggle('live',cfg.mode==='live')}
+function openSet(){$('#fMode').value=cfg.mode;$('#fJ').value=cfg.jarvisUrl;$('#fP').value=cfg.chatPath;$('#fM').value=cfg.model;$('#fK').value=cfg.ttsUrl;$('#fV').value=cfg.voice;$('#setOv').hidden=false;$('#fMode').focus()}
+$('#setX').onclick=$('#setC').onclick=()=>$('#setOv').hidden=true;
+$('#modeChip').onclick=openSet;
+$('#setF').addEventListener('submit',e=>{e.preventDefault();Object.assign(cfg,{mode:$('#fMode').value,jarvisUrl:$('#fJ').value.trim(),chatPath:$('#fP').value.trim()||'/v1/chat/completions',model:$('#fM').value.trim()||'default',ttsUrl:$('#fK').value.trim(),voice:$('#fV').value.trim()||'pf_dora'});saveCfg();modeChip();$('#setOv').hidden=true;toast('Configurações salvas.')});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#setOv').hidden)$('#setOv').hidden=true;else if(!$('#chatOv').hidden)closeChat()}});
+
+/* ---------- API pública para ligar o OpenJarvis ---------- */
+const MACHINA=window.MACHINA={config:cfg,actions:{},
+  update(p){Object.keys(p).forEach(k=>{if(k==='think'||k==='tokens')Object.assign(D[k],p[k]);else D[k]=p[k];live.add(k==='tCpu'||k==='tGpu'?'temp':k)});render();drawCharts()},
+  speak:t=>{ensureAudio();return speak(t)},stop:stopSpeaking,open:openChat};
+
+/* ---------- avatar customizado (ex.: render do Tripo) ---------- */
+if(cfg.avatarSrc){$('#mecha').innerHTML='';const im=new Image();im.alt='Machina';im.src=cfg.avatarSrc;$('#mecha').append(im)}
+
+/* ---------- init ---------- */
+const enc=()=>{const a='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';$('#enc').textContent=Array.from({length:8},()=>a[Math.floor(Math.random()*a.length)]).join('')};
+enc();modeChip();calendar();clock();setInterval(clock,15000);render();axis();vstate();
+for(let i=0;i<500;i++)hist.push(.012+Math.random()*.02);
+tick();setInterval(tick,1000);
+new ResizeObserver(()=>{drawCharts();axis()}).observe($('.hud'));
+requestAnimationFrame(frame);
+})();
+</script>
