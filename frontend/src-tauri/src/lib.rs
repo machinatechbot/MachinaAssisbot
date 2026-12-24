@@ -1138,6 +1138,7 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
             sidecar_cmd
                 .arg("serve")
                 .env("OLLAMA_HOST", format!("127.0.0.1:{}", OLLAMA_PORT))
+                .env("OLLAMA_MODELS", "F:\\ollama\\models")
                 .stdout(std::process::Stdio::null())
                 .stderr(std::process::Stdio::null());
             // Avoid LD_LIBRARY_PATH leak when running inside an AppImage (#455).
