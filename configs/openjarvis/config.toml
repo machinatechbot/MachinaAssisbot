@@ -4,8 +4,8 @@
 # PILLAR 1: Intelligence — The Model
 # ═══════════════════════════════════════════════════════════════
 [intelligence]
-default_model = "qwen3.5:7b"       # Middle ground between 4B and 9B
-fallback_model = "qwen3.5:7b"      # Same for fallback
+default_model = "qwen3.5:9b"       # Qwen 3.5 9B — local model available on F:\ollama\models
+fallback_model = "qwen3.5:9b"      # Same for fallback
 provider = "local"                 # Running locally on this machine
 quantization = "none"              # Full precision, qwen3.5:7b is light
 # Generation defaults (overridable per-call)
