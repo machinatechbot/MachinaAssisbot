@@ -69,7 +69,12 @@ export function VoiceSelectionPanel() {
         <select
           value={selected}
           onChange={(e) => updateSettings({ voiceId: e.target.value })}
-          className="w-full rounded border border-gray-300 bg-transparent px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+          className="w-full rounded px-2 py-1.5"
+          style={{
+            background: 'var(--hud-bg-tertiary)',
+            border: '1px solid var(--hud-border)',
+            color: 'var(--hud-text)',
+          }}
         >
           {PT_BR_VOICES.map((voice) => (
             <option key={voice.id} value={voice.id}>
@@ -84,7 +89,11 @@ export function VoiceSelectionPanel() {
           type="button"
           onClick={testVoice}
           disabled={testing || health?.available === false}
-          className="rounded border border-cyan-500/60 px-2 py-1 text-cyan-300 disabled:opacity-40"
+          className="rounded px-2 py-1 disabled:opacity-40 cursor-pointer"
+          style={{
+            border: '1px solid var(--hud-cyan-dim)',
+            color: 'var(--hud-cyan)',
+          }}
         >
           {testing ? 'Sintetizando…' : 'Testar voz'}
         </button>
@@ -97,7 +106,7 @@ export function VoiceSelectionPanel() {
         </span>
       </div>
 
-      {error && <p className="text-xs text-red-400">{error}</p>}
+      {error && <p className="text-xs" style={{ color: 'var(--hud-danger)' }}>{error}</p>}
     </div>
   );
 }

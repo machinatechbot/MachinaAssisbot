@@ -145,7 +145,8 @@ export function AudioPlayer({ src }: AudioPlayerProps) {
           </span>
           {error && (
             <span
-              className="text-xs text-red-500 truncate"
+              className="text-xs truncate"
+              style={{ color: 'var(--hud-danger)' }}
               title={error}
             >
               (Playback unavailable)
