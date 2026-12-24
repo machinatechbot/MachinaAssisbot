@@ -31,7 +31,7 @@
         "transparent": true,
         "alwaysOnTop": true,
         "skipTaskbar": true,
-        "visible": false,
+        "visible": true,
         "width": 300,
         "height": 300,
         "minWidth": 250,
