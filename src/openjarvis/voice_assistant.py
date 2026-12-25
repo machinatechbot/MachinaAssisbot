@@ -31,12 +31,12 @@ CHUNKS_PER_SECOND = SAMPLE_RATE / CHUNK
 LIVE_SILENCE_SECONDS = 1.2  # pausa que encerra uma fala no modo ao vivo
 MIN_SPEECH_CHUNKS = 4  # ~0,25 s: descarta estalos e cliques
 MAX_UTTERANCE_SECONDS = 30
-HISTORY_MESSAGES = 10
+HISTORY_MESSAGES = 40
 MACHINA_API = "http://127.0.0.1:5701"
 SINGLE_INSTANCE_PORT = 5702  # evita dois assistentes respondendo ao mesmo tempo
 VOICE_PROMPT = (
-    "Você está conversando por voz. Responda em português do Brasil, em poucas "
-    "frases, sem markdown, listas ou emojis."
+    "Você é o Machina e está conversando por voz. Responda em português "
+    "do Brasil, em poucas frases, sem markdown, listas ou emojis."
 )
 
 logger = logging.getLogger("machina.voice")
@@ -278,7 +278,7 @@ def ask_machina(history: list[dict[str, str]]) -> str:
         resp.raise_for_status()
         content = resp.json()["choices"][0]["message"].get("content") or ""
     except (requests.RequestException, ValueError, LookupError) as exc:
-        report_error(f"A Machina não respondeu: {exc}")
+        report_error(f"O Machina não respondeu: {exc}")
         return ""
     return re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL).strip()
 

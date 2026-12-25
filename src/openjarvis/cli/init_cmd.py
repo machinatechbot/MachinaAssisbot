@@ -522,7 +522,8 @@ sources = ["hackernews", "news_rss"]
     soul_path = DEFAULT_CONFIG_DIR / "SOUL.md"
     if not soul_path.exists():
         soul_path.write_text(
-            "# Agent Persona\n\nYou are Jarvis, a helpful personal AI assistant.\n",
+            "# Persona\n\nVocê é o Machina: calmo, direto, leal e com um humor "
+            "discreto.\n",
             encoding="utf-8",
         )
 

@@ -67,6 +67,7 @@ try {
   avatar = createMachinaAvatar(stage, {
     followMouse: true,
     getSpeechLevel: getServerSpeechLevel,
+    speechGlow: 0.6, // sobre a área de trabalho, o brilho cheio incomoda
     onError: (error) => {
       console.error('[Machina Avatar] modelo 3D não carregou:', error);
       showFallback();

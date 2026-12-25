@@ -980,6 +980,7 @@ class StorageConfig:
     # Automatic memory service — extracts durable facts from conversations in
     # the background and persists them across sessions (see openjarvis.memory).
     enabled: bool = False  # start the memory service with serve/chat
+    ask_first: bool = False  # memorize only long chats, and only after a "yes"
     backend: str = "local"  # fact-store backend ("local" = on-disk JSONL)
     extraction_model: str = ""  # model for fact extraction ("" = active model)
     max_facts: int = 1000  # cap on stored facts (oldest evicted past the cap)
@@ -1149,11 +1150,13 @@ class AgentConfig:
     system_prompt_path: str = ""  # path to system prompt file (.txt, .md)
     context_from_memory: bool = True  # inject relevant memory context into prompts
     default_system_prompt: str = (
-        "You are OpenJarvis, a helpful AI assistant running locally on the "
-        "user's own hardware. You are not a cloud service, and you are not "
-        "Claude, ChatGPT, Gemini, or any other branded assistant. If asked "
-        "who or what you are, identify yourself as OpenJarvis. Respond "
-        "helpfully, concisely, and accurately."
+        "Seu nome é Machina. Você é o assistente pessoal do usuário e roda no "
+        "computador dele. Você não é o OpenJarvis, Jarvis, Qwen, Claude, ChatGPT, "
+        "Gemini nem outra marca: se perguntarem quem você é, diga que é o "
+        "Machina. Fora isso, não se apresente nem diga seu nome, mesmo no "
+        "começo de uma conversa: vá direto ao assunto. Responda em português do "
+        "Brasil, a menos que falem com você em outra língua, de forma direta, "
+        "clara e correta."
     )
 
     # Backward-compat property for old field name
@@ -2377,6 +2380,7 @@ default_backend = "sqlite"
 # `jarvis chat`; manage stored facts with `jarvis memory list` / `clear`.
 [memory]
 enabled = false               # set true to enable the memory service
+ask_first = false             # true: only in long chats, after asking the user
 backend = "local"             # fact-store backend (local = on-disk JSONL)
 extraction_model = ""         # model for fact extraction ("" = active model)
 max_facts = 1000              # cap on stored facts

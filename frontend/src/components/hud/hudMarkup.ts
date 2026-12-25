@@ -46,7 +46,7 @@ export const HUD_MARKUP = String.raw`<svg xmlns="http://www.w3.org/2000/svg" wid
  </header>
 
  <nav class="ctl-bar" id="pCtl" aria-label="Controles rápidos">
-  <button class="qa" type="button" data-act="live" aria-pressed="false" title="Liga o avatar flutuante: a Machina fica ouvindo"><svg aria-hidden="true"><use href="#ic-speaker"/></svg>MODO AO VIVO</button>
+  <button class="qa" type="button" data-act="live" aria-pressed="false" title="Liga o avatar flutuante: o Machina fica ouvindo"><svg aria-hidden="true"><use href="#ic-speaker"/></svg>MODO AO VIVO</button>
   <button class="qa" type="button" data-act="voice"><svg aria-hidden="true"><use href="#ic-mic"/></svg>CHAT DE VOZ</button>
   <button class="qa" type="button" data-act="text"><svg aria-hidden="true"><use href="#ic-chat"/></svg>CHAT</button>
   <button class="qa" type="button" data-act="repair"><svg aria-hidden="true"><use href="#ic-wrench"/></svg>AUTO-REPARO</button>
@@ -81,7 +81,7 @@ export const HUD_MARKUP = String.raw`<svg xmlns="http://www.w3.org/2000/svg" wid
     <div class="kv"><span>COMPLEXIDADE // <em id="rd">—</em></span><div class="bar ok" id="rdb" style="--v:0"><i></i></div></div>
     <div class="kv2"><span>RESPOSTAS // <em id="tc">—</em></span><span>1º TOKEN: <em id="lt">—</em></span></div>
    </section>
-   <div class="core" id="pCore"><canvas id="net" aria-hidden="true"></canvas><div class="mecha" id="mecha" role="img" aria-label="Avatar 3D da Machina"></div></div>
+   <div class="core" id="pCore"><canvas id="net" aria-hidden="true"></canvas><div class="mecha" id="mecha" role="img" aria-label="Avatar 3D do Machina"></div></div>
    <section class="card" id="pTok"><h3>INFORMAÇÃO DE TOKENS DE IA GASTOS</h3><small>AI TOKEN CONS. // CONSUMPTION</small>
     <div class="kv2" style="margin-bottom:.2rem"><span>TOTAL TOKENS: <em id="tTot">—</em> // INPUT: <em class="c" id="tIn" style="color:var(--cyan)">—</em> // OUTPUT: <em id="tOut">—</em></span></div>
     <div class="tk"><canvas id="cTok"></canvas><div class="ring" id="ring"><svg><use href="#ic-bolt"/></svg></div></div>

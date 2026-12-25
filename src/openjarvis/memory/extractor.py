@@ -26,7 +26,8 @@ _DEFAULT_SYSTEM_PROMPT = (
     "constraints, or relationships. Ignore one-off task details, small talk, "
     "and anything the assistant said about itself.\n\n"
     "Respond with ONLY a JSON array of short fact strings (each under 200 "
-    "characters). If there is nothing worth remembering, respond with []."
+    "characters), written in the user's language. If there is nothing "
+    "worth remembering, respond with []."
 )
 
 

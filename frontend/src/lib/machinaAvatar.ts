@@ -38,6 +38,8 @@ export interface MachinaAvatarOptions {
   listening?: boolean;
   /** Volume da fala (0..1) neste instante; null = calado. O brilho segue este ritmo. */
   getSpeechLevel?: () => number | null;
+  /** Força do brilho da fala. Padrao: 1. */
+  speechGlow?: number;
   onReady?: () => void;
   onError?: (error: unknown) => void;
 }
@@ -242,7 +244,8 @@ export function createMachinaAvatar(
 
     // sobe na hora com a sílaba e apaga um pouco mais devagar
     const level = options.getSpeechLevel?.() ?? null;
-    speech += ((level ?? 0) - speech) * (1 - Math.exp(-dt * ((level ?? 0) > speech ? 40 : 14)));
+    const loud = (level ?? 0) * (options.speechGlow ?? 1);
+    speech += (loud - speech) * (1 - Math.exp(-dt * (loud > speech ? 40 : 14)));
     const glowTarget = active && level === null ? 2.4 + Math.sin(t * 5) * 0.9 * motion : 0;
     glowLevel += (glowTarget - glowLevel) * (1 - Math.exp(-dt * 6));
     glow.intensity = glowLevel + speech * 9;

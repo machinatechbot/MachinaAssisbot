@@ -182,6 +182,15 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
     model = request_body.model
     config = getattr(request.app.state, "config", None)
     via_gateway = False
+    ask_memory = False
+    memorizer = getattr(request.app.state, "memory_service", None)
+    if memorizer is not None and config is not None and config.memory.ask_first:
+        from openjarvis.memory.consent import approved_text, should_ask
+
+        approved = approved_text(request_body.messages)
+        for text in approved:
+            memorizer.submit(text)
+        ask_memory = not approved and should_ask(request_body.messages)
     # Só com o modelo padrão: quem escolheu outro à mão continua nele.
     if config is not None and model == getattr(request.app.state, "model", None):
         model, via_gateway = await asyncio.to_thread(
@@ -338,6 +347,7 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
                 bus=getattr(request.app.state, "bus", None),
                 memory_service=getattr(request.app.state, "memory_service", None),
                 thinking_enabled=thinking_enabled,
+                ask_memory=ask_memory,
             )
         return await _handle_stream(
             engine,
@@ -381,6 +391,7 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
             trace_store=getattr(request.app.state, "trace_store", None),
             bus=getattr(request.app.state, "bus", None),
             thinking_enabled=thinking_enabled,
+            ask_memory=ask_memory,
         )
     else:
         bus = getattr(request.app.state, "bus", None)
@@ -692,6 +703,7 @@ def _handle_agent(
     trace_store=None,
     bus=None,
     thinking_enabled=False,
+    ask_memory=False,
 ) -> ChatCompletionResponse:
     """Run through agent.
 
@@ -753,6 +765,12 @@ def _handle_agent(
         total_tokens=result.metadata.get("total_tokens", 0),
     )
 
+    content = result.content
+    if ask_memory:
+        from openjarvis.memory.consent import QUESTION
+
+        content = f"{content}\n\n{QUESTION}"
+
     # Include audio metadata if the agent produced audio (e.g. morning digest)
     audio_meta = None
     audio_path = result.metadata.get("audio_path", "")
@@ -770,7 +788,7 @@ def _handle_agent(
             Choice(
                 message=ChoiceMessage(
                     role="assistant",
-                    content=result.content,
+                    content=content,
                     audio=audio_meta,
                 ),
                 finish_reason="stop",
@@ -791,6 +809,7 @@ async def _handle_agent_stream(
     bus=None,
     memory_service=None,
     thinking_enabled=False,
+    ask_memory=False,
 ):
     """Run the configured agent and return its result as an SSE response.
 
@@ -828,6 +847,7 @@ async def _handle_agent_stream(
                 trace_store=trace_store,
                 bus=bus,
                 thinking_enabled=thinking_enabled,
+                ask_memory=ask_memory,
             )
         except Exception as exc:
             logging.getLogger("openjarvis.server").error(

@@ -298,7 +298,11 @@ def build_memory_service(
     )
     extractor = FactExtractor(engine, model)
     return MemoryService(
-        store, extractor, event_bus=event_bus, scanner=_build_scanner()
+        store,
+        extractor,
+        # com ask_first, nada entra sozinho: só o que o usuário autorizar
+        event_bus=None if mem.ask_first else event_bus,
+        scanner=_build_scanner(),
     )
 
 

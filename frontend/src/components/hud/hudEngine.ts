@@ -509,8 +509,14 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
     const cx = w / 2;
     const cy = h / 2;
     if (!reduce) ay += 0.0028 + lvl * 0.01;
-    const on: Record<Light, boolean> = { memory: st.memorizing, think: st.thinking, speak: st.speaking };
-    for (const k of Object.keys(gain) as Light[]) gain[k] += ((on[k] ? 1 : 0) - gain[k]) * 0.12;
+    // um estado se sobrepõe ao outro: enquanto fala ele segue pensando, e cada cor
+    // acende rápido e se apaga em ~3 s, por cima da seguinte
+    const on: Record<Light, number> = {
+      memory: st.memorizing ? 1 : 0,
+      think: st.thinking ? 1 : st.speaking ? 0.5 : 0,
+      speak: st.speaking ? 1 : 0,
+    };
+    for (const k of Object.keys(gain) as Light[]) gain[k] += (on[k] - gain[k]) * (on[k] > gain[k] ? 0.12 : 0.015);
     // cada ponto pisca no seu tempo (até ~1,5 vez por segundo); os verdes seguem o volume da fala
     const lit = net.nodes.map((n) => {
       if (gain[n.light] < 0.01) return 0;
