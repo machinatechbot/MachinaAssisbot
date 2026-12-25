@@ -4,7 +4,8 @@ import {
   type MachinaDashboardAction,
   type MachinaDashboardTelemetry,
 } from '../components/MachinaDashboard';
-import { fetchEnergy, fetchSystem, fetchTelemetry, type SystemTelemetry } from '../lib/api';
+import { WindowHost, type HudWindowId } from '../components/hud/WindowHost';
+import { checkHealth, fetchEnergy, fetchTelemetry, getBase } from '../lib/api';
 import { useAppStore } from '../lib/store';
 
 interface EnergyData {
@@ -22,37 +23,26 @@ export function DashboardPage() {
   const savings = useAppStore((state) => state.savings);
   const openWindow = useAppStore((state) => state.openWindow);
   const [telemetry, setTelemetry] = useState<MachinaDashboardTelemetry>();
+  const [connected, setConnected] = useState(false);
+  const [openWindow, setOpenWindow] = useState<HudWindowId | null>(null);
+  const listening = useAvatarListening();
 
   const refresh = useCallback(async () => {
-    const [energyResult, statsResult, systemResult] = await Promise.allSettled([
-      fetchEnergy(),
-      fetchTelemetry(),
-      fetchSystem(),
+    const [energyResult, statsResult, reachable] = await Promise.all([
+      fetchEnergy().then((v) => ({ ok: true as const, v })).catch(() => ({ ok: false as const, v: null })),
+      fetchTelemetry().then((v) => ({ ok: true as const, v })).catch(() => ({ ok: false as const, v: null })),
+      checkHealth().catch(() => false),
     ]);
-    const energy = energyResult.status === 'fulfilled'
-      ? energyResult.value as EnergyData
-      : null;
-    const stats = statsResult.status === 'fulfilled'
-      ? statsResult.value as TelemetryStats
-      : null;
-    const system = systemResult.status === 'fulfilled'
-      ? systemResult.value as SystemTelemetry
-      : null;
+    const energy = energyResult.ok ? (energyResult.v as EnergyData) : null;
+    const stats = statsResult.ok ? (statsResult.v as TelemetryStats) : null;
 
+    setConnected(Boolean(reachable));
     setTelemetry({
       totalRequests: savings?.total_calls ?? stats?.total_requests,
       totalTokens: savings?.total_tokens ?? stats?.total_tokens,
       avgPowerW: energy?.avg_power_w,
       totalEnergyJ: energy?.total_energy_j,
       energyPerTokenJ: energy?.energy_per_token_j,
-      cpuPct: system?.cpu_percent,
-      cpuTempC: system?.cpu_temp_c ?? undefined,
-      ramUsedGb: system?.ram_used_gb,
-      ramTotalGb: system?.ram_total_gb,
-      vramUsedGb: system?.vram_used_gb ?? undefined,
-      vramTotalGb: system?.vram_total_gb ?? undefined,
-      gpuTempC: system?.gpu_temp_c ?? undefined,
-      processes: system?.processes ?? undefined,
     });
   }, [savings]);
 
@@ -62,10 +52,9 @@ export function DashboardPage() {
     return () => window.clearInterval(timer);
   }, [refresh]);
 
-  // Dashboard actions open HUD windows instead of navigating routes.
   const handleAction = useCallback((action: MachinaDashboardAction) => {
-    const windows: Record<MachinaDashboardAction, string> = {
-      voice: 'chat-voice',
+    const windows: Record<MachinaDashboardAction, HudWindowId> = {
+      voice: 'voice',
       text: 'chat',
       repair: 'repair',
       apps: 'apps',
@@ -74,14 +63,21 @@ export function DashboardPage() {
       data: 'data',
       logs: 'logs',
     };
-    openWindow(windows[action]);
-  }, [openWindow]);
+    setOpenWindow(windows[action]);
+  }, []);
 
   return (
     <div style={{ height: '100%', width: '100%' }}>
       <MachinaDashboard
         telemetry={telemetry}
+        listening={listening}
+        connected={connected}
         onAction={handleAction}
+      />
+      <WindowHost
+        open={openWindow as HudWindowId | null}
+        onSelect={(id: HudWindowId) => setOpenWindow(id)}
+        onClose={() => setOpenWindow(null)}
       />
     </div>
   );
