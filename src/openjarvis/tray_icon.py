@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """System tray icon for Machina - shows module status and allows quick actions."""
 
+import os
+import signal
 import sys
 import threading
 import time
 import webbrowser
 from pathlib import Path
 
+import psutil
 import requests
 from PIL import Image, ImageDraw
 from pystray import Icon, Menu, MenuItem
@@ -130,12 +133,26 @@ def get_tooltip(status):
     return " | ".join(parts)
 
 
+def _kill_machina_processes() -> None:
+    """Encerra todos os processos do Machina (servidor, backend, desktop)."""
+    targets = ("machina-desktop", "uv", "python", "ollama")
+    for proc in psutil.process_iter(["pid", "name", "cmdline"]):
+        try:
+            name = (proc.info.get("name") or "").lower()
+            cmdline = " ".join(proc.info.get("cmdline") or []).lower()
+            if any(t in name or t in cmdline for t in targets):
+                proc.kill()
+        except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
+            continue
+
+
 def on_quit(icon, _item=None):
     """Clean up and quit all processes."""
     try:
         set_live(False)
     except Exception:
         pass
+    _kill_machina_processes()
     icon.stop()
 
 

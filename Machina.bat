@@ -75,6 +75,8 @@ if errorlevel 1 (
 )
 
 rem ---------- 2) Servidor do Machina (Python FastAPI) ----------
+rem Checa se a porta ja esta ocupada por um processo orfao antes de iniciar
+call :verificar_porta %PORTA%
 curl.exe --max-time 2 -s http://127.0.0.1:%PORTA%/health >nul 2>&1
 if errorlevel 1 (
   echo Iniciando o servidor do Machina...
@@ -194,6 +196,26 @@ if errorlevel 1 (
 rem marca o .exe como mais novo que o codigo, mesmo se o cargo nao precisou religar
 powershell -NoProfile -Command "(Get-Item '%TAURI_EXE%').LastWriteTime = Get-Date"
 echo Build concluido.
+exit /b 0
+
+rem ---------- sub-rotina: verifica e libera a porta se ocupada por processo orfao ----------
+:verificar_porta
+set "PORTA_CHECK=%~1"
+for /f "tokens=5" %%A in ('netstat -ano ^| findstr ":%PORTA_CHECK%" ^| findstr LISTENING') do (
+  set "PID_CHECK=%%A"
+  if defined PID_CHECK (
+    for /f "usebackq tokens=2" %%B in (`tasklist /FI "PID eq %%A" /FO CSV ^| findstr /C:"%%A"`) do set "PROC_CHECK=%%B"
+    echo Porta %PORTA_CHECK% ocupada pelo PID %%A (%%PROC_CHECK%%).
+    if /i "%%PROC_CHECK%%"=="machina-desktop.exe" (
+      echo O proprio machina-desktop ja esta na porta. Nada a fazer.
+      exit /b 0
+    )
+    echo Encerrando processo orfao na porta %PORTA_CHECK%...
+    taskkill /PID %%A /F >nul 2>&1
+    timeout /t 2 /nobreak >nul
+    echo Processo encerrado.
+  )
+)
 exit /b 0
 
 rem ---------- sub-rotina: espera um endereco responder ----------

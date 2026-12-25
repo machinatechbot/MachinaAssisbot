@@ -22,6 +22,7 @@ import {
   List,
 } from 'lucide-react';
 import { useAppStore, type ThemeMode } from '../lib/store';
+import { VoiceSelectionPanel } from '../components/VoiceSelectionPanel';
 import { deviceTimeZone, listTimeZones, resolveTimeZone, utcOffsetLabel } from '../lib/timezone';
 import {
   checkHealth,
@@ -629,6 +630,13 @@ export function SettingsPage() {
                   border: '1px solid var(--hud-border)',
                 }}
               />
+            </SettingRow>
+          </Section>
+
+          {/* Voice */}
+          <Section title="Voz">
+            <SettingRow label="Voz do Machina" description="Escolha a voz usada nas respostas faladas (PT-BR)">
+              <VoiceSelectionPanel />
             </SettingRow>
           </Section>
 
