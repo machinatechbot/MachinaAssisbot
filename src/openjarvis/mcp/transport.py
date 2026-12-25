@@ -122,7 +122,8 @@ class StdioTransport(MCPTransport):
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            text=True,
+            encoding="utf-8",  # o MCP é sempre UTF-8; o padrão do Windows não é
+            errors="replace",
             env=({**os.environ, **self._env} if self._env else None),
         )
         self._reader_thread = threading.Thread(

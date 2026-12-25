@@ -13,12 +13,12 @@ from openjarvis.tools._stubs import ToolSpec
 
 
 def _tool_timeout_seconds() -> float:
-    """Per-call timeout for MCP tools (env OPENJARVIS_MCP_TOOL_TIMEOUT, default 60 s)."""
+    """MCP tool call timeout (env OPENJARVIS_MCP_TOOL_TIMEOUT, default 120 s)."""
     try:
-        value = float(os.environ.get("OPENJARVIS_MCP_TOOL_TIMEOUT", "60"))
+        value = float(os.environ.get("OPENJARVIS_MCP_TOOL_TIMEOUT", "120"))
     except ValueError:
-        return 60.0
-    return value if value > 0 else 60.0
+        return 120.0
+    return value if value > 0 else 120.0
 
 
 class MCPClient:
@@ -114,7 +114,7 @@ class MCPClient:
         """
         response = self._send("tools/list")
         tools = response.result.get("tools", [])
-        # Per-call timeout for MCP tools. 60 s by default (enough for npx
+        # Per-call timeout for MCP tools. 120 s by default (enough for npx
         # servers such as filesystem/fetch); raise it with the environment
         # variable OPENJARVIS_MCP_TOOL_TIMEOUT for long-running scanners.
         tool_timeout = _tool_timeout_seconds()
