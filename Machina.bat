@@ -67,6 +67,8 @@ if errorlevel 1 (
 rem ---------- 1) Ollama, o motor do modelo ----------
 rem usa a pasta de modelos escolhida em Configuracoes, se houver
 for /f "usebackq delims=" %%D in (`powershell -NoProfile -Command "(Get-Content -Raw '%CONFIG_DIR%\inference.json' | ConvertFrom-Json).models_dir" 2^>nul`) do set "OLLAMA_MODELS=%%D"
+rem com a fala na placa de video, dois modelos juntos lotam a memoria: um de cada vez
+findstr /r /c:"^device *= *.cuda" "%CONFIG_DIR%\config.toml" >nul 2>&1 && set "OLLAMA_MAX_LOADED_MODELS=1"
 curl.exe --max-time 2 -s http://127.0.0.1:11434 >nul 2>&1
 if errorlevel 1 (
   echo Iniciando o Ollama...
