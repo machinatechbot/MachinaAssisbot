@@ -1313,46 +1313,61 @@ async def start_optimize_run(req: OptimizeRunRequest, request: Request):
 # Avatar router
 avatar_router = APIRouter(prefix="/v1/avatar", tags=["avatar"])
 
-from openjarvis.server.avatar_state import (
-    get_state as get_avatar_state,
-    set_active as set_avatar_state_active,
-    set_keep_listening as set_avatar_state_keep_listening,
-    set_listening as set_avatar_state_listening,
-    set_live as set_avatar_state_live,
-)
+from openjarvis.server import avatar_state, voice_process  # noqa: E402
+
+
+class VoiceErrorRequest(BaseModel):
+    error: str
+
 
 @avatar_router.post("/active")
 async def set_avatar_active(req: AvatarActiveRequest):
-    """Set avatar active state (thinking/speaking glow)."""
-    # This endpoint is called by voice assistant to trigger avatar glow
-    # The floating avatar polls GET /v1/avatar/state
-    set_avatar_state_active(req.active)
-    return get_avatar_state()
+    """Brilho de "pensando/falando"."""
+    avatar_state.set_active(req.active)
+    return avatar_state.get_state()
+
 
 @avatar_router.post("/listening")
 async def set_avatar_listening(req: AvatarActiveRequest):
-    """Set avatar listening state (mic open, pulsing eyes)."""
-    set_avatar_state_listening(req.active)
-    return get_avatar_state()
+    """Microfone aberto (informado pelo assistente de voz)."""
+    avatar_state.set_listening(req.active)
+    return avatar_state.get_state()
+
 
 @avatar_router.post("/live")
-async def set_avatar_live(req: AvatarActiveRequest):
-    """Liga/desliga o modo ao vivo (a escuta permanece ativa)."""
-    set_avatar_state_live(req.active)
-    return get_avatar_state()
+def set_avatar_live(req: AvatarActiveRequest):
+    """Liga/desliga o modo ao vivo e garante o assistente de voz rodando."""
+    avatar_state.set_live(req.active)
+    if req.active:
+        try:
+            voice_process.ensure_running()
+        except OSError as exc:
+            avatar_state.set_voice_error(f"Não consegui iniciar a voz: {exc}")
+    return avatar_state.get_state()
 
 
-@avatar_router.post("/keep_listening")
-async def set_avatar_keep_listening(req: AvatarActiveRequest):
-    """Define se a escuta continua com o avatar escondido."""
-    set_avatar_state_keep_listening(req.active)
-    return get_avatar_state()
+@avatar_router.post("/muted")
+async def set_avatar_muted(req: AvatarActiveRequest):
+    """Fecha ou reabre o microfone sem sair do modo ao vivo."""
+    avatar_state.set_muted(req.active)
+    return avatar_state.get_state()
+
+
+@avatar_router.post("/voice_error")
+async def set_avatar_voice_error(req: VoiceErrorRequest):
+    """Problema do assistente de voz, para aparecer na tela."""
+    avatar_state.set_voice_error(req.error)
+    return avatar_state.get_state()
 
 
 @avatar_router.get("/state")
-async def get_avatar_state_endpoint():
-    """Get current avatar active state (polled by the floating avatar)."""
-    return get_avatar_state()
+def get_avatar_state_endpoint():
+    """Estado consultado pela dashboard, pelo avatar flutuante e pela voz."""
+    state = avatar_state.get_state()
+    if state["live"] and not state["voice_error"]:
+        state["voice_error"] = voice_process.crash_reason()
+    return state
+
 
 def include_all_routes(app) -> None:
     """Include all extended API routers in a FastAPI app."""
@@ -1360,6 +1375,7 @@ def include_all_routes(app) -> None:
         router as approval_router,  # noqa: PLC0415
     )
 
+    app.router.add_event_handler("shutdown", voice_process.stop)
     app.include_router(approval_router)
     app.include_router(agents_router)
     app.include_router(memory_router)

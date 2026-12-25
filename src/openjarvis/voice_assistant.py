@@ -1,588 +1,397 @@
 #!/usr/bin/env python3
-"""Voice assistant "Ei Machina" - Wake word detection + chat via API.
+"""Voz da Machina: modo ao vivo (avatar flutuante) e comando único por atalho.
 
-Features:
-- Continuous microphone listening for wake word "Ei Machina"
-- Records command after wake word
-- Transcribes using project speech backends (faster-whisper preferred)
-- Sends to Machina orchestrator API
-- Receives response and plays via project TTS backends (kokoro preferred)
-- Controls MachinaAvatar active state via HTTP
+- Avatar flutuante ligado (``live``): o microfone fica aberto e a Machina responde
+  a cada fala, sem palavra de ativação.
+- Mudo (``muted``): o microfone é fechado, mas o modo ao vivo continua ligado.
+- Avatar desligado: microfone fechado; a Machina atende pelo chat.
+- Shift+Insert: ao vivo, alterna o mudo; fora dele, grava um único comando.
 
-Dependencies (already in venv):
-- requests, numpy (core)
-- Optional: sounddevice for mic I/O
-- Project speech backends: faster-whisper, kokoro-tts
+O servidor guarda os estados em ``/v1/avatar/state`` e inicia este processo.
 """
 
 import io
-import sys
-import time
-import json
 import logging
 import os
-from pathlib import Path
-from dataclasses import dataclass
-from typing import Optional, Any
+import re
+import socket
+import sys
+import threading
+import time
+import wave
+from collections import deque
+from typing import Any, Callable, Optional
 
 import numpy as np
 import requests
-from pynput import keyboard  # Hotkey support (Shift+Insert)
 
-# ── Project speech subsystem ──────────────────────────────────────────────
-from openjarvis.speech._discovery import get_speech_backend
-from openjarvis.speech._tts_discovery import get_tts_backend, voice_preferences
-from openjarvis.core.registry import SpeechRegistry, TTSRegistry
-from openjarvis.speech.voice_io import play_wav
-import winsound
-
-# ── Configuration ──────────────────────────────────────────────────────────
-DEFAULT_SAMPLE_RATE = 16000
-CHANNELS = 1
+SAMPLE_RATE = 16000
 CHUNK = 1024
-def _speech_cfg():
-    """Read [speech] microphone tuning from config, with sane fallbacks."""
-    try:
-        from openjarvis.core.config import load_config
-        s = load_config().speech
-        return s
-    except Exception:
-        class _F:
-            silence_threshold = 20
-            silence_seconds = 8.0
-        return _F()
+CHUNKS_PER_SECOND = SAMPLE_RATE / CHUNK
+LIVE_SILENCE_SECONDS = 1.2  # pausa que encerra uma fala no modo ao vivo
+MIN_SPEECH_CHUNKS = 4  # ~0,25 s: descarta estalos e cliques
+MAX_UTTERANCE_SECONDS = 30
+HISTORY_MESSAGES = 10
+MACHINA_API = "http://127.0.0.1:5701"
+SINGLE_INSTANCE_PORT = 5702  # evita dois assistentes respondendo ao mesmo tempo
+VOICE_PROMPT = (
+    "Você está conversando por voz. Responda em português do Brasil, em poucas "
+    "frases, sem markdown, listas ou emojis."
+)
 
-_s = _speech_cfg()
-SILENCE_THRESHOLD = int(getattr(_s, "silence_threshold", 20))   # RMS threshold (lower = more sensitive)
-SILENCE_SECONDS = float(getattr(_s, "silence_seconds", 8.0))   # seconds of silence before stopping
-WAKE_WORD = "ei machina"  # Wake word to trigger assistant
-# Ordem importa: frases mais longas primeiro para evitar match parcial
-ALTERNATE_WAKE_WORDS = ["machina na escuta?", "ai parceiro", "machina"]  # Alternate wake words
-MACHINA_API = "http://localhost:5701"  # Machina API base URL
-CHAT_ENDPOINT = "/v1/chat/completions"       # Chat endpoint (OpenAI-compatible)
-
-# ── State ──────────────────────────────────────────────────────────────────
-listening = False
-avatar_active = False
-hotkey_active = False  # True when hotkey is actively listening
+logger = logging.getLogger("machina.voice")
 _stt_cache: Optional[Any] = None
 _tts_cache: Optional[Any] = None
 
-# Audio feedback files
-VOZON_WAV = Path(__file__).parent.parent.parent / "vozon.wav"
-VOZOFF_WAV = Path(__file__).parent.parent.parent / "vozoff.wav"
+
+# ── Servidor ───────────────────────────────────────────────────────────────
+def _headers() -> dict[str, str]:
+    key = os.environ.get("OPENJARVIS_API_KEY", "").strip()
+    return {"Authorization": f"Bearer {key}"} if key else {}
 
 
-def play_feedback_sound(sound_type: str = "on") -> None:
-    """Play audio feedback for listening state changes."""
+def _post(path: str, payload: dict[str, Any]) -> None:
     try:
-        from openjarvis.speech.voice_io import play_wav
-        import wave
-
-        sound_file = VOZON_WAV if sound_type == "on" else VOZOFF_WAV
-        if sound_file.exists():
-            with open(sound_file, "rb") as f:
-                audio_data = f.read()
-            # Detect sample rate from WAV header
-            with wave.open(sound_file, "rb") as wf:
-                sr = wf.getframerate()
-            play_wav(audio_data, sr)
-        else:
-            # Fallback to beep if file not found
-            _beep(800 if sound_type == "on" else 400, 200)
-    except Exception as e:
-        logging.debug(f"Could not play feedback sound: {e}")
-        _beep(800 if sound_type == "on" else 400, 200)
-
-# ── Audio Helpers ──────────────────────────────────────────────────────────
-def _rms(data: bytes) -> float:
-    """Compute RMS amplitude of 16-bit PCM bytes."""
-    n = len(data) // 2
-    if n == 0:
-        return 0.0
-    shorts = np.frombuffer(data[: n * 2], dtype="int16")
-    return float(np.sqrt(np.mean(shorts.astype("float64") ** 2)))
-
-def record_until_silence(
-    *,
-    sample_rate: int = DEFAULT_SAMPLE_RATE,
-    silence_threshold: int = SILENCE_THRESHOLD,
-    silence_seconds: float = SILENCE_SECONDS,
-    max_seconds: int = 15,
-) -> Optional[bytes]:
-    """Record from microphone until silence detected.
-
-    Returns raw WAV bytes (16-bit mono) or None on error/timeout.
-    Falls back to beep-only feedback if sounddevice is unavailable.
-    """
-    try:
-        import sounddevice as sd
-    except ImportError:
-        logging.error("sounddevice não disponível - gravação desabilitada. "
-                      "Instale com: pip install sounddevice")
-        # Notify user via beep that recording is unavailable
-        _beep(400, 200)
-        return None
-
-    frames: list[bytes] = []
-    silence_count = 0
-    silence_chunks = int(silence_seconds * (sample_rate / CHUNK))
-    max_chunks = int(max_seconds * (sample_rate / CHUNK))
-    has_speech = False
-
-    try:
-        with sd.RawInputStream(
-            samplerate=sample_rate,
-            channels=CHANNELS,
-            dtype="int16",
-            blocksize=CHUNK,
-        ) as stream:
-            for _ in range(max_chunks):
-                raw, _ = stream.read(CHUNK)
-                data = bytes(raw)
-                frames.append(data)
-
-                amplitude = _rms(data)
-                if amplitude > silence_threshold:
-                    has_speech = True
-                    silence_count = 0
-                elif has_speech:
-                    silence_count += 1
-                    if silence_count >= silence_chunks:
-                        break
-
-        if not has_speech:
-            logging.warning("Nenhuma fala detectada dentro do timeout")
-            return None
-
-        # Convert to WAV bytes
-        buf = io.BytesIO()
-        import wave
-        with wave.open(buf, "wb") as wf:
-            wf.setnchannels(CHANNELS)
-            wf.setsampwidth(2)  # 16-bit
-            wf.setframerate(sample_rate)
-            wf.writeframes(b"".join(frames))
-        return buf.getvalue()
-
-    except Exception as e:
-        logging.error(f"Erro na gravação de áudio: {e}")
-        return None
-
-# ── TTS Helper ─────────────────────────────────────────────────────────────
-def _tts_backend():
-    """Cached TTS backend using the configured preference."""
-    global _tts_cache
-    if _tts_cache is None:
-        from openjarvis.core.config import load_config
-        from openjarvis.speech._tts_discovery import voice_preferences
-
-        preferred, _, _ = voice_preferences(load_config())
-        _tts_cache = get_tts_backend(preferred)
-    return _tts_cache
-
-def speak_text(text: str, voice: str = "", speed: float = 1.0) -> None:
-    """Synthesize text to speech using project TTS backends."""
-    tts = _tts_backend()
-    if tts is None:
-        logging.warning("Nenhum backend TTS disponível - TTS desabilitado")
-        # Notify user via beep that TTS is unavailable
-        _beep(400, 200)
-        return
-    try:
-        from openjarvis.speech.voice_io import play_wav
-        from openjarvis.speech._tts_discovery import (
-            default_voice_for,
-            voice_preferences,
+        requests.post(
+            f"{MACHINA_API}/v1/avatar/{path}",
+            json=payload,
+            headers=_headers(),
+            timeout=2,
         )
-        from openjarvis.core.config import load_config
+    except requests.RequestException as exc:
+        logger.debug("Servidor indisponível (%s): %s", path, exc)
 
-        # Config manda: voice_id e speed vêm do config.toml
-        preferred, cfg_voice, cfg_speed = voice_preferences(load_config())
-        backend_id = getattr(tts, "backend_id", "")
-        voice_id = voice or (
-            cfg_voice
-            if backend_id == preferred
-            else default_voice_for(backend_id)
-        )
-        result = tts.synthesize(text, voice_id=voice_id, speed=speed or cfg_speed)
-        play_wav(result.audio, result.sample_rate or 24000)
-        logging.info(f"Falando ({voice_id}): {text[:60]}...")
-    except Exception as e:
-        logging.error(f"Erro no TTS: {e}")
-
-# ── Avatar Control ─────────────────────────────────────────────────────────
-AVATAR_ACTIVE_URL = "/v1/avatar/active"
-AVATAR_LISTENING_URL = "/v1/avatar/listening"
-AVATAR_STATE_URL = "/v1/avatar/state"
-
-_live_cache = {"value": False, "at": 0.0}
-
-def avatar_is_live() -> bool:
-    """True when the user turned on live mode (tray / floating avatar).
-
-    Cached for 1 s so we do not hit the server on every state change.
-    """
-    now = time.monotonic()
-    if now - _live_cache["at"] < 1.0:
-        return _live_cache["value"]
-    try:
-        resp = requests.get(f"{MACHINA_API}{AVATAR_STATE_URL}", timeout=1.5)
-        _live_cache["value"] = bool(resp.json().get("live", False))
-    except Exception:
-        pass  # keep last known value
-    _live_cache["at"] = now
-    return _live_cache["value"]
 
 def set_avatar_active(active: bool) -> None:
-    """Tell the frontend to set MachinaAvatar active state."""
-    global avatar_active
-    if not active and avatar_is_live():
-        # Live mode: the avatar stays awake between commands.
-        return
-    try:
-        requests.post(
-            f"{MACHINA_API}{AVATAR_ACTIVE_URL}",
-            json={"active": active},
-            timeout=2,
-        )
-        avatar_active = active
-        logging.info(f"Avatar set ativo={active}")
-    except Exception as e:
-        logging.debug(f"Could not set avatar state: {e}")
+    _post("active", {"active": active})
+
 
 def set_avatar_listening(active: bool) -> None:
-    """Tell the frontend to set MachinaAvatar listening state."""
-    if not active and avatar_is_live():
-        return
-    try:
-        requests.post(
-            f"{MACHINA_API}{AVATAR_LISTENING_URL}",
-            json={"active": active},
-            timeout=2,
-        )
-        logging.info(f"Avatar set listening={active}")
-    except Exception as e:
-        logging.debug(f"Could not set avatar listening state: {e}")
-
-# ── Transcription ──────────────────────────────────────────────────────────
-def _stt_backend():
-    """Cached STT backend (faster-whisper preferred)."""
-    global _stt_cache
-    if _stt_cache is None:
-        from openjarvis.core.config import load_config
-
-        _stt_cache = get_speech_backend(load_config())
-    return _stt_cache
-
-def transcribe_audio(audio_bytes: bytes, *, hotwords: Optional[str] = None) -> Optional[str]:
-    """Transcribe audio bytes using project speech backends."""
-    stt = _stt_backend()
-    if stt is None:
-        logging.warning("Nenhum backend STT disponível - transcrição desabilitada")
-        return None
-    try:
-        from openjarvis.core.config import load_config
-        config = load_config()
-        language = getattr(config.speech, "language", "pt")
-        result = stt.transcribe(audio_bytes, format="wav", language=language, hotwords=hotwords)
-        text = (result.text or "").strip() if result else ""
-        if text:
-            logging.info(f"Transcrito ({result.language}): {text[:80]}...")
-        return text or None
-    except Exception as e:
-        logging.error(f"Erro na transcrição: {e}")
-        return None
-
-# ── Chat with Machina ──────────────────────────────────────────────────────
-def send_to_machina(text: str) -> Optional[str]:
-    """Send text to Machina orchestrator and get response."""
-    global avatar_active
-    try:
-        from openjarvis.core.config import load_config
-        cfg = load_config()
-        model = cfg.intelligence.default_model
-        max_tokens = getattr(cfg.intelligence, "max_tokens", 512)
-
-        # Set avatar to active while thinking
-        set_avatar_active(True)
-        
-        resp = requests.post(
-            f"{MACHINA_API}{CHAT_ENDPOINT}",
-            json={"model": model, "messages": [{"role": "user", "content": text}], "max_tokens": max_tokens, "stream": False},
-            timeout=120,
-        )
-        
-        if resp.status_code == 200:
-            data = resp.json()
-            response = data.get("choices", [{}])[0].get("message", {}).get("content", "")
-            # Set avatar back to inactive after response
-            set_avatar_active(False)
-            logging.info(f"Resposta do Machina: {response[:80]}...")
-            return response
-        else:
-            logging.error(f"Erro {resp.status_code} da API: {resp.text}")
-            set_avatar_active(False)
-            return None
-    except Exception as e:
-        logging.error(f"Erro ao conectar com Machina: {e}")
-        set_avatar_active(False)
-        return None
-
-# ── Wake Word Detection ────────────────────────────────────────────────────
-def detect_wake_word(audio_bytes: bytes, wake_word: str = WAKE_WORD) -> bool:
-    """Check if audio contains the wake word."""
-    try:
-        text = transcribe_audio(audio_bytes, hotwords="ei machina machina")
-        if text:
-            lc = text.lower()
-            # Check exact wake word first
-            if wake_word in lc:
-                return True
-            # Check alternate wake words
-            for alt in ALTERNATE_WAKE_WORDS:
-                if alt in lc:
-                    return True
-            return "machina" in lc
-        return False
-    except:
-        return False
-
-def _beep(frequency: int = 800, duration: int = 100) -> None:
-    """Play a short beep for audio feedback."""
-    try:
-        winsound.Beep(frequency, duration)
-    except Exception:
-        pass
-
-# ── Hotkey Handler ────────────────────────────────────────────────────────
-def _on_hotkey() -> None:
-    """Handle Shift+Insert hotkey for voice activation."""
-    global hotkey_active
-
-    if hotkey_active:
-        # Deactivate hotkey mode
-        hotkey_active = False
-        set_avatar_listening(False)
-        set_avatar_active(False)
-        play_feedback_sound("off")
-        logging.info("Modo hotkey DESATIVADO")
-        return
-
-    # Activate hotkey mode - wait for voice command
-    hotkey_active = True
-    set_avatar_active(True)
-    set_avatar_listening(True)
-    play_feedback_sound("on")
-    logging.info("Modo hotkey ATIVADO - Fale agora!")
-
-    # Record the command
-    command_audio = record_until_silence(max_seconds=15)
-
-    hotkey_active = False
-    set_avatar_listening(False)
-    set_avatar_active(False)
-
-    if command_audio:
-        text = transcribe_audio(command_audio)
-        if text:
-            text = text.strip()
-            logging.info(f"Comando (hotkey): {text}")
-
-            # Send to Machina
-            response = send_to_machina(text)
-            if response:
-                speak_text(response)
-                play_feedback_sound("off")
-            else:
-                play_feedback_sound("off")
-        else:
-            logging.warning("Não foi possível transcrever o comando")
-            play_feedback_sound("off")
-    else:
-        logging.warning("Não foi possível gravar o comando")
-        play_feedback_sound("off")
+    _post("listening", {"active": active})
 
 
-def setup_hotkey() -> None:
-    """Setup Shift+Insert hotkey listener using pynput."""
-    try:
-        # Use GlobalHotKeys for Shift+Insert
-        hotkeys = keyboard.GlobalHotKeys({
-            '<shift>+<insert>': _on_hotkey,
-        })
-        hotkeys.start()
-        logging.info("HotKey Shift+Insert registrado com sucesso (pynput)")
-    except Exception as e:
-        logging.warning(f"Não foi possível registrar hotkey: {e}")
+def report_error(message: str) -> None:
+    """Mostra o problema na tela em vez de falhar em silêncio."""
+    logger.error(message)
+    _post("voice_error", {"error": message})
 
 
-# ── Main Loop ──────────────────────────────────────────────────────────────
-def main_loop() -> None:
-    """Main assistant loop - listens for wake word and processes voice."""
-    global listening
+class LiveFlags:
+    """Espelho local de ``live``/``muted``; o laço de áudio nunca espera a rede."""
 
-    logging.info("=== Machina Voice Assistant Starting ===")
-    logging.info(f"Wake word: '{WAKE_WORD}' (em português)")
-    logging.info(f"Palavras alternativas: {', '.join(ALTERNATE_WAKE_WORDS)}")
-    logging.info(f"API: {MACHINA_API}")
-    logging.info("Ouvindo microfone... Diga 'Ei Machina', 'Machina', 'Machina na escuta?' ou 'ai parceiro'")
-    logging.info("Pressione Shift+Insert para ativar modo voz (ou Ctrl+C para sair)")
-    logging.info("Pressione Ctrl+C para sair")
+    def __init__(self) -> None:
+        self.live = False
+        self.muted = False
 
-    # Setup hotkey
-    setup_hotkey()
+    @property
+    def open_mic(self) -> bool:
+        return self.live and not self.muted
 
-    # We'll do continuous listening with a short buffer
-    # Check every ~1 second for wake word
+    def refresh(self) -> None:
+        try:
+            state = requests.get(
+                f"{MACHINA_API}/v1/avatar/state", headers=_headers(), timeout=2
+            ).json()
+        except (requests.RequestException, ValueError):
+            state = {}  # sem servidor não há quem responda: fecha o microfone
+        was_live = self.live
+        self.live = bool(state.get("live"))
+        self.muted = bool(state.get("muted"))
+        if was_live and not self.live:
+            stop_speaking()
 
-    try:
+    def watch(self) -> None:
         while True:
-            # Record a short chunk
-            logging.debug("Checking for wake word...")
-            audio = record_until_silence(max_seconds=5)
+            self.refresh()
+            time.sleep(0.4)
 
-            if audio:
-                # Check for wake word
-                if detect_wake_word(audio):
-                    _beep(800, 150)  # Audio feedback: wake word detected
-                    logging.info("Wake word detectado!")
-                    # Small cooldown to avoid double-trigger
-                    time.sleep(0.5)
 
-                    # Now record the actual command
-                    logging.info("Gravando comando...")
-                    listening = True
-                    set_avatar_active(True)
-                    set_avatar_listening(True)
-                    _beep(600, 100)  # Audio feedback: recording started
+flags = LiveFlags()
 
-                    command_audio = record_until_silence(max_seconds=30)
 
-                    listening = False
-                    set_avatar_listening(False)
+# ── Áudio ──────────────────────────────────────────────────────────────────
+def _rms(data: bytes) -> float:
+    shorts = np.frombuffer(data[: len(data) // 2 * 2], dtype="int16")
+    return (
+        float(np.sqrt(np.mean(shorts.astype("float64") ** 2))) if len(shorts) else 0.0
+    )
 
-                    if command_audio:
-                        text = transcribe_audio(command_audio)
-                        if text:
-                            text = text.strip()
-                            logging.info(f"Comando: {text}")
 
-                            # Remove wake word if present
-                            if text.lower().startswith(WAKE_WORD):
-                                text = text.lower().replace(WAKE_WORD, "").strip()
+def record_utterance(
+    read_chunk: Callable[[], bytes],
+    keep_going: Callable[[], bool],
+    *,
+    threshold: float,
+    silence_seconds: float = LIVE_SILENCE_SECONDS,
+    max_wait_seconds: Optional[float] = None,
+) -> Optional[bytes]:
+    """Espera uma fala e devolve o PCM dela; ``None`` se cancelada ou sem fala.
 
-                            # Detect which wake word was used (check for "machina na escuta?" first since it contains "machina")
-                            lc = text.lower()
-                            triggered_by = None
-                            for alt in ALTERNATE_WAKE_WORDS:
-                                alt_lc = alt.lower()
-                                if alt_lc in lc:
-                                    triggered_by = alt
-                                    break
-                            if triggered_by is None and "machina" in lc:
-                                triggered_by = "machina"
+    O limiar acompanha o ruído do ambiente (3x o trecho mais silencioso dos
+    últimos segundos), então ventilador ou ar-condicionado não contam como voz.
+    """
+    recent: deque[float] = deque(maxlen=int(3 * CHUNKS_PER_SECOND))
+    preroll: deque[bytes] = deque(maxlen=int(0.5 * CHUNKS_PER_SECOND))
+    frames: list[bytes] = []
+    speech = silence = waited = 0
+    while keep_going():
+        data = read_chunk()
+        level = _rms(data)
+        recent.append(level)
+        loud = level > max(threshold, 3 * min(recent))
+        if not frames:
+            waited += 1
+            preroll.append(data)
+            if loud:
+                frames, speech, silence = list(preroll), 1, 0
+            elif max_wait_seconds and waited >= max_wait_seconds * CHUNKS_PER_SECOND:
+                return None
+            continue
+        frames.append(data)
+        speech, silence = (speech + 1, 0) if loud else (speech, silence + 1)
+        if (
+            silence >= silence_seconds * CHUNKS_PER_SECOND
+            or len(frames) >= MAX_UTTERANCE_SECONDS * CHUNKS_PER_SECOND
+        ):
+            if speech >= MIN_SPEECH_CHUNKS:
+                return b"".join(frames)
+            frames = []
+    return None
 
-                            # Handle different wake words with different responses
-                            if triggered_by == "ai parceiro":
-                                # Response: "ai parceiro" -> friendly greeting
-                                if text:
-                                    response = f"Oi! Como posso ajudar, {text}?"
-                                else:
-                                    response = "Oi! Como posso ajudar?"
-                                if response:
-                                    speak_text(response)
-                                    _beep(400, 200)  # Friendly beep
-                            elif triggered_by == "machina":
-                                # Default Machina response
-                                if text:
-                                    response = send_to_machina(text)
-                                    if response:
-                                        speak_text(response)
-                                        _beep(800, 150)  # Completion beep
-                                else:
-                                    # Just acknowledge "Machina"
-                                    speak_text("Sim, estou aqui!")
-                                    _beep(600, 100)
-                            elif triggered_by == "machina na escuta?":
-                                # Ask if listening - confirm state using local flag
-                                is_listening_state = "estou ouvindo" if listening else "não estou ouvindo"
-                                speak_text(f"Sim, {is_listening_state}!")
-                                _beep(800, 150)
-                            else:
-                                # "Ei Machina" (default) or unknown - normal processing
-                                if text:
-                                    # Send to Machina
-                                    response = send_to_machina(text)
-                                    if response:
-                                        speak_text(response)
-                                        _beep(800, 150)  # Completion beep
-                                else:
-                                    logging.warning("Comando vazio após remover wake word")
-                        else:
-                            logging.warning("Não foi possível transcrever o comando")
-                    else:
-                        logging.warning("Não foi possível gravar o comando")
 
-                    # Set avatar back to inactive
-                    set_avatar_active(False)
+def _to_wav(pcm: bytes) -> bytes:
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(SAMPLE_RATE)
+        wf.writeframes(pcm)
+    return buf.getvalue()
 
-                    # Wait before next listen to avoid rapid triggering
-                    time.sleep(1.0)
-                else:
-                    # No wake word, small pause
-                    time.sleep(0.3)
-            else:
-                # No audio, wait a bit
-                time.sleep(0.5)
 
-    except KeyboardInterrupt:
-        logging.info("Encerrando assistente de voz...")
+def _open_mic() -> Any:
+    import sounddevice as sd
+
+    return sd.RawInputStream(
+        samplerate=SAMPLE_RATE, channels=1, dtype="int16", blocksize=CHUNK
+    )
+
+
+def _threshold() -> float:
+    from openjarvis.core.config import load_config
+
+    return float(load_config().speech.silence_threshold)
+
+
+def stop_speaking() -> None:
+    try:
+        import sounddevice as sd
+
+        sd.stop()
+    except Exception as exc:  # noqa: BLE001 — parar a fala nunca derruba o assistente
+        logger.debug("Não foi possível interromper a fala: %s", exc)
+
+
+# ── Fala e transcrição ─────────────────────────────────────────────────────
+def speak_text(text: str) -> None:
+    """Fala com a voz configurada em ``[speech]``."""
+    global _tts_cache
+    from openjarvis.core.config import load_config
+    from openjarvis.speech._tts_discovery import (
+        default_voice_for,
+        get_tts_backend,
+        voice_preferences,
+    )
+    from openjarvis.speech.voice_io import play_wav
+
+    preferred, voice, speed = voice_preferences(load_config())
+    if _tts_cache is None:
+        _tts_cache = get_tts_backend(preferred)
+    if _tts_cache is None:
+        report_error(
+            "Ouvi você, mas não há voz instalada para responder. "
+            "Rode: uv sync --inexact --extra voice"
+        )
+        return
+    backend_id = getattr(_tts_cache, "backend_id", "")
+    if backend_id != preferred:
+        voice = default_voice_for(backend_id)
+    try:
+        result = _tts_cache.synthesize(text, voice_id=voice, speed=speed)
+        play_wav(result.audio, result.sample_rate or 24000)
+    except Exception as exc:  # noqa: BLE001
+        report_error(f"Não consegui falar a resposta: {exc}")
+
+
+def transcribe_audio(wav: bytes) -> str:
+    global _stt_cache
+    from openjarvis.core.config import load_config
+    from openjarvis.speech._discovery import get_speech_backend
+
+    config = load_config()
+    if _stt_cache is None:
+        _stt_cache = get_speech_backend(config)
+    if _stt_cache is None:
+        report_error("Nenhum reconhecimento de voz disponível (faster-whisper).")
+        return ""
+    try:
+        result = _stt_cache.transcribe(
+            wav, format="wav", language=config.speech.language or "pt"
+        )
+    except Exception as exc:  # noqa: BLE001
+        report_error(f"Falha ao transcrever o áudio: {exc}")
+        return ""
+    return (result.text or "").strip()
+
+
+# ── Conversa ───────────────────────────────────────────────────────────────
+def _server_model() -> str:
+    """Modelo em uso no servidor; o ``config.toml`` só vale como reserva."""
+    try:
+        info = requests.get(f"{MACHINA_API}/v1/info", headers=_headers(), timeout=5)
+        model = info.json().get("model")
+        if model:
+            return str(model)
+    except (requests.RequestException, ValueError):
+        pass
+    from openjarvis.core.config import load_config
+
+    return load_config().intelligence.default_model
+
+
+def ask_machina(history: list[dict[str, str]]) -> str:
+    try:
+        resp = requests.post(
+            f"{MACHINA_API}/v1/chat/completions",
+            json={
+                "model": _server_model(),
+                "messages": [{"role": "system", "content": VOICE_PROMPT}, *history],
+                "stream": False,
+            },
+            headers=_headers(),
+            timeout=180,
+        )
+        resp.raise_for_status()
+        content = resp.json()["choices"][0]["message"].get("content") or ""
+    except (requests.RequestException, ValueError, LookupError) as exc:
+        report_error(f"A Machina não respondeu: {exc}")
+        return ""
+    return re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL).strip()
+
+
+def handle_utterance(pcm: bytes, history: list[dict[str, str]]) -> None:
+    """Transcreve, responde e fala. ``history`` é atualizado no lugar."""
+    set_avatar_active(True)
+    try:
+        text = transcribe_audio(_to_wav(pcm))
+        if not text:
+            return
+        logger.info("Você: %s", text)
+        history.append({"role": "user", "content": text})
+        answer = ask_machina(history)
+        if not answer:
+            history.pop()
+            return
+        history.append({"role": "assistant", "content": answer})
+        del history[:-HISTORY_MESSAGES]
+        logger.info("Machina: %s", answer)
+        speak_text(answer)
     finally:
         set_avatar_active(False)
-        logging.info("=== Machina Voice Assistant Stopped ===")
 
-# ── Entry point ────────────────────────────────────────────────────────────
+
+def live_session(history: list[dict[str, str]]) -> None:
+    """Mantém o microfone aberto até o mudo ou o fim do modo ao vivo."""
+    with _open_mic() as mic:
+        set_avatar_listening(True)
+        try:
+            while flags.open_mic:
+                pcm = record_utterance(
+                    lambda: bytes(mic.read(CHUNK)[0]),
+                    lambda: flags.open_mic,
+                    threshold=_threshold(),
+                )
+                if pcm is None:
+                    break
+                mic.stop()  # a Machina não pode ouvir a própria voz
+                set_avatar_listening(False)
+                handle_utterance(pcm, history)
+                if flags.open_mic:
+                    mic.start()
+                    set_avatar_listening(True)
+        finally:
+            set_avatar_listening(False)
+
+
+def single_command() -> None:
+    """Shift+Insert fora do modo ao vivo: grava, responde e fecha o microfone."""
+    try:
+        with _open_mic() as mic:
+            set_avatar_listening(True)
+            pcm = record_utterance(
+                lambda: bytes(mic.read(CHUNK)[0]),
+                lambda: not flags.live,
+                threshold=_threshold(),
+                max_wait_seconds=8,
+            )
+    except Exception as exc:  # noqa: BLE001
+        report_error(f"Não consegui abrir o microfone: {exc}")
+        return
+    finally:
+        set_avatar_listening(False)
+    if pcm:
+        handle_utterance(pcm, [])
+
+
+def setup_hotkey(pressed: threading.Event) -> None:
+    try:
+        from pynput import keyboard
+
+        keyboard.GlobalHotKeys({"<shift>+<insert>": pressed.set}).start()
+    except Exception as exc:  # noqa: BLE001 — o modo ao vivo funciona sem o atalho
+        logger.warning("Atalho Shift+Insert indisponível: %s", exc)
+
+
+def main_loop() -> None:
+    hotkey = threading.Event()
+    setup_hotkey(hotkey)
+    threading.Thread(target=flags.watch, daemon=True).start()
+    threading.Thread(target=_hotkey_loop, args=(hotkey,), daemon=True).start()
+    history: list[dict[str, str]] = []
+    while True:
+        if flags.open_mic:
+            try:
+                live_session(history)
+            except Exception as exc:  # noqa: BLE001
+                report_error(f"Não consegui abrir o microfone: {exc}")
+                time.sleep(3)
+        else:
+            if not flags.live:
+                history.clear()
+            time.sleep(0.2)
+
+
+def _hotkey_loop(pressed: threading.Event) -> None:
+    while True:
+        pressed.wait()
+        if flags.live:
+            _post("muted", {"active": not flags.muted})
+        else:
+            single_command()
+        pressed.clear()
+
+
 if __name__ == "__main__":
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(message)s",
-        handlers=[
-            logging.StreamHandler(sys.stdout)
-        ],
+        stream=sys.stdout,
     )
-    
-    # Runtime guard: check for available speech backends
-    from openjarvis.core.config import load_config
-    from openjarvis.speech._discovery import get_speech_backend
-    from openjarvis.speech._tts_discovery import get_tts_backend
-    
-    cfg = load_config()
-    stt = get_speech_backend(cfg)
-    preferred, _, _ = voice_preferences(cfg)
-    tts = get_tts_backend(preferred)
-    
-    missing = []
-    if stt is None:
-        missing.append("STT (faster-whisper or out-of-the-box)")
-    if tts is None:
-        missing.append("TTS (kokoro or out-of-the-box)")
-    
-    if missing:
-        logging.warning("Backends não disponíveis no runtime: %s", ", ".join(missing))
-        logging.warning("Some features may be limited. Install with:")
-        if "STT" in str(missing):
-            logging.warning("  pip install faster-whisper")
-        if "TTS" in str(missing):
-            logging.warning("  pip install kokoro-tts")
-        # Beep to alert user
-        _beep(400, 300)
-    
-    # Suppress some warnings
-    import warnings
-    warnings.filterwarnings("ignore")
-    
-    # Also suppress faster-whisper warnings
-    warnings.filterwarnings("ignore", category=UserWarning, module="faster-whisper")
-    
+    lock = socket.socket()
+    try:
+        lock.bind(("127.0.0.1", SINGLE_INSTANCE_PORT))
+        lock.listen(1)
+    except OSError:
+        logger.info("O assistente de voz já está em execução.")
+        sys.exit(0)
     main_loop()

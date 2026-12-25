@@ -1,74 +1,60 @@
-"""In-memory avatar state shared between server routes.
+"""Estado compartilhado do avatar da Machina.
 
-The voice assistant POSTs state changes; the floating avatar polls GET.
-Ponytail: process-local only — upgrade to a WebSocket push or Redis if
-the server ever becomes multi-process.
+Regra: avatar flutuante ligado (``live``) = microfone aberto, com opção de mudo;
+desligado = só chat. O assistente de voz e as telas consultam
+``GET /v1/avatar/state``.
 """
 
 from __future__ import annotations
 
 import threading
 
-_active = False
-_listening = False
-# "Modo ao vivo": ligado pelo tray/avatar flutuante. Enquanto estiver ligado,
-# o assistente de voz nao derruba active/listening ao fim de cada comando.
-_live = False
-# Continuar ouvindo mesmo com o avatar escondido (padrao: sim).
-_keep_listening = True
 _lock = threading.Lock()
+_state: dict[str, bool | str] = {
+    "active": False,  # pensando ou falando
+    "listening": False,  # microfone aberto neste instante
+    "live": False,
+    "muted": False,
+    "voice_error": "",
+}
+
+
+def get_state() -> dict[str, bool | str]:
+    with _lock:
+        return {**_state, "status": "ok"}
 
 
 def set_active(active: bool) -> None:
-    global _active
     with _lock:
-        _active = active
-
-
-def is_active() -> bool:
-    with _lock:
-        return _active
+        _state["active"] = active
 
 
 def set_listening(listening: bool) -> None:
-    global _listening
     with _lock:
-        _listening = listening
+        _state["listening"] = listening
 
 
-def is_listening() -> bool:
+def set_muted(muted: bool) -> None:
     with _lock:
-        return _listening
+        _state["muted"] = muted
+
+
+def set_voice_error(error: str) -> None:
+    with _lock:
+        _state["voice_error"] = error
 
 
 def set_live(live: bool) -> None:
-    global _live
+    """Ligar sempre começa com o microfone aberto e sem erros antigos."""
     with _lock:
-        _live = live
+        _state.update(
+            live=live, muted=False, active=False, listening=False, voice_error=""
+        )
 
 
-def is_live() -> bool:
-    with _lock:
-        return _live
+def is_active() -> bool:
+    return bool(get_state()["active"])
 
 
-def set_keep_listening(keep: bool) -> None:
-    global _keep_listening
-    with _lock:
-        _keep_listening = keep
-
-
-def is_keep_listening() -> bool:
-    with _lock:
-        return _keep_listening
-
-
-def get_state() -> dict:
-    with _lock:
-        return {
-            "active": _active,
-            "listening": _listening,
-            "live": _live,
-            "keep_listening": _keep_listening,
-            "status": "ok",
-        }
+def is_listening() -> bool:
+    return bool(get_state()["listening"])
