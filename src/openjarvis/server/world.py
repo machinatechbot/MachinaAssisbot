@@ -147,8 +147,8 @@ def _parse_feed(xml: bytes, topic: str) -> list[dict]:
                 "home": urlsplit(
                     site.get("url", "") if site is not None else ""
                 ).netloc,
-                # no topo do assunto marcado vale mais que no meio do mundo
-                "score": (9 - pos * 1.5) if topic else (10 - pos * 0.3) + outlets,
+                # a primeira de cada assunto marcado disputa com os destaques do mundo
+                "score": (14.5 - pos * 2) if topic else (10 - pos * 0.3) + outlets,
             }
         )
     return items

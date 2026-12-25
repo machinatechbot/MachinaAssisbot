@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from openjarvis.server import avatar_state, world
 from openjarvis.server.world_places import PLACES, locate
+from openjarvis.tools.world_tools import QuotesTool, ShowNewsTool
 
 
 @pytest.fixture(autouse=True)
@@ -143,11 +144,12 @@ def test_quotes_survive_one_source_down(monkeypatch, client):
     assert [(c["o"], c["c"]) for c in candles] == [(5.6, 5.614), (5.615, 5.619)]
     assert client.get("/v1/world/chart/IBOV").status_code == 502
     assert client.get("/v1/world/chart/xx").status_code == 404
+    spoken = QuotesTool().execute().content
+    assert "DÓLAR FUT: R$ 5,6560 (+1,00%)" in spoken
+    assert "BITCOIN: US$ 50.000,00 (+1,50%)" in spoken
 
 
 def test_tool_asks_the_dashboard_to_show_and_close(monkeypatch):
-    from openjarvis.tools.world_tools import ShowNewsTool
-
     item = {"title": "Eleição no Chile", "source": "G1", "place": "Chile"}
     monkeypatch.setattr(world, "fetch_news", lambda topic: [item])
     before = avatar_state.get_state()["news"]["seq"]

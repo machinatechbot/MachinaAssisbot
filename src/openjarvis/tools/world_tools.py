@@ -108,14 +108,14 @@ class QuotesTool(BaseTool):
                 self.tool_id, f"As cotações não responderam: {exc}", success=False
             )
         lines = [
-            f"{q['name']}: {q['unit']} {q['price']:.4g}"
-            if q["price"] < 10
-            else f"{q['name']}: {q['unit']} {q['price']:,.2f}"
+            f"{q['name']}: {q['unit']} {q['price']:,.{4 if q['price'] < 10 else 2}f}"
+            f" ({q['change']:+.2f}%)"
             for q in quotes
         ]
+        # 49,962.51 -> 49.962,51
+        lines = [line.translate(str.maketrans(",.", ".,")) for line in lines]
         lines = [
-            f"{line} ({q['change']:+.2f}%), "
-            f"{datetime.fromtimestamp(q['time']):%d/%m %H:%M}"
+            f"{line}, {datetime.fromtimestamp(q['time']):%d/%m %H:%M}"
             for line, q in zip(lines, quotes)
         ]
         return ToolResult(self.tool_id, "\n".join(lines), success=True)
