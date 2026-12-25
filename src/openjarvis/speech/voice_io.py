@@ -114,6 +114,20 @@ def play_audio_file(path: str | Path) -> None:
         sd.stop()
 
 
+def speech_levels(audio: bytes, step_ms: int = 50) -> list[float]:
+    """Volume (0..1) de cada trecho de ``step_ms`` de um WAV."""
+    import numpy as np
+    import soundfile as sf
+
+    data, rate = sf.read(io.BytesIO(audio), dtype="float32", always_2d=True)
+    size = max(1, rate * step_ms // 1000)
+    mono = data.mean(axis=1)
+    mono = np.pad(mono, (0, -len(mono) % size)).reshape(-1, size)
+    rms = np.sqrt((mono**2).mean(axis=1))
+    peak = rms.max(initial=0.0)
+    return [round(float(v / peak), 2) for v in rms] if peak else []
+
+
 def play_wav(audio: bytes, sample_rate: int = 24000) -> None:
     """Play raw WAV bytes through the default output device.
 

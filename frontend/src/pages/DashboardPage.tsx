@@ -23,7 +23,7 @@ function useAvatarState() {
         .then((next) => !cancelled && setState(next))
         .catch(() => {}); // servidor indisponível: mantém o último estado
     void poll();
-    const timer = window.setInterval(() => void poll(), 1500);
+    const timer = window.setInterval(() => void poll(), 400);
     return () => {
       cancelled = true;
       window.clearInterval(timer);

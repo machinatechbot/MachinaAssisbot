@@ -5,6 +5,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { fetchAvatarState, initApiBase, setAvatarFlag, type AvatarState } from './lib/api';
 import { createMachinaAvatar, type MachinaAvatarHandle } from './lib/machinaAvatar';
+import { getServerSpeechLevel } from './lib/serverSpeech';
 
 const container = document.getElementById('avatar-container') as HTMLElement;
 const stage = document.getElementById('avatar-stage') as HTMLElement;
@@ -65,6 +66,7 @@ function showFallback() {
 try {
   avatar = createMachinaAvatar(stage, {
     followMouse: true,
+    getSpeechLevel: getServerSpeechLevel,
     onError: (error) => {
       console.error('[Machina Avatar] modelo 3D não carregou:', error);
       showFallback();
@@ -91,7 +93,7 @@ function show(state: AvatarState) {
     : muted
       ? ['muted', 'Mudo']
       : state.active
-        ? ['active', 'Respondendo...']
+        ? ['active', state.speech ? 'Falando...' : 'Pensando...']
         : listening
           ? ['listening', 'Ouvindo...']
           : ['starting', 'Iniciando...'];
@@ -114,7 +116,7 @@ async function pollState() {
 
 void initApiBase().then(() => {
   void pollState();
-  window.setInterval(() => void pollState(), 800);
+  window.setInterval(() => void pollState(), 400);
 });
 
 async function toggleMute() {

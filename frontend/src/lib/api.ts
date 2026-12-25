@@ -1,3 +1,4 @@
+import { syncServerSpeech, type ServerSpeech } from './serverSpeech';
 import type { ModelInfo, SavingsData, ServerInfo } from '../types';
 import { serializeToolCallArguments } from './tool-call';
 import { timeZoneHeaders } from './timezone';
@@ -390,12 +391,18 @@ export interface AvatarState {
   live: boolean;
   muted: boolean;
   voice_error: string;
+  /** Fala do modo ao vivo tocando agora. */
+  speech?: ServerSpeech | null;
+  /** Guardando algo na memória agora. */
+  memorizing?: boolean;
 }
 
 export async function fetchAvatarState(): Promise<AvatarState> {
   const res = await apiFetch('/v1/avatar/state');
   if (!res.ok) throw new Error(`Failed: ${res.status}`);
-  return res.json();
+  const state: AvatarState = await res.json();
+  syncServerSpeech(state.speech);
+  return state;
 }
 
 export async function setAvatarFlag(flag: 'live' | 'muted', active: boolean): Promise<AvatarState> {

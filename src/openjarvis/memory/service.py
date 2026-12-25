@@ -59,6 +59,7 @@ class MemoryService:
         self._queue: "queue.Queue[Any]" = queue.Queue(maxsize=max(1, max_queue))
         self._thread: Optional[threading.Thread] = None
         self._running = threading.Event()
+        self._busy = False
 
     # -- lifecycle ----------------------------------------------------------
 
@@ -95,6 +96,11 @@ class MemoryService:
     @property
     def is_running(self) -> bool:
         return self._running.is_set()
+
+    @property
+    def is_busy(self) -> bool:
+        """Se está extraindo ou gravando uma memória agora."""
+        return self._busy
 
     # -- submission ---------------------------------------------------------
 
@@ -157,11 +163,13 @@ class MemoryService:
             if job is _STOP:
                 self._queue.task_done()
                 break
+            self._busy = True
             try:
                 self._process(job)
             except Exception:  # noqa: BLE001 — a bad job must not kill the worker
                 logger.debug("Memory extraction job failed", exc_info=True)
             finally:
+                self._busy = False
                 self._queue.task_done()
             if not self._running.is_set() and self._queue.empty():
                 break

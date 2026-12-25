@@ -202,7 +202,7 @@ def speak_text(text: str) -> None:
         get_tts_backend,
         voice_preferences,
     )
-    from openjarvis.speech.voice_io import play_wav
+    from openjarvis.speech.voice_io import play_wav, speech_levels
 
     preferred, voice, speed = voice_preferences(load_config())
     if _tts_cache is None:
@@ -218,6 +218,10 @@ def speak_text(text: str) -> None:
         voice = default_voice_for(backend_id)
     try:
         result = _tts_cache.synthesize(text, voice_id=voice, speed=speed)
+        try:
+            _post("speech", {"step_ms": 50, "levels": speech_levels(result.audio)})
+        except Exception as exc:  # noqa: BLE001 — sem as luzes, a fala segue
+            logger.debug("Sem volume da fala para o avatar: %s", exc)
         play_wav(result.audio, result.sample_rate or 24000)
     except Exception as exc:  # noqa: BLE001
         report_error(f"Não consegui falar a resposta: {exc}")

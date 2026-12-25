@@ -97,7 +97,7 @@
 .mhud .ring svg{position:relative;z-index:1;width:1rem;height:1rem;color:var(--amber)}
 .mhud .core{position:relative;aspect-ratio:1/1;width:100%;margin:-4.2rem 0;z-index:1;--glow:calc(.25 + var(--lvl) * .75)}
 .mhud .core>canvas{position:absolute;inset:0;width:100%;height:100%}
-.mhud .mecha{position:absolute;left:50%;top:51%;width:46%;transform:translate(-50%,-50%);filter:drop-shadow(0 0 calc(.6rem + var(--lvl) * 1.4rem) rgba(47,243,208,calc(.25 + var(--lvl) * .6)))}
+.mhud .mecha{position:absolute;left:50%;top:51%;width:64%;transform:translate(-50%,-50%);filter:drop-shadow(0 0 .6rem rgba(47,243,208,.25))}
 .mhud .mecha svg,.mhud .mecha img{width:100%;height:auto;display:block}
 .mhud .mecha .mh-eye{filter:brightness(calc(.9 + var(--lvl) * 1.1))}
 .mhud .mecha .mh-vent{stroke:#2ff3d0;stroke-opacity:calc(.15 + var(--lvl) * .85)}
@@ -193,7 +193,7 @@
   .mhud .cv{height:3.4rem}
   .mhud .pl{flex:1;height:auto;min-height:0}
   .mhud .core{flex:1;min-height:0;aspect-ratio:auto}
-  .mhud .mecha{width:auto;height:46%}
+  .mhud .mecha{width:auto;height:66%}
   .mhud .globe-box{aspect-ratio:auto;flex:1;min-height:0}
   .mhud .globe-box canvas{width:auto;height:88%}
   .mhud .bottom>.panel{height:14.5rem}

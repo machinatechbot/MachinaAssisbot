@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { createMachinaAvatar, type MachinaAvatarHandle } from '../lib/machinaAvatar';
+import { getTtsLevel } from '../lib/ttsLevel';
 
 // Paleta neon (gradiente Grabient) — ciano #51c5fd é a cor principal
 const COLOR_DEFAULT = '#51c5fd';     // Ciano neon - padrão/aguardando (principal)
@@ -60,6 +61,7 @@ export function MachinaAvatar({
       followMouse,
       active: activeRef.current,
       listening: listeningRef.current,
+      getSpeechLevel: getTtsLevel,
       onError: (error) => console.warn('[Machina] avatar 3D indisponivel:', error),
     });
     handleRef.current = handle;

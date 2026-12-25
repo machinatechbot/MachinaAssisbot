@@ -12,6 +12,7 @@ export interface HudState {
   speaking: boolean;
   listening: boolean;
   thinking: boolean;
+  memorizing: boolean;
   connected: boolean;
   /** Modo ao vivo (avatar flutuante) ligado. */
   live: boolean;
@@ -139,23 +140,26 @@ function buildGlobeDots(): [number, number][] {
   return dots;
 }
 
-interface NetNode { x: number; y: number; z: number; col: string; ph: number; s: number }
+type Light = 'memory' | 'think' | 'speak';
+const LIGHTS: Record<Light, string> = { memory: '47,140,255', think: '255,59,78', speak: '56,240,130' };
+
+interface NetNode { x: number; y: number; z: number; light: Light; ph: number; s: number }
 
 function buildNet(): { nodes: NetNode[]; edges: [number, number][] } {
-  const pal = ['#4fe3ff', '#4fe3ff', '#2f8cff', '#2f8cff', '#ff4fa3', '#ffd34f', '#ffffff', '#2ff3d0'];
+  const lights = Object.keys(LIGHTS) as Light[];
   const nodes: NetNode[] = [];
   const edges: [number, number][] = [];
-  const N = 180;
+  const N = 720;
   for (let i = 0; i < N; i++) {
     const y = 1 - (2 * (i + 0.5)) / N;
     const r = Math.sqrt(1 - y * y);
     const a = i * 2.399963;
-    const rad = Math.random() < 0.55 ? 1 : rnd(1.08, 1.55);
+    const rad = Math.random() < 0.55 ? 1 : rnd(1.05, 1.28);
     nodes.push({
       x: Math.cos(a) * r * rad,
       y: y * rad,
       z: Math.sin(a) * r * rad,
-      col: pal[Math.floor(Math.random() * pal.length)],
+      light: lights[Math.floor(Math.random() * lights.length)],
       ph: Math.random() * 6.28,
       s: rnd(0.7, 1.4),
     });
@@ -167,7 +171,7 @@ function buildNet(): { nodes: NetNode[]; edges: [number, number][] } {
       .sort((p, q) => p[1] - q[1])
       .slice(0, 3)
       .forEach((q) => {
-        if (q[1] < 0.5) edges.push([i, q[0]]);
+        if (q[1] < 0.5 && !edges.some(([a, b]) => a === q[0] && b === i)) edges.push([i, q[0]]);
       });
   });
   return { nodes, edges };
@@ -183,7 +187,7 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
   const D = dadosIniciais();
   let tel: HudTelemetry = {};
   let shownProcs: NonNullable<HudTelemetry['hw']>['procs'];
-  const st: HudState = { speaking: false, listening: false, thinking: false, connected: false, live: false, muted: false, voiceError: '' };
+  const st: HudState = { speaking: false, listening: false, thinking: false, memorizing: false, connected: false, live: false, muted: false, voiceError: '' };
   const think = { on: false, t0: 0, last: 0 };
   let perf = 0;
   let lvl = 0;
@@ -459,7 +463,7 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
     let v: number;
     if (st.speaking) {
       const real = opts.getLevel();
-      v = real ?? 0.2 + 0.5 * Math.abs(Math.sin(perf * 0.02) * Math.sin(perf * 0.0071 + 1));
+      v = real !== null ? Math.min(1, real * 1.4) : 0.2 + 0.5 * Math.abs(Math.sin(perf * 0.02) * Math.sin(perf * 0.0071 + 1));
     } else if (st.listening) {
       v = 0.06 + 0.22 * Math.abs(Math.sin(perf * 0.006)) * Math.random();
     } else {
@@ -467,7 +471,8 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
     }
     hist.push(v);
     while (hist.length > 400) hist.shift();
-    lvl += (Math.max(st.speaking ? v : 0, st.listening ? 0.2 : 0) - lvl) * 0.25;
+    const target = Math.max(st.speaking ? v : 0, st.listening ? 0.2 : 0);
+    lvl += (target - lvl) * (target > lvl ? 0.6 : 0.25);
     root.style.setProperty('--lvl', lvl.toFixed(3));
   }
   function drawWave(c: HTMLCanvasElement) {
@@ -495,14 +500,23 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
 
   // ---------- núcleo neural ----------
   const net = buildNet();
+  const gain: Record<Light, number> = { memory: 0, think: 0, speak: 0 }; // 0 = apagada
   let ay = 0;
   function drawNet() {
     const c = $<HTMLCanvasElement>('#net');
     const [x, w, h, d] = fit(c);
-    const R = Math.min(w, h) * 0.34;
+    const R = Math.min(w, h) * 0.38;
     const cx = w / 2;
     const cy = h / 2;
     if (!reduce) ay += 0.0028 + lvl * 0.01;
+    const on: Record<Light, boolean> = { memory: st.memorizing, think: st.thinking, speak: st.speaking };
+    for (const k of Object.keys(gain) as Light[]) gain[k] += ((on[k] ? 1 : 0) - gain[k]) * 0.12;
+    // cada ponto pisca no seu tempo (até ~1,5 vez por segundo); os verdes seguem o volume da fala
+    const lit = net.nodes.map((n) => {
+      if (gain[n.light] < 0.01) return 0;
+      const blink = reduce ? 0.7 : Math.max(0, Math.sin(perf * 0.0065 * n.s + n.ph)) ** 1.3;
+      return gain[n.light] * blink * (n.light === 'speak' ? 0.25 + 0.75 * lvl : 1);
+    });
     const ca = Math.cos(ay), sa = Math.sin(ay), tilt = 0.35, ct = Math.cos(tilt), stt = Math.sin(tilt);
     const P = net.nodes.map((n) => {
       const x1 = n.x * ca + n.z * sa;
@@ -532,7 +546,9 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
     net.edges.forEach(([a, b]) => {
       const p = P[a], q = P[b];
       const al = clamp(0.12 + (p.z + q.z) * 0.12, 0.05, 0.4);
-      x.strokeStyle = `rgba(110,200,255,${al})`;
+      const glow = Math.max(lit[a], lit[b]);
+      const near = net.nodes[lit[a] > lit[b] ? a : b].light;
+      x.strokeStyle = glow > 0.05 ? `rgba(${LIGHTS[near]},${al + glow * 0.5})` : `rgba(80,130,170,${al * 0.55})`;
       x.beginPath();
       x.moveTo(p.x, p.y);
       x.lineTo(q.x, q.y);
@@ -543,12 +559,12 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
       .forEach((i) => {
         const p = P[i], n = net.nodes[i];
         const dep = clamp(0.55 + p.z * 0.25, 0.3, 1);
-        const pulse = 0.6 + 0.4 * Math.sin(perf * 0.003 * n.s + n.ph);
-        const r = (2 + 2.2 * dep) * d * (1 + lvl * 0.9 * pulse);
-        x.globalAlpha = dep * (0.55 + 0.45 * pulse);
-        x.fillStyle = n.col;
-        x.shadowColor = n.col;
-        x.shadowBlur = (6 + lvl * 14) * d;
+        const v = lit[i];
+        const r = (1 + 1.2 * dep) * d * (1 + v * 1.8);
+        x.globalAlpha = dep * (0.3 + 0.7 * v);
+        x.fillStyle = v > 0.05 ? `rgb(${LIGHTS[n.light]})` : 'rgb(74,104,130)';
+        x.shadowColor = x.fillStyle;
+        x.shadowBlur = v > 0.05 ? 20 * v * d : 0;
         x.beginPath();
         x.arc(p.x, p.y, r, 0, 7);
         x.fill();
@@ -636,6 +652,7 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
   if (mechaEl) {
     avatar = createMachinaAvatar(mechaEl, {
       followMouse: true,
+      getSpeechLevel: () => (st.speaking ? lvl : null),
       onError: (error) => console.error('[Machina HUD] avatar 3D falhou ao carregar:', error),
     });
   }

@@ -17,7 +17,7 @@ from fastapi import (
     WebSocket,
     WebSocketDisconnect,
 )
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
 
@@ -64,11 +64,13 @@ class FeedbackScoreRequest(BaseModel):
     score: float
     source: str = "api"
 
+
 class OptimizeRunRequest(BaseModel):
     benchmark: str
     max_trials: int = 20
     optimizer_model: str = "claude-sonnet-4-6"
     max_samples: int = 50
+
 
 class AvatarActiveRequest(BaseModel):
     active: bool
@@ -1320,6 +1322,11 @@ class VoiceErrorRequest(BaseModel):
     error: str
 
 
+class SpeechRequest(BaseModel):
+    step_ms: int = Field(ge=10, le=1000)
+    levels: List[float] = Field(max_length=20_000)
+
+
 @avatar_router.post("/active")
 async def set_avatar_active(req: AvatarActiveRequest):
     """Brilho de "pensando/falando"."""
@@ -1360,12 +1367,21 @@ async def set_avatar_voice_error(req: VoiceErrorRequest):
     return avatar_state.get_state()
 
 
+@avatar_router.post("/speech")
+async def set_avatar_speech(req: SpeechRequest):
+    """Volume da fala que começa agora, para as luzes seguirem o ritmo dela."""
+    avatar_state.set_speech(req.step_ms, req.levels)
+    return {"status": "ok"}
+
+
 @avatar_router.get("/state")
-def get_avatar_state_endpoint():
+def get_avatar_state_endpoint(request: Request):
     """Estado consultado pela dashboard, pelo avatar flutuante e pela voz."""
     state = avatar_state.get_state()
     if state["live"] and not state["voice_error"]:
         state["voice_error"] = voice_process.crash_reason()
+    memory = getattr(request.app.state, "memory_service", None)
+    state["memorizing"] = memory is not None and memory.is_busy
     return state
 
 
@@ -1428,6 +1444,7 @@ def include_all_routes(app) -> None:
         app.include_router(ws_router)
     except Exception:
         logger.debug("WebSocket bridge not available", exc_info=True)
+
 
 __all__ = [
     "include_all_routes",

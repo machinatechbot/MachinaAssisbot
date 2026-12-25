@@ -44,6 +44,60 @@ def test_live_starts_voice_and_off_closes_everything(client):
     assert not (state["live"] or state["muted"] or state["listening"])
 
 
+def test_speech_rhythm_reaches_the_screens_and_ends_alone(client, monkeypatch):
+    now = [100.0]
+    monkeypatch.setattr(avatar_state.time, "monotonic", lambda: now[0])
+    speech = {"step_ms": 50, "levels": [0.2, 1.0, 0.4]}
+    client.post("/v1/avatar/speech", json=speech)
+    now[0] += 0.06
+    state = client.get("/v1/avatar/state").json()
+    assert state["speech"]["levels"] == speech["levels"]
+    assert 50 <= state["speech"]["age_ms"] <= 60
+    now[0] += 0.1
+    assert client.get("/v1/avatar/state").json()["speech"] is None
+    client.post("/v1/avatar/speech", json=speech)
+    client.post("/v1/avatar/live", json={"active": False})
+    assert client.get("/v1/avatar/state").json()["speech"] is None
+
+
+def test_speech_levels_follow_the_volume():
+    import io
+
+    sf = pytest.importorskip("soundfile")
+    from openjarvis.speech.voice_io import speech_levels
+
+    wav = io.BytesIO()
+    tone = np.sin(np.arange(2400) / 5)
+    data = np.concatenate([tone * 0.1, tone * 0.5, tone * 0])
+    sf.write(wav, data, 24000, format="WAV")
+    levels = speech_levels(wav.getvalue(), step_ms=100)
+    assert levels == [pytest.approx(0.2, abs=0.02), 1.0, 0.0]
+
+
+def test_memorizing_only_while_a_fact_is_processed(client):
+    import threading
+
+    from openjarvis.memory.service import MemoryService
+
+    working, release = threading.Event(), threading.Event()
+
+    def extract(*_):
+        working.set()
+        release.wait(5)
+        return []
+
+    service = MemoryService(object(), type("E", (), {"extract": extract})())
+    client.app.state.memory_service = service
+    assert client.get("/v1/avatar/state").json()["memorizing"] is False
+    service.start()
+    service.submit("meu nome é Ana")
+    assert working.wait(5)
+    assert client.get("/v1/avatar/state").json()["memorizing"] is True
+    release.set()
+    service.stop()
+    assert client.get("/v1/avatar/state").json()["memorizing"] is False
+
+
 def test_dead_assistant_is_reported(client, monkeypatch, tmp_path):
     dead = subprocess.Popen([sys.executable, "-c", "raise SystemExit(3)"])
     dead.wait()

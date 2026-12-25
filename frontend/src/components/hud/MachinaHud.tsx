@@ -4,6 +4,8 @@ import './hud.css';
 import { HUD_MARKUP } from './hudMarkup';
 import { startHud, type HudAction, type HudHandle, type HudTelemetry } from './hudEngine';
 import { getTtsLevel } from '../../lib/ttsLevel';
+import { getServerSpeechLevel } from '../../lib/serverSpeech';
+import type { AvatarState } from '../../lib/api';
 import { useTtsStore } from '../../lib/tts';
 import { useAppStore } from '../../lib/store';
 
@@ -12,7 +14,7 @@ export type { HudAction } from './hudEngine';
 interface MachinaHudProps {
   telemetry?: HudTelemetry;
   /** Estado do modo ao vivo, vindo do servidor. */
-  voice?: { active: boolean; listening: boolean; live: boolean; muted: boolean; voice_error: string };
+  voice?: AvatarState;
   /** Servidor do Machina alcançável. */
   connected?: boolean;
   onAction?: (action: HudAction) => void;
@@ -37,7 +39,7 @@ export function MachinaHud({ telemetry, voice, connected = false, onAction }: Ma
     root.innerHTML = HUD_MARKUP;
     const handle = startHud(root, {
       onAction: (a) => onActionRef.current?.(a),
-      getLevel: getTtsLevel,
+      getLevel: () => getTtsLevel() ?? getServerSpeechLevel(),
     });
     handleRef.current = handle;
     return () => {
@@ -51,9 +53,10 @@ export function MachinaHud({ telemetry, voice, connected = false, onAction }: Ma
     const live = Boolean(voice?.live);
     const muted = Boolean(voice?.muted);
     handleRef.current?.setState({
-      speaking: ttsSpeaking || Boolean(voice?.active),
+      speaking: ttsSpeaking || Boolean(voice?.speech),
       listening: Boolean(voice?.listening) && !muted,
-      thinking,
+      thinking: thinking || Boolean(voice?.active && !voice.speech),
+      memorizing: Boolean(voice?.memorizing),
       connected,
       live,
       muted,

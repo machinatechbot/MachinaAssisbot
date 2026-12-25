@@ -36,6 +36,8 @@ export interface MachinaAvatarOptions {
   active?: boolean;
   /** Comeca com o brilho de "ouvindo" ligado. */
   listening?: boolean;
+  /** Volume da fala (0..1) neste instante; null = calado. O brilho segue este ritmo. */
+  getSpeechLevel?: () => number | null;
   onReady?: () => void;
   onError?: (error: unknown) => void;
 }
@@ -219,6 +221,7 @@ export function createMachinaAvatar(
   let yaw = 0;
   let pitch = 0;
   let glowLevel = 0;
+  let speech = 0;
 
   function frame(now: number) {
     raf = requestAnimationFrame(frame);
@@ -237,9 +240,17 @@ export function createMachinaAvatar(
     pivot.rotation.set(pitch, yaw, 0);
     pivot.position.y = Math.sin(t * 1.1) * 0.012 * motion;
 
-    const glowTarget = active ? 2.4 + Math.sin(t * 5) * 0.9 * motion : 0;
+    // sobe na hora com a sílaba e apaga um pouco mais devagar
+    const level = options.getSpeechLevel?.() ?? null;
+    speech += ((level ?? 0) - speech) * (1 - Math.exp(-dt * ((level ?? 0) > speech ? 40 : 14)));
+    const glowTarget = active && level === null ? 2.4 + Math.sin(t * 5) * 0.9 * motion : 0;
     glowLevel += (glowTarget - glowLevel) * (1 - Math.exp(-dt * 6));
-    glow.intensity = glowLevel;
+    glow.intensity = glowLevel + speech * 9;
+    rim.intensity = 5 + speech * 22;
+    canvas.style.filter =
+      speech > 0.02
+        ? `drop-shadow(0 0 ${(4 + speech * 20).toFixed(1)}px rgba(81,197,253,${(0.35 + speech * 0.65).toFixed(2)}))`
+        : '';
 
     const listenGlowTarget = listening ? 1.8 + Math.sin(t * 3) * 0.6 * motion : 0;
     listenGlow.intensity += (listenGlowTarget - listenGlow.intensity) * (1 - Math.exp(-dt * 6));

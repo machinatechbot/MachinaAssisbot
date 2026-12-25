@@ -8,8 +8,10 @@ desligado = só chat. O assistente de voz e as telas consultam
 from __future__ import annotations
 
 import threading
+import time
 
 _lock = threading.Lock()
+_speech: tuple[float, int, list[float]] | None = None  # início, passo (ms), volumes
 _state: dict[str, bool | str] = {
     "active": False,  # pensando ou falando
     "listening": False,  # microfone aberto neste instante
@@ -19,9 +21,26 @@ _state: dict[str, bool | str] = {
 }
 
 
-def get_state() -> dict[str, bool | str]:
+def get_state() -> dict:
     with _lock:
-        return {**_state, "status": "ok"}
+        return {**_state, "speech": _speech_now(), "status": "ok"}
+
+
+def _speech_now() -> dict | None:
+    """A fala em curso: volume a cada ``step_ms`` e há quanto tempo começou."""
+    if _speech is None:
+        return None
+    started, step_ms, levels = _speech
+    age_ms = int((time.monotonic() - started) * 1000)
+    if age_ms >= step_ms * len(levels):
+        return None
+    return {"age_ms": age_ms, "step_ms": step_ms, "levels": levels}
+
+
+def set_speech(step_ms: int, levels: list[float]) -> None:
+    global _speech
+    with _lock:
+        _speech = (time.monotonic(), step_ms, levels)
 
 
 def set_active(active: bool) -> None:
@@ -46,7 +65,9 @@ def set_voice_error(error: str) -> None:
 
 def set_live(live: bool) -> None:
     """Ligar sempre começa com o microfone aberto e sem erros antigos."""
+    global _speech
     with _lock:
+        _speech = None
         _state.update(
             live=live, muted=False, active=False, listening=False, voice_error=""
         )
