@@ -143,6 +143,13 @@ class OllamaEngine(AsyncHTTPEngineMixin, InferenceEngine):
         # Last stream usage — captured from Ollama's final chunk
         self._last_stream_usage: Dict[str, int] = {}
 
+    # Modelo secundário (o de código): sai da placa após 5 min parado.
+    unload_after_use = ""
+
+    def _release_soon(self, payload: Dict[str, Any]) -> None:
+        if payload["model"] == self.unload_after_use:
+            payload["keep_alive"] = "5m"
+
     def generate(
         self,
         messages: Sequence[Message],
@@ -173,6 +180,7 @@ class OllamaEngine(AsyncHTTPEngineMixin, InferenceEngine):
                 kwargs=kwargs,
             ),
         }
+        self._release_soon(payload)
         # Disable extended thinking by default (Qwen3.5 etc.).
         # When enabled, thinking tokens consume the entire budget and
         # the visible content comes back empty.
@@ -295,6 +303,7 @@ class OllamaEngine(AsyncHTTPEngineMixin, InferenceEngine):
                 kwargs=kwargs,
             ),
         }
+        self._release_soon(payload)
         # Mirror generate()'s default: disable extended thinking unless the
         # caller opted in. Qwen3/etc. with thinking on can stall the visible
         # stream for 60+ seconds before any tokens reach the client, which
@@ -394,6 +403,7 @@ class OllamaEngine(AsyncHTTPEngineMixin, InferenceEngine):
                 kwargs=kwargs,
             ),
         }
+        self._release_soon(payload)
         if "think" not in kwargs:
             payload["think"] = False
         elif kwargs["think"] is not None:

@@ -473,6 +473,14 @@ class LemonadeEngineConfig:
     host: str = "http://localhost:13305"
 
 
+@dataclass(slots=True)
+class NineRouterEngineConfig:
+    """Gateway 9Router; ``model`` vazio desliga. A chave é NINEROUTER_API_KEY."""
+
+    host: str = "http://127.0.0.1:20128"
+    model: str = ""
+
+
 @dataclass
 class EngineConfig:
     """Inference engine settings with nested per-engine configs."""
@@ -491,6 +499,7 @@ class EngineConfig:
     afm: AfmEngineConfig = field(default_factory=AfmEngineConfig)
     gemma_cpp: GemmaCppEngineConfig = field(default_factory=GemmaCppEngineConfig)
     lemonade: LemonadeEngineConfig = field(default_factory=LemonadeEngineConfig)
+    ninerouter: NineRouterEngineConfig = field(default_factory=NineRouterEngineConfig)
 
     # Backward-compat properties for old flat attribute names
     @property

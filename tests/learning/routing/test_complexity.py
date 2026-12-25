@@ -13,7 +13,6 @@ from openjarvis.learning.routing.complexity import (
     adjust_tokens_for_model,
     is_thinking_model,
     score_complexity,
-    should_enable_thinking,
 )
 
 
@@ -152,26 +151,6 @@ class TestScoreComplexity:
         query = "1. First task\n2. Second task\n- Bullet item"
         result = score_complexity(query)
         assert result.signals["n_subtasks"] == 3
-
-
-class TestShouldEnableThinking:
-    def test_live_query_disables_thinking(self) -> None:
-        assert should_enable_thinking(score_complexity("Olá, como você está?")) is False
-
-    def test_code_query_enables_thinking(self) -> None:
-        assert (
-            should_enable_thinking(score_complexity("Escreva uma função Python"))
-            is True
-        )
-
-    def test_complex_query_enables_thinking(self) -> None:
-        result = ComplexityResult(
-            score=0.6,
-            tier="complex",
-            suggested_max_tokens=8192,
-            signals={"has_code": False},
-        )
-        assert should_enable_thinking(result) is True
 
 
 class TestIsThinkingModel:

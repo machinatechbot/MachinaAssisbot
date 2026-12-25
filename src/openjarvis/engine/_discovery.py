@@ -25,6 +25,7 @@ _HOST_MAP: Dict[str, str | None] = {
     "uzu": "uzu_host",
     "apple_fm": "apple_fm_host",
     "lemonade": "lemonade_host",
+    "ninerouter": None,
     "cloud": None,
     "litellm": None,
     "gemma_cpp": None,
@@ -62,6 +63,16 @@ def _make_engine(key: str, config: JarvisConfig) -> InferenceEngine:
             guardrails=cfg.guardrails,
             sampling=cfg.sampling,
         )
+
+    if key == "ninerouter":
+        cfg = config.engine.ninerouter
+        return cls(host=cfg.host or None, model=cfg.model)
+
+    if key == "ollama":
+        engine = cls(host=config.engine.ollama_host or None)
+        if config.intelligence.model_code != config.intelligence.default_model:
+            engine.unload_after_use = config.intelligence.model_code
+        return engine
 
     host_attr = _HOST_MAP.get(key)
     if host_attr is not None:

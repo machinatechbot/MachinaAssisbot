@@ -42,6 +42,26 @@ def normalize_openai_base_url(url: str) -> str:
     return base
 
 
+@EngineRegistry.register("ninerouter")
+class NineRouterEngine(_OpenAICompatibleEngine):
+    """9Router: um combo escolhido no config.toml, com NINEROUTER_API_KEY."""
+
+    engine_id = "ninerouter"
+    _default_host = "http://127.0.0.1:20128"
+    is_cloud = True  # roda neste PC, mas repassa a conversa a provedores externos
+
+    def __init__(self, host: str | None = None, *, model: str = "", **kwargs) -> None:
+        super().__init__(host, **kwargs)
+        self._model = model
+
+    def list_models(self) -> list[str]:
+        # O 9Router lista mais de mil modelos; aqui só interessa o escolhido.
+        return [self._model] if self._model in super().list_models() else []
+
+    def health(self) -> bool:
+        return bool(self._api_key and self._model) and super().health()
+
+
 class OpenAICompatEngine(_OpenAICompatibleEngine):
     """Generic engine for an explicitly-provided OpenAI-compatible endpoint.
 
@@ -56,6 +76,7 @@ class OpenAICompatEngine(_OpenAICompatibleEngine):
 
 
 __all__ = [name for name, _, _ in _ENGINES.values()] + [
+    "NineRouterEngine",
     "OpenAICompatEngine",
     "normalize_openai_base_url",
 ]

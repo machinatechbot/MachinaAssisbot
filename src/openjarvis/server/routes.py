@@ -155,20 +155,49 @@ def _ensure_identity_prompt(messages: list[Message], app_config) -> list[Message
     return [combined_system, *non_system_messages]
 
 
+def _coding_model(messages, model: str, engine, config) -> tuple[str, bool]:
+    """Modelo para esta conversa e se ele é o gateway externo.
+
+    Criar ou corrigir código vai ao 9Router; dúvida de código, ao modelo local
+    de código. Sem 9Router no ar, os dois casos ficam no local.
+    """
+    from openjarvis.learning.routing.coding import coding_kind
+
+    kind = coding_kind(messages)
+    if kind is None:
+        return model, False
+    gateway = config.engine.ninerouter.model
+    local = config.intelligence.model_code
+    available = engine.list_models()
+    if kind == "build" and gateway and gateway in available:
+        return gateway, True
+    return (local if local and local in available else model), False
+
+
 @router.post("/v1/chat/completions")
 async def chat_completions(request_body: ChatCompletionRequest, request: Request):
     """Handle chat completion requests (streaming and non-streaming)."""
     engine = request.app.state.engine
     agent = getattr(request.app.state, "agent", None)
     model = request_body.model
+    config = getattr(request.app.state, "config", None)
+    via_gateway = False
+    # Só com o modelo padrão: quem escolheu outro à mão continua nele.
+    if config is not None and model == getattr(request.app.state, "model", None):
+        model, via_gateway = await asyncio.to_thread(
+            _coding_model, request_body.messages, model, engine, config
+        )
+        if model != request_body.model:
+            request_body.model = model
+            request_body.max_tokens = max(request_body.max_tokens, 8192)
     use_server_agent = (
         agent is not None
+        and not via_gateway  # modelo externo não usa as ferramentas deste PC
         and not request_body.tools
         and (not request_body.stream or bool(getattr(agent, "_tools", None)))
     )
 
     # Inject memory context into messages before dispatching
-    config = getattr(request.app.state, "config", None)
     memory_backend = getattr(request.app.state, "memory_backend", None)
     if (
         config is not None
@@ -257,13 +286,6 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
             )
 
             cr = score_complexity(query_text_for_complexity)
-            from openjarvis.learning.routing.complexity import should_enable_thinking
-
-            thinking_enabled = (
-                request_body.think
-                if request_body.think is not None
-                else should_enable_thinking(cr)
-            )
             suggested = adjust_tokens_for_model(
                 cr.suggested_max_tokens,
                 model,

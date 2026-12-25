@@ -72,16 +72,19 @@ function ApiKeyInput({
   keyName,
   placeholder,
   toolName,
+  serverOnly = false,
 }: {
   keyName: string;
   placeholder: string;
   toolName?: string;
+  /** Guarda no servidor mesmo no app, para valer com o servidor aberto pelo Machina.bat. */
+  serverOnly?: boolean;
 }) {
   const [value, setValue] = useState('');
   const [saved, setSaved] = useState(false);
   const [hasKey, setHasKey] = useState(false);
   const [error, setError] = useState('');
-  const desktopKeyStorage = isTauri();
+  const desktopKeyStorage = isTauri() && !serverOnly;
   const serverToolStorage = !desktopKeyStorage && !!toolName;
   const canManage = desktopKeyStorage || serverToolStorage;
 
@@ -738,6 +741,9 @@ export function SettingsPage() {
             </SettingRow>
             <SettingRow label="Atlas Cloud" description="Modelos pela Atlas Cloud">
               <ApiKeyInput keyName="ATLASCLOUD_API_KEY" placeholder="Chave de API da Atlas Cloud" />
+            </SettingRow>
+            <SettingRow label="9Router" description="Usado para criar e corrigir código. Vale depois de reiniciar o Machina.">
+              <ApiKeyInput keyName="NINEROUTER_API_KEY" placeholder="sk-..." toolName="ninerouter" serverOnly />
             </SettingRow>
           </Section>
 

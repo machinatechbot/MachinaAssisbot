@@ -88,6 +88,7 @@ class _OpenAICompatibleEngine(AsyncHTTPEngineMixin, InferenceEngine):
         max_tokens: int = 1024,
         **kwargs: Any,
     ) -> Dict[str, Any]:
+        kwargs.pop("think", None)  # opção só do Ollama; aqui daria erro 400
         payload: Dict[str, Any] = {
             "model": self._resolve_model_id(model),
             "messages": messages_to_dicts(messages),
@@ -180,6 +181,7 @@ class _OpenAICompatibleEngine(AsyncHTTPEngineMixin, InferenceEngine):
         max_tokens: int = 1024,
         **kwargs: Any,
     ) -> AsyncIterator[str]:
+        kwargs.pop("think", None)  # opção só do Ollama; aqui daria erro 400
         payload: Dict[str, Any] = {
             "model": self._resolve_model_id(model),
             "messages": messages_to_dicts(messages),
@@ -247,6 +249,7 @@ class _OpenAICompatibleEngine(AsyncHTTPEngineMixin, InferenceEngine):
     ) -> AsyncIterator["StreamChunk"]:
         """Yield StreamChunks with content, tool_calls, and finish_reason."""
         msg_dicts = messages_to_dicts(messages)
+        kwargs.pop("think", None)  # opção só do Ollama; aqui daria erro 400
         payload: Dict[str, Any] = {
             "model": self._resolve_model_id(model),
             "messages": msg_dicts,

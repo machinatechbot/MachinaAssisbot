@@ -264,6 +264,7 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
     let complexity: { score: number; tier: string; suggested_max_tokens: number } | undefined;
     let audioMeta: { url: string } | undefined;
     let routedEngine: string | undefined;
+    let routedModel = selectedModel;
     const toolCalls: ToolCallInfo[] = [];
     const researchTraces: ResearchSearchTrace[] = [];
     const researchSourcesByRef = new Map<number, ResearchSource>();
@@ -474,6 +475,7 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
             if (data.complexity) complexity = data.complexity;
             audioMeta = audioFromCompletionChunk(data) ?? audioMeta;
             routedEngine = engineFromCompletionChunk(data) ?? routedEngine;
+            routedModel = data.model || routedModel;
             if (delta?.content) {
               if (!ttftMs) ttftMs = Date.now() - startTime;
               accumulatedContent += delta.content;
@@ -525,7 +527,7 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
       });
       const telemetry: MessageTelemetry = {
         engine: engineLabel,
-        model_id: selectedModel,
+        model_id: routedModel,
         total_ms: totalMs,
         ttft_ms: ttftMs,
         tokens_per_sec: usage?.completion_tokens

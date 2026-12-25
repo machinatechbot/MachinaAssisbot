@@ -10,6 +10,7 @@
 [intelligence]
 default_model = "qwen3.5:9b"       # precisa estar instalado: ollama pull qwen3.5:9b
 fallback_model = "qwen3.5:4b"      # mais leve
+model_code = "qwen3.5:9b"          # assume sozinho nas conversas sobre código
 provider = "local"                 # Running locally on this machine
 quantization = "none"              # Full precision
 # Generation defaults for eval
@@ -57,6 +58,12 @@ host = "http://localhost:8001"            # vLLM serving port
 
 [engine.ollama]
 host = "http://localhost:11434"
+
+# Gateway para criar e corrigir código. Vazio = desligado. A chave vai em
+# Configurações > Chaves de API, nunca aqui.
+[engine.ninerouter]
+host = "http://127.0.0.1:20128"
+model = ""                                # nome do combo no 9Router
 
 [engine.sglang]
 host = "http://localhost:30000"

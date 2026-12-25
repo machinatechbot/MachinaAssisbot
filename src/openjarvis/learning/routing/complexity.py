@@ -240,19 +240,6 @@ def score_complexity(query: str) -> ComplexityResult:
     )
 
 
-def should_enable_thinking(result: ComplexityResult) -> bool:
-    """Return whether a request needs extended reasoning.
-
-    Keep live chat fast by enabling thinking only for code requests or
-    complexity tiers that are genuinely hard. Callers may still override this
-    decision explicitly through the request-level ``think`` field.
-    """
-    return bool(result.signals.get("has_code")) or result.tier in {
-        "complex",
-        "very_complex",
-    }
-
-
 def is_thinking_model(model_name: str) -> bool:
     """Return True if the model is known to use internal chain-of-thought."""
     return bool(_THINKING_MODEL_PATTERNS.search(model_name))
