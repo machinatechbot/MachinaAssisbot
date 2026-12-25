@@ -12,6 +12,7 @@ fastapi = pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient  # noqa: E402
 from httpx import ASGITransport, AsyncClient  # noqa: E402
 
+from openjarvis.core.config import JarvisConfig  # noqa: E402
 from openjarvis.speech._stubs import TranscriptionResult  # noqa: E402
 
 
@@ -98,6 +99,20 @@ def test_transcribe_endpoint_forwards_hotwords(client, mock_speech_backend):
     assert response.status_code == 200
     kwargs = mock_speech_backend.transcribe.call_args.kwargs
     assert kwargs["hotwords"] == "Jarvis"
+
+
+def test_transcribe_endpoint_defaults_to_speech_config(
+    client, app_with_speech, mock_speech_backend
+):
+    """O assistente de voz manda só o áudio."""
+    config = JarvisConfig()
+    config.speech.language = "pt"
+    config.speech.hotwords = "Machina, Brave"
+    app_with_speech.state.config = config
+    mock_speech_backend.supports_hotwords = True
+    client.post("/v1/speech/transcribe", files={"file": ("u.wav", b"x", "audio/wav")})
+    kwargs = mock_speech_backend.transcribe.call_args.kwargs
+    assert (kwargs["language"], kwargs["hotwords"]) == ("pt", "Machina, Brave")
 
 
 def test_transcribe_endpoint_ignores_hotwords_for_legacy_backend(

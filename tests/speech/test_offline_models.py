@@ -17,7 +17,7 @@ def test_offline_only_when_everything_is_cached(monkeypatch, tmp_path):
     monkeypatch.delenv("HF_HUB_OFFLINE")
 
     kokoro = tmp_path / "models--hexgrad--Kokoro-82M/snapshots/a"
-    whisper = tmp_path / "models--Systran--faster-whisper-base/snapshots/b"
+    whisper = tmp_path / "models--outro--faster-whisper-base/snapshots/b"
     (kokoro / "voices").mkdir(parents=True)
     whisper.mkdir(parents=True)
     (kokoro / "kokoro-v1_0.pth").touch()

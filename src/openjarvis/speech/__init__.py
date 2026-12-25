@@ -26,7 +26,7 @@ def _skip_hub_when_cached() -> None:
         voices.add(speech.voice_id)
     kokoro = "models--hexgrad--Kokoro-82M/snapshots/*/"
     needed = [
-        f"models--Systran--faster-whisper-{speech.model}/snapshots/*/model.bin",
+        f"models--*--faster-whisper-{speech.model}/snapshots/*/model.bin",
         kokoro + "kokoro-v1_0.pth",
         *(f"{kokoro}voices/{voice}.pt" for voice in voices),
     ]

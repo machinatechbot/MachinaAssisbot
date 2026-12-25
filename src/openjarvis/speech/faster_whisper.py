@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import logging
 import os
+import sys
 import tempfile
 from inspect import signature
+from pathlib import Path
 from typing import List, Optional
 
 from openjarvis.core.registry import SpeechRegistry
@@ -22,6 +24,23 @@ except ImportError:
     ctranslate2 = None  # type: ignore[assignment]
 
 logger = logging.getLogger(__name__)
+
+_CUBLAS = "cublas64_12.dll"
+
+
+def _windows_gpu_ready() -> bool:
+    """Se dá para usar a placa; a DLL que falta no ctranslate2 vem no Ollama."""
+    if ctranslate2 is None or not ctranslate2.get_cuda_device_count():
+        return False
+    folders = os.environ.get("PATH", "").split(os.pathsep)
+    if any(folder and Path(folder, _CUBLAS).exists() for folder in folders):
+        return True
+    programs = Path(os.environ.get("LOCALAPPDATA", ""), "Programs")
+    ollama = programs / "Ollama/lib/ollama/cuda_v12"
+    if not (ollama / _CUBLAS).exists():
+        return False
+    os.environ["PATH"] = os.pathsep.join([str(ollama), *folders])
+    return True
 
 
 @SpeechRegistry.register("faster-whisper")
@@ -88,6 +107,13 @@ class FasterWhisperBackend(SpeechBackend):
                     "Install with: uv sync --extra desktop"
                 )
                 raise ImportError(self._last_error)
+            if (
+                sys.platform == "win32"
+                and self._device != "cpu"
+                and not _windows_gpu_ready()
+            ):
+                logger.warning("Fala sem placa de vídeo; usando o processador.")
+                self._device, self._compute_type = "cpu", "int8"
             compute_type = self._resolve_compute_type()
             self._model = WhisperModel(
                 self._model_size,

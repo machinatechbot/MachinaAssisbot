@@ -144,3 +144,17 @@ def test_mute_discards_the_recording():
     read, _ = _chunks((200, 10), (4000, 100))
     answers = iter([True] * 50 + [False])
     assert va.record_utterance(read, lambda: next(answers), threshold=20) is None
+
+
+@pytest.mark.parametrize(("status", "said"), [(200, "oi"), (501, "")])
+def test_voice_uses_the_server_transcription(monkeypatch, status, said):
+    from unittest.mock import MagicMock
+
+    errors, post = [], MagicMock()
+    post.return_value.status_code = status
+    post.return_value.json.return_value = {"text": " oi "}
+    monkeypatch.setattr(va.requests, "post", post)
+    monkeypatch.setattr(va, "report_error", errors.append)
+    assert va.transcribe_audio(b"wav") == said
+    assert post.call_args.args[0].endswith("/v1/speech/transcribe")
+    assert bool(errors) == (status == 501)

@@ -36,11 +36,12 @@ MACHINA_API = "http://127.0.0.1:5701"
 SINGLE_INSTANCE_PORT = 5702  # evita dois assistentes respondendo ao mesmo tempo
 VOICE_PROMPT = (
     "Você é o Machina e está conversando por voz. Responda em português "
-    "do Brasil, em poucas frases, sem markdown, listas ou emojis."
+    "do Brasil, em poucas frases, sem markdown, listas ou emojis. O que você "
+    "recebe vem de reconhecimento de fala e pode ter palavras trocadas: entenda "
+    "pelo sentido. Se não der para entender, pergunte em vez de adivinhar."
 )
 
 logger = logging.getLogger("machina.voice")
-_stt_cache: Optional[Any] = None
 _tts_cache: Optional[Any] = None
 
 
@@ -228,24 +229,22 @@ def speak_text(text: str) -> None:
 
 
 def transcribe_audio(wav: bytes) -> str:
-    global _stt_cache
-    from openjarvis.core.config import load_config
-    from openjarvis.speech._discovery import get_speech_backend
-
-    config = load_config()
-    if _stt_cache is None:
-        _stt_cache = get_speech_backend(config)
-    if _stt_cache is None:
-        report_error("Nenhum reconhecimento de voz disponível (faster-whisper).")
-        return ""
+    """Usa o modelo de fala do servidor; outra cópia aqui dobraria a memória."""
     try:
-        result = _stt_cache.transcribe(
-            wav, format="wav", language=config.speech.language or "pt"
+        resp = requests.post(
+            f"{MACHINA_API}/v1/speech/transcribe",
+            files={"file": ("fala.wav", wav, "audio/wav")},
+            headers=_headers(),
+            timeout=60,
         )
-    except Exception as exc:  # noqa: BLE001
+        if resp.status_code == 501:
+            report_error("Nenhum reconhecimento de voz disponível (faster-whisper).")
+            return ""
+        resp.raise_for_status()
+        return (resp.json().get("text") or "").strip()
+    except (requests.RequestException, ValueError) as exc:
         report_error(f"Falha ao transcrever o áudio: {exc}")
         return ""
-    return (result.text or "").strip()
 
 
 # ── Conversa ───────────────────────────────────────────────────────────────

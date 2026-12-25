@@ -238,3 +238,27 @@ def test_faster_whisper_without_hotwords_keeps_defaults():
         backend.transcribe(b"audio", language="en")
 
     assert model.transcribe.call_args.kwargs == {"language": "en"}
+
+
+@pytest.mark.parametrize("has_dll", [True, False])
+def test_windows_gpu_uses_ollama_dll_or_falls_back_to_cpu(
+    monkeypatch, tmp_path, has_dll
+):
+    from openjarvis.speech import faster_whisper as fw
+
+    folder = tmp_path / "Programs/Ollama/lib/ollama/cuda_v12"
+    folder.mkdir(parents=True)
+    if has_dll:
+        (folder / "cublas64_12.dll").touch()
+    ct2 = MagicMock()
+    ct2.get_cuda_device_count.return_value = 1
+    ct2.get_supported_compute_types.return_value = {"int8", "int8_float16"}
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.setenv("PATH", "")
+    monkeypatch.setattr(fw.sys, "platform", "win32")
+    monkeypatch.setattr(fw, "ctranslate2", ct2)
+    with patch.object(fw, "WhisperModel") as model:
+        fw.FasterWhisperBackend("turbo", "cuda", "int8_float16")._ensure_model()
+    expected = ("cuda", "int8_float16") if has_dll else ("cpu", "int8")
+    kwargs = model.call_args.kwargs
+    assert (kwargs["device"], kwargs["compute_type"]) == expected

@@ -138,6 +138,11 @@ db_path = "~/.openjarvis/traces.db"
 
 [speech]
 language = "pt"                           # reconhecimento de fala em português
+# Com placa NVIDIA, erra bem menos e responde no mesmo tempo (baixa 1,6 GB):
+# model = "large-v3-turbo"
+# device = "cuda"
+# compute_type = "int8_float16"
+hotwords = "Machina, YouTube, janelas, aba, minimiza"  # nomes que ele costuma errar
 tts_backend = "kokoro"
 voice_id = "pm_santa"                     # voz em português; outras: pm_alex, pf_dora
 
