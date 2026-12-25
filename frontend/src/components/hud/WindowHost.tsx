@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
-import { MemoryRouter, Navigate, Route, Routes } from 'react-router';
+import { MemoryRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { ChatPage } from '../../pages/ChatPage';
 import { SettingsPage } from '../../pages/SettingsPage';
@@ -21,7 +21,7 @@ const TABS: { id: HudWindowId; label: string; path: string }[] = [
   { id: 'agents', label: 'AGENTES', path: '/agents' },
   { id: 'data', label: 'DADOS', path: '/data-sources' },
   { id: 'logs', label: 'LOGS', path: '/logs' },
-  { id: 'repair', label: 'AUTO-REPAIR', path: '/auto-repair' },
+  { id: 'repair', label: 'AUTO-REPARO', path: '/auto-repair' },
   { id: 'apps', label: 'APPS', path: '/internal-apps' },
   { id: 'settings', label: 'CONFIGURAÇÕES', path: '/settings' },
 ];
@@ -81,13 +81,19 @@ function MiniWave() {
   );
 }
 
+function PathReporter({ onPath }: { onPath: (path: string) => void }) {
+  const { pathname } = useLocation();
+  useEffect(() => onPath(pathname), [pathname, onPath]);
+  return null;
+}
+
 /**
  * Conteúdo da janela numa raiz React própria: as páginas do Machina precisam de
  * um roteador, e o app já tem um BrowserRouter (um Router dentro de outro dá
  * erro). Com a raiz separada cada janela usa seu MemoryRouter, e links internos
  * das páginas trocam o conteúdo da janela, não a tela inteira.
  */
-function WindowContent({ open }: { open: HudWindowId }) {
+function WindowContent({ open, onPath }: { open: HudWindowId; onPath: (path: string) => void }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<Root | null>(null);
 
@@ -106,7 +112,8 @@ function WindowContent({ open }: { open: HudWindowId }) {
   useEffect(() => {
     rootRef.current?.render(
       <ErrorBoundary>
-        <MemoryRouter key={open} initialEntries={[initialPath(open)]}>
+        <MemoryRouter initialEntries={[initialPath(open)]}>
+          <PathReporter onPath={onPath} />
           <Routes>
             <Route path="/chat" element={<ChatPage />} />
             <Route path="/settings" element={<SettingsPage />} />
@@ -115,12 +122,13 @@ function WindowContent({ open }: { open: HudWindowId }) {
             <Route path="/logs" element={<LogsPage />} />
             <Route path="/auto-repair" element={<AutoRepairPage />} />
             <Route path="/internal-apps" element={<InternalAppsPage />} />
+            <Route path="/" element={null} />
             <Route path="*" element={<Navigate to="/chat" replace />} />
           </Routes>
         </MemoryRouter>
       </ErrorBoundary>,
     );
-  }, [open]);
+  }, [open, onPath]);
 
   return <div ref={hostRef} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }} />;
 }
@@ -138,20 +146,30 @@ interface WindowHostProps {
  * internos delas trocam o conteúdo da janela em vez de trocar a tela inteira.
  */
 export function WindowHost({ open, onSelect, onClose }: WindowHostProps) {
+  const [path, setPath] = useState('');
+  const [visit, setVisit] = useState(0); // refaz o conteúdo ao clicar numa aba
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      // diálogos e listas abertos na janela tratam o Esc primeiro
+      if (e.key === 'Escape' && !e.defaultPrevented) onClose();
     };
     window.addEventListener('keydown', onKey);
     dialogRef.current?.focus();
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
+  // Links das páginas para "/" significam voltar à dashboard.
+  useEffect(() => {
+    if (path !== '/') return;
+    setPath('');
+    onClose();
+  }, [path, onClose]);
+
   if (!open) return null;
-  const activeTab = open === 'voice' ? 'chat' : open;
+  const activeTab = TABS.find((t) => t.path === path)?.id ?? (open === 'voice' ? 'chat' : open);
   const isChat = activeTab === 'chat';
 
   return createPortal(
@@ -172,7 +190,10 @@ export function WindowHost({ open, onSelect, onClose }: WindowHostProps) {
                 role="tab"
                 className="mwin-tab"
                 aria-selected={activeTab === t.id}
-                onClick={() => onSelect(t.id)}
+                onClick={() => {
+                  setVisit((n) => n + 1);
+                  onSelect(t.id);
+                }}
               >
                 {t.label}
               </button>
@@ -186,7 +207,7 @@ export function WindowHost({ open, onSelect, onClose }: WindowHostProps) {
         </div>
         {isChat && <MiniWave />}
         <div className="mwin-body">
-          <WindowContent open={open} />
+          <WindowContent key={`${open}-${visit}`} open={open} onPath={setPath} />
         </div>
       </div>
     </div>,

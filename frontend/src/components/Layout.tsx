@@ -55,7 +55,7 @@ export function Layout() {
             className="text-sm underline cursor-pointer ml-auto shrink-0"
             style={{ color: 'var(--hud-accent)' }}
           >
-            Change URL
+            Mudar URL
           </button>
         </div>
       )}

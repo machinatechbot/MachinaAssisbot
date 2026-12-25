@@ -95,15 +95,15 @@ export const SOURCE_CATALOG: ConnectorMeta[] = [
   // ── Upload / Paste ─────────────────────────────────────────────────
   {
     connector_id: 'upload',
-    display_name: 'Upload / Paste',
+    display_name: 'Enviar / colar',
     auth_type: 'filesystem',
     category: 'other',
     icon: 'FileUp',
     color: 'text-blue-400',
-    description: 'Paste text or upload documents',
+    description: 'Cole um texto ou envie documentos',
     unitLabel: 'documents',
     steps: [
-      { label: 'Paste text or upload files (.txt, .md, .pdf, .docx, .csv) to add them to your knowledge base.' },
+      { label: 'Cole um texto ou envie arquivos (.txt, .md, .pdf, .docx, .csv) para a sua base de conhecimento.' },
     ],
     inputFields: [],
   },
@@ -118,7 +118,7 @@ export const SOURCE_CATALOG: ConnectorMeta[] = [
     category: 'communication',
     icon: 'Mail',
     color: 'text-red-400',
-    description: 'Email messages and threads',
+    description: 'E-mails e conversas',
     unitLabel: 'emails',
     steps: [
       {
@@ -143,7 +143,7 @@ export const SOURCE_CATALOG: ConnectorMeta[] = [
     category: 'communication',
     icon: 'Mail',
     color: 'text-amber-400',
-    description: 'Any IMAP mailbox',
+    description: 'Qualquer caixa de e-mail IMAP',
     unitLabel: 'emails',
     steps: [
       {
@@ -189,7 +189,7 @@ export const SOURCE_CATALOG: ConnectorMeta[] = [
     category: 'communication',
     icon: 'Hash',
     color: 'text-purple-400',
-    description: 'Read messages from every channel, private channel, DM, and group DM you have access to',
+    description: 'Lê as mensagens dos canais e conversas a que você tem acesso',
     unitLabel: 'messages',
     steps: [
       {
@@ -226,7 +226,7 @@ export const SOURCE_CATALOG: ConnectorMeta[] = [
     category: 'documents',
     icon: 'FileText',
     color: 'text-gray-300',
-    description: 'Pages and databases',
+    description: 'Páginas e bancos de dados',
     unitLabel: 'pages',
     steps: [
       {
@@ -255,7 +255,7 @@ export const SOURCE_CATALOG: ConnectorMeta[] = [
     category: 'documents',
     icon: 'Mic',
     color: 'text-amber-400',
-    description: 'AI meeting notes',
+    description: 'Notas de reunião por IA',
     unitLabel: 'meeting notes',
     steps: [
       { label: 'Open the Granola desktop app. Click the gear icon (Settings) in the bottom-left corner, then click "API"' },
@@ -272,7 +272,7 @@ export const SOURCE_CATALOG: ConnectorMeta[] = [
     category: 'communication',
     icon: 'MessageSquare',
     color: 'text-green-400',
-    description: 'macOS Messages history',
+    description: 'Histórico do Mensagens (macOS)',
     unitLabel: 'messages',
     steps: [
       {
@@ -294,7 +294,7 @@ export const SOURCE_CATALOG: ConnectorMeta[] = [
     category: 'documents',
     icon: 'FolderOpen',
     color: 'text-purple-300',
-    description: 'Markdown vault',
+    description: 'Pasta de notas em Markdown',
     unitLabel: 'notes',
     steps: [
       {
@@ -318,7 +318,7 @@ export const SOURCE_CATALOG: ConnectorMeta[] = [
     category: 'documents',
     icon: 'FolderOpen',
     color: 'text-blue-400',
-    description: 'Docs, Sheets, and files',
+    description: 'Documentos, planilhas e arquivos',
     unitLabel: 'files',
     steps: [
       {
@@ -353,7 +353,7 @@ export const SOURCE_CATALOG: ConnectorMeta[] = [
     category: 'pim',
     icon: 'Calendar',
     color: 'text-blue-400',
-    description: 'Events and meetings',
+    description: 'Eventos e reuniões',
     unitLabel: 'events',
     steps: [
       {
@@ -387,7 +387,7 @@ export const SOURCE_CATALOG: ConnectorMeta[] = [
     category: 'pim',
     icon: 'Users',
     color: 'text-blue-400',
-    description: 'People and contact info',
+    description: 'Pessoas e contatos',
     unitLabel: 'contacts',
     steps: [
       {
@@ -421,7 +421,7 @@ export const SOURCE_CATALOG: ConnectorMeta[] = [
     category: 'documents',
     icon: 'FileText',
     color: 'text-yellow-400',
-    description: 'macOS Notes app',
+    description: 'App Notas (macOS)',
     unitLabel: 'notes',
     steps: [
       {
@@ -442,7 +442,7 @@ export const SOURCE_CATALOG: ConnectorMeta[] = [
     category: 'pim',
     icon: 'Users',
     color: 'text-orange-400',
-    description: 'macOS Contacts app',
+    description: 'App Contatos (macOS)',
     unitLabel: 'contacts',
     steps: [
       {
@@ -463,7 +463,7 @@ export const SOURCE_CATALOG: ConnectorMeta[] = [
     category: 'communication',
     icon: 'Mail',
     color: 'text-blue-400',
-    description: 'Microsoft email and calendar',
+    description: 'E-mail e agenda da Microsoft',
     unitLabel: 'emails',
     steps: [
       {
@@ -493,7 +493,7 @@ export const SOURCE_CATALOG: ConnectorMeta[] = [
     category: 'documents',
     icon: 'FolderOpen',
     color: 'text-blue-300',
-    description: 'Cloud file storage',
+    description: 'Arquivos na nuvem',
     unitLabel: 'files',
     steps: [
       {
@@ -519,7 +519,7 @@ export const SOURCE_CATALOG: ConnectorMeta[] = [
     category: 'communication',
     icon: 'MessageSquare',
     color: 'text-green-400',
-    description: 'WhatsApp messages (Meta Cloud API)',
+    description: 'Mensagens do WhatsApp (Meta Cloud API)',
     unitLabel: 'messages',
     steps: [
       {

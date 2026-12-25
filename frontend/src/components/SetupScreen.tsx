@@ -12,9 +12,9 @@ import { isEmbedOnlyModel } from '../lib/model-capabilities';
 import { InferenceRecoveryButton, InferenceSourceSetup } from './InferenceSourceSetup';
 
 const STEPS = [
-  { key: 'ollama_ready', label: 'Inference Engine', icon: Cpu, detail: 'Starting Ollama...' },
-  { key: 'model_ready', label: 'AI Model', icon: Database, detail: 'Loading model...' },
-  { key: 'server_ready', label: 'API Server', icon: Server, detail: 'Starting server...' },
+  { key: 'ollama_ready', label: 'Motor de IA', icon: Cpu, detail: 'Iniciando o Ollama...' },
+  { key: 'model_ready', label: 'Modelo de IA', icon: Database, detail: 'Carregando o modelo...' },
+  { key: 'server_ready', label: 'Servidor do Machina', icon: Server, detail: 'Iniciando o servidor...' },
 ] as const;
 
 type StepKey = (typeof STEPS)[number]['key'];
@@ -58,7 +58,7 @@ function StepRow({
           {label}
         </div>
         <div className="text-xs truncate" style={{ color: 'var(--hud-text-tertiary)', maxWidth: '280px' }}>
-          {done ? 'Ready' : active ? detail : 'Waiting...'}
+          {done ? 'Pronto' : active ? detail : 'Aguardando...'}
         </div>
       </div>
       <div className="shrink-0">
@@ -106,7 +106,9 @@ export function SetupScreen({ onReady }: { onReady: () => void }) {
         const recommended = rec.model && chatModels.some((m) => m.id === rec.model)
           ? rec.model
           : chatModels[0]?.id || '';
-        if (recommended && !hadSelection) {
+        const chosen = store.settings.defaultModel;
+        const keepsChosen = !!chosen && chatModels.some((m) => m.id === chosen);
+        if (recommended && !hadSelection && !keepsChosen) {
           store.setSelectedModel(recommended);
         }
       } catch {
@@ -178,10 +180,10 @@ export function SetupScreen({ onReady }: { onReady: () => void }) {
           </h1>
           <p className="text-sm" style={{ color: 'var(--hud-text-dim)' }}>
             {!statusChecked
-              ? 'Checking your saved setup...'
+              ? 'Verificando a configuração salva...'
               : status?.source === 'custom'
-                ? 'Connecting to your AI server...'
-                : 'Setting up your local AI...'}
+                ? 'Conectando ao seu servidor de IA...'
+                : 'Preparando sua IA local...'}
           </p>
         </div>
 

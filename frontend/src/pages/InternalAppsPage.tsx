@@ -18,18 +18,18 @@ const APPS = [
   {
     path: '/',
     title: 'Dashboard',
-    description: 'Telemetria de energia, tokens, requests e estado do Machina.',
+    description: 'Telemetria do PC, tokens, respostas e estado do Machina.',
     icon: BarChart3,
   },
   {
     path: '/agents',
-    title: 'Agents',
+    title: 'Agentes',
     description: 'Agentes gerenciados, tarefas, canais, ferramentas e aprendizado.',
     icon: Bot,
   },
   {
     path: '/data-sources',
-    title: 'Data Sources',
+    title: 'Fontes de dados',
     description: 'Conectores, memória, sincronização e fontes de conhecimento.',
     icon: Database,
   },
@@ -41,7 +41,7 @@ const APPS = [
   },
   {
     path: '/settings',
-    title: 'Settings',
+    title: 'Configurações',
     description: 'Modelos, voz, tema, API, credenciais e configurações locais.',
     icon: Settings,
   },
@@ -56,10 +56,10 @@ export function InternalAppsPage() {
         <header className="mb-7">
           <p className="hud-label">MACHINA // APPLICATION MATRIX</p>
           <h1 className="mt-2 text-2xl font-semibold" style={{ color: 'var(--hud-text)' }}>
-            Internal Apps
+            Apps internos
           </h1>
           <p className="mt-2 text-sm" style={{ color: 'var(--hud-text-dim)' }}>
-            Hub de compatibilidade para as funções já disponíveis no OpenJarvis.
+            Atalhos para todas as funções do Machina.
           </p>
         </header>
 

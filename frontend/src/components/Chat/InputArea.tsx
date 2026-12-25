@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { Send, Square, Paperclip, Search } from 'lucide-react';
+import { Cpu, Loader2, Send, Square, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppStore, generateId } from '../../lib/store';
 import { streamChat, streamResearch } from '../../lib/sse';
@@ -103,6 +103,7 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
   const setStreamState = useAppStore((s) => s.setStreamState);
   const resetStream = useAppStore((s) => s.resetStream);
   const modelLoading = useAppStore((s) => s.modelLoading);
+  const setCommandPaletteOpen = useAppStore((s) => s.setCommandPaletteOpen);
   const deepResearch = useAppStore((s) => s.deepResearch);
   const setDeepResearch = useAppStore((s) => s.setDeepResearch);
   const corpusSync = useResearchCorpusSync(deepResearch);
@@ -139,6 +140,18 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
     : !speechAvailable ? 'no-backend'
     : streamState.isStreaming ? 'streaming'
     : undefined;
+
+  // "Chat de voz" pede o microfone: liga a opção sozinho e explica se não der.
+  const updateSettings = useAppStore((s) => s.updateSettings);
+  useEffect(() => {
+    if (!voiceRequested) return;
+    if (!speechEnabled) updateSettings({ speechEnabled: true });
+    if (speechAvailable === false) {
+      toast.error('Voz indisponível: o servidor não carregou o reconhecimento de fala.', {
+        duration: 8000,
+      });
+    }
+  }, [voiceRequested, speechEnabled, speechAvailable, updateSettings]);
 
   useEffect(() => {
     if (speechError) {
@@ -201,7 +214,7 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
     const content = input.trim();
     if (!content || streamState.isStreaming) return;
     if (!selectedModel) {
-      toast.error('Pick a model first (⌘K)');
+      toast.error('Escolha um modelo primeiro (Ctrl+K)');
       return;
     }
 
@@ -262,7 +275,7 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
     setStreamState({
       conversationId: convId,
       isStreaming: true,
-      phase: deepResearch ? 'Researching...' : 'Generating...',
+      phase: deepResearch ? 'Pesquisando...' : 'Gerando...',
       elapsedMs: 0,
       activeToolCalls: [],
       content: '',
@@ -292,7 +305,7 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
               status: 'pending',
             };
             researchTraces.push(trace);
-            setStreamState({ phase: `Searching: ${trace.query}` });
+            setStreamState({ phase: `Pesquisando: ${trace.query}` });
             updateLastAssistant(
               convId,
               accumulatedContent,
@@ -366,8 +379,8 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
             // generated" fallback and has no way to self-diagnose.
             const msg = ev.message || 'Research failed (no detail provided)';
             accumulatedContent = accumulatedContent
-              ? `${accumulatedContent}\n\n**Research stopped:** ${msg}`
-              : `**Research failed:** ${msg}`;
+              ? `${accumulatedContent}\n\n**Pesquisa interrompida:** ${msg}`
+              : `**A pesquisa falhou:** ${msg}`;
             setStreamState({ content: accumulatedContent, phase: '' });
             useAppStore.getState().addLogEntry({
               timestamp: Date.now(),
@@ -409,9 +422,9 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
         const eventName = sseEvent.event;
 
         if (eventName === 'agent_turn_start') {
-          setStreamState({ phase: 'Agent thinking...' });
+          setStreamState({ phase: 'Pensando...' });
         } else if (eventName === 'inference_start') {
-          setStreamState({ phase: 'Generating...' });
+          setStreamState({ phase: 'Gerando...' });
           useAppStore.getState().addLogEntry({
             timestamp: Date.now(), level: 'info', category: 'chat',
             message: `Generating with ${selectedModel}...`,
@@ -427,7 +440,7 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
             };
             toolCalls.push(tc);
             setStreamState({
-              phase: `Calling ${data.tool}...`,
+              phase: `Usando ${data.tool}...`,
               activeToolCalls: [...toolCalls],
             });
             updateLastAssistant(convId, accumulatedContent, [...toolCalls]);
@@ -448,7 +461,7 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
               tc.result = data.result;
             }
             setStreamState({
-              phase: 'Generating...',
+              phase: 'Gerando...',
               activeToolCalls: [...toolCalls],
             });
             updateLastAssistant(convId, accumulatedContent, [...toolCalls]);
@@ -484,11 +497,11 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
     } catch (err: any) {
       if (err.name === 'AbortError') {
         // User cancelled or model switch — keep whatever was accumulated
-        if (!accumulatedContent) accumulatedContent = '(Generation stopped)';
+        if (!accumulatedContent) accumulatedContent = '(Resposta interrompida)';
       } else {
         const errMsg = err?.message || String(err);
         accumulatedContent =
-          accumulatedContent || `Error: ${errMsg}`;
+          accumulatedContent || `Erro: ${errMsg}`;
         useAppStore.getState().addLogEntry({
           timestamp: Date.now(), level: 'error', category: 'chat',
           message: `Stream error: ${errMsg}`,
@@ -499,7 +512,7 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
       useAppStore.getState().setLiveEnergy(null);
     } finally {
       if (!accumulatedContent) {
-        accumulatedContent = 'No response was generated. Please try again.';
+        accumulatedContent = 'Nenhuma resposta foi gerada. Tente de novo.';
       }
       const totalMs = Date.now() - startTime;
       const appState = useAppStore.getState();
@@ -593,10 +606,23 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
               border: `1px solid ${deepResearch ? 'var(--hud-cyan)' : 'var(--hud-panel-border)'}`,
               color: deepResearch ? 'var(--hud-cyan)' : 'var(--hud-text-dim)',
             }}
-            title={deepResearch ? 'Deep Research: on' : 'Deep Research: off'}
+            title={deepResearch ? 'Pesquisa profunda: ligada' : 'Pesquisa profunda: desligada'}
           >
             <Search size={12} />
-            Deep Research
+            Pesquisa profunda
+          </button>
+          <button
+            type="button"
+            onClick={() => setCommandPaletteOpen(true)}
+            disabled={modelLoading}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs transition-colors cursor-pointer disabled:cursor-default max-w-[16rem]"
+            style={{ border: '1px solid var(--hud-panel-border)', color: 'var(--hud-text-dim)' }}
+            title="Trocar de modelo (Ctrl+K)"
+          >
+            {modelLoading ? <Loader2 size={12} className="animate-spin" /> : <Cpu size={12} />}
+            <span className="truncate">
+              {modelLoading ? `Carregando ${selectedModel}...` : selectedModel || 'Escolher modelo'}
+            </span>
           </button>
         </div>
         {deepResearch && corpusSync.syncing && corpusSync.itemsSynced > 0 && (
@@ -604,11 +630,11 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
             className="text-[11px] leading-snug"
             style={{ color: 'var(--hud-text-tertiary)' }}
           >
-            Searching over{' '}
+            Pesquisando em{' '}
             <span key={corpusSync.itemsSynced} className="sync-bump" style={{ color: 'var(--hud-text-dim)' }}>
               {corpusSync.itemsSynced.toLocaleString()}
             </span>{' '}
-            items — sync in progress, results will improve as more data is indexed.
+            itens. A sincronização continua e os resultados melhoram conforme avança.
           </div>
         )}
       </div>
@@ -625,7 +651,7 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={selectedModel ? 'Mensagem para o Machina...' : 'Pick a model first (⌘K)...'}
+          placeholder={selectedModel ? 'Mensagem para o Machina...' : 'Escolha um modelo primeiro (Ctrl+K)...'}
           rows={1}
           className="flex-1 bg-transparent outline-none resize-none text-sm leading-relaxed"
           style={{ color: 'var(--hud-text)', maxHeight: '200px' }}
@@ -636,7 +662,7 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
             onClick={stopStreaming}
             className="p-2 rounded-xl transition-colors shrink-0 cursor-pointer"
             style={{ background: 'var(--hud-danger)', color: 'var(--hud-bg)' }}
-            title="Stop generating"
+            title="Parar resposta"
           >
             <Square size={16} />
           </button>
@@ -651,7 +677,7 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
             <button
               onClick={sendMessage}
               disabled={streamState.isStreaming || !input.trim() || modelLoading || !selectedModel}
-              title={selectedModel ? 'Send message' : 'Pick a model first (⌘K)'}
+              title={selectedModel ? 'Enviar mensagem' : 'Escolha um modelo primeiro (Ctrl+K)'}
               className="p-2 rounded-xl transition-colors shrink-0 cursor-pointer disabled:opacity-30 disabled:cursor-default"
               style={{
                 background: input.trim() ? 'var(--hud-cyan)' : 'var(--hud-bg-elevated)',
@@ -665,8 +691,8 @@ export function InputArea({ voiceRequested = false }: InputAreaProps) {
       </div>
       <div className="flex items-center justify-center mt-2 text-[11px]" style={{ color: 'var(--hud-text-dim)' }}>
         <span>
-          <kbd className="font-mono">Enter</kbd> to send &middot;{' '}
-          <kbd className="font-mono">Shift+Enter</kbd> for new line
+          <kbd className="font-mono">Enter</kbd> envia &middot;{' '}
+          <kbd className="font-mono">Shift+Enter</kbd> quebra a linha
         </span>
       </div>
     </div>

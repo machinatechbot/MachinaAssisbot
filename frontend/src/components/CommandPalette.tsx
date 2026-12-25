@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { toast } from 'sonner';
 import { Search, Cpu, X, Download, Loader2, Trash2, Check, Cloud, Key, Eye, EyeOff } from 'lucide-react';
 import { useAppStore } from '../lib/store';
 import {
@@ -13,13 +14,13 @@ import {
 
 /** Popular models that users can download from the catalogue. */
 const CATALOGUE_MODELS = [
-  { id: 'qwen3.5:0.8b', size: '~1 GB', desc: 'Qwen 3.5 0.8B — fast, lightweight' },
+  { id: 'qwen3.5:0.8b', size: '~1 GB', desc: 'Qwen 3.5 0.8B — rápido e leve' },
   { id: 'qwen3.5:2b', size: '~2.7 GB', desc: 'Qwen 3.5 2B' },
-  { id: 'qwen3.5:4b', size: '~3.4 GB', desc: 'Qwen 3.5 4B — recommended default' },
+  { id: 'qwen3.5:4b', size: '~3.4 GB', desc: 'Qwen 3.5 4B — recomendado' },
   { id: 'qwen3.5:9b', size: '~6.6 GB', desc: 'Qwen 3.5 9B' },
   { id: 'qwen3.5:27b', size: '~17 GB', desc: 'Qwen 3.5 27B' },
   { id: 'qwen3.5:35b', size: '~24 GB', desc: 'Qwen 3.5 35B' },
-  { id: 'qwen3.5:122b', size: '~81 GB', desc: 'Qwen 3.5 122B — largest' },
+  { id: 'qwen3.5:122b', size: '~81 GB', desc: 'Qwen 3.5 122B — o maior' },
   { id: 'llama3.3:latest', size: '~4.9 GB', desc: 'Llama 3.3 8B' },
   { id: 'mistral:latest', size: '~4.1 GB', desc: 'Mistral 7B' },
   { id: 'gemma3:latest', size: '~3.3 GB', desc: 'Gemma 3 4B' },
@@ -39,34 +40,34 @@ const CLOUD_PROVIDERS: CloudProvider[] = [
     name: 'OpenAI',
     envKey: 'OPENAI_API_KEY',
     models: [
-      { id: 'gpt-4o', desc: 'GPT-4o — fast, multimodal' },
-      { id: 'gpt-4o-mini', desc: 'GPT-4o Mini — cheap, fast' },
-      { id: 'o3-mini', desc: 'o3-mini — reasoning' },
+      { id: 'gpt-4o', desc: 'GPT-4o — rápido, multimodal' },
+      { id: 'gpt-4o-mini', desc: 'GPT-4o Mini — barato e rápido' },
+      { id: 'o3-mini', desc: 'o3-mini — raciocínio' },
     ],
   },
   {
     name: 'Anthropic',
     envKey: 'ANTHROPIC_API_KEY',
     models: [
-      { id: 'claude-sonnet-4-6', desc: 'Claude Sonnet 4.6 — balanced' },
-      { id: 'claude-opus-4-6', desc: 'Claude Opus 4.6 — most capable' },
-      { id: 'claude-haiku-4-5', desc: 'Claude Haiku 4.5 — fastest' },
+      { id: 'claude-sonnet-4-6', desc: 'Claude Sonnet 4.6 — equilibrado' },
+      { id: 'claude-opus-4-6', desc: 'Claude Opus 4.6 — mais capaz' },
+      { id: 'claude-haiku-4-5', desc: 'Claude Haiku 4.5 — mais rápido' },
     ],
   },
   {
     name: 'Google',
     envKey: 'GEMINI_API_KEY',
     models: [
-      { id: 'gemini-3.8-flash', desc: 'Gemini 3.8 Flash — fast' },
-      { id: 'gemini-3.1-pro-preview', desc: 'Gemini 3.1 Pro Preview — reasoning' },
-      { id: 'gemini-3.1-flash-lite', desc: 'Gemini 3.1 Flash Lite — lightweight' },
+      { id: 'gemini-3.8-flash', desc: 'Gemini 3.8 Flash — rápido' },
+      { id: 'gemini-3.1-pro-preview', desc: 'Gemini 3.1 Pro Preview — raciocínio' },
+      { id: 'gemini-3.1-flash-lite', desc: 'Gemini 3.1 Flash Lite — leve' },
     ],
   },
   {
     name: 'OpenRouter',
     envKey: 'OPENROUTER_API_KEY',
     models: [
-      { id: 'openrouter/auto', desc: 'Auto — best model for the task' },
+      { id: 'openrouter/auto', desc: 'Auto — melhor modelo para a tarefa' },
       { id: 'openrouter/anthropic/claude-sonnet-4.5', desc: 'Claude Sonnet 4.5 via OpenRouter' },
       { id: 'openrouter/deepseek/deepseek-r1-0528', desc: 'DeepSeek R1 via OpenRouter' },
     ],
@@ -154,18 +155,22 @@ export function CommandPalette() {
 
   const handleSelect = async (modelId: string, owner?: string) => {
     const previousModel = selectedModel;
+    const { setModelLoading, addLogEntry, serverInfo, updateSettings } = useAppStore.getState();
     setSelectedModel(modelId);
+    updateSettings({ defaultModel: modelId }); // continua escolhido na próxima abertura
     setCommandPaletteOpen(false);
 
-    if (modelId !== previousModel) {
-      const { setModelLoading, addLogEntry } = useAppStore.getState();
+    // Só o Ollama precisa (e sabe) pré-carregar.
+    const usesOllama = owner !== 'nim' && /^(ollama|multi)?$/.test(serverInfo?.engine ?? '');
+    if (modelId !== previousModel && usesOllama) {
       setModelLoading(true);
       addLogEntry({ timestamp: Date.now(), level: 'info', category: 'model', message: `Switching to ${modelId}...` });
       try {
         await preloadModel(modelId, owner);
         addLogEntry({ timestamp: Date.now(), level: 'info', category: 'model', message: `${modelId} loaded` });
       } catch (e: any) {
-        addLogEntry({ timestamp: Date.now(), level: 'error', category: 'model', message: `Failed to load ${modelId}: ${e.message}` });
+        addLogEntry({ timestamp: Date.now(), level: 'error', category: 'model', message: `Failed to load ${modelId}: ${e?.message ?? e}` });
+        toast.error(`Não consegui carregar ${modelId}: ${e?.message ?? e}`, { duration: 8000 });
       } finally {
         setModelLoading(false);
       }
@@ -191,8 +196,9 @@ export function CommandPalette() {
       });
       await refreshModels();
       setSelectedModel(modelId);
+      useAppStore.getState().updateSettings({ defaultModel: modelId });
     } catch (e: any) {
-      setPullError(e.message || 'Download failed');
+      setPullError(e.message || 'Falha ao baixar');
       useAppStore.getState().addLogEntry({
         timestamp: Date.now(), level: 'error', category: 'model',
         message: `Download failed for ${modelId}: ${e.message}`,
@@ -203,6 +209,7 @@ export function CommandPalette() {
   };
 
   const handleDelete = async (modelId: string) => {
+    if (!(await window.confirm(`Apagar o modelo ${modelId} deste computador?`))) return;
     setDeleting(modelId);
     try {
       await deleteModel(modelId);
@@ -215,7 +222,9 @@ export function CommandPalette() {
         const remaining = models.filter((m) => m.id !== modelId);
         if (remaining.length > 0) setSelectedModel(remaining[0].id);
       }
-    } catch {} finally {
+    } catch (e: any) {
+      toast.error(`Não consegui apagar ${modelId}: ${e?.message ?? e}`);
+    } finally {
       setDeleting(null);
     }
   };
@@ -254,9 +263,7 @@ export function CommandPalette() {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      setCommandPaletteOpen(false);
-    } else if (e.key === 'ArrowDown') {
+    if (e.key === 'ArrowDown') {
       e.preventDefault();
       setSelectedIdx((i) => Math.min(i + 1, filtered.length - 1));
     } else if (e.key === 'ArrowUp') {
@@ -270,22 +277,27 @@ export function CommandPalette() {
   };
 
   const TAB_LABELS: Record<Tab, string> = {
-    installed: `Installed Models (${models.length})`,
-    catalogue: 'Download',
-    cloud: 'Cloud Models',
+    installed: `Instalados (${models.length})`,
+    catalogue: 'Baixar',
+    cloud: 'Nuvem',
   };
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-start justify-center pt-[15vh]"
       onClick={() => setCommandPaletteOpen(false)}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') return;
+        e.stopPropagation(); // senão a janela do chat, atrás, fecha junto
+        setCommandPaletteOpen(false);
+      }}
     >
       <div className="fixed inset-0" style={{ background: 'rgba(0,0,0,0.5)' }} />
 
       <div
         className="relative w-full max-w-lg rounded-xl overflow-hidden"
         style={{
-          background: 'var(--hud-surface)',
+          background: 'linear-gradient(var(--hud-surface), var(--hud-surface)), var(--hud-bg)',
           border: '1px solid var(--hud-border)',
           boxShadow: 'var(--shadow-lg)',
         }}
@@ -322,7 +334,7 @@ export function CommandPalette() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder={tab === 'installed' ? 'Search installed models...' : 'Search models to download...'}
+              placeholder={tab === 'installed' ? 'Buscar modelo instalado...' : 'Buscar modelo para baixar...'}
               className="flex-1 bg-transparent outline-none text-sm"
               style={{ color: 'var(--hud-text)' }}
             />
@@ -344,7 +356,7 @@ export function CommandPalette() {
         )}
         {pullSuccess && (
           <div className="px-4 py-2 text-xs flex items-center gap-1.5" style={{ color: 'var(--hud-success)', background: 'color-mix(in srgb, var(--hud-success) 5%, transparent)' }}>
-            <Check size={12} /> Downloaded {pullSuccess} successfully
+            <Check size={12} /> {pullSuccess} baixado
           </div>
         )}
         {tab === 'cloud' && cloudKeyError && (
@@ -359,8 +371,8 @@ export function CommandPalette() {
             filtered.length === 0 ? (
               <div className="px-4 py-6 text-center text-sm" style={{ color: 'var(--hud-text-tertiary)' }}>
                 {models.length === 0
-                  ? 'No models available — switch to "Download" to get started'
-                  : 'No matching models'}
+                  ? 'Nenhum modelo instalado. Abra "Baixar" para começar.'
+                  : 'Nenhum modelo encontrado'}
               </div>
             ) : (
               (filtered as typeof models).map((model, idx) => {
@@ -391,7 +403,7 @@ export function CommandPalette() {
                       </div>
                       {isActive && (
                         <span className="text-[10px] px-2 py-0.5 rounded-full" style={{ background: 'var(--hud-accent-subtle)', color: 'var(--hud-accent)' }}>
-                          Active
+                          Ativo
                         </span>
                       )}
                     </button>
@@ -400,10 +412,10 @@ export function CommandPalette() {
                         onClick={() => handleDelete(model.id)}
                         disabled={isDeleting}
                         className="p-1 rounded transition-colors cursor-pointer"
-                        style={{ color: 'var(--hud-text-tertiary)', opacity: 0 }}
-                        title="Delete model"
-                        onMouseEnter={(e) => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.color = 'var(--hud-danger)'; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.opacity = '0'; e.currentTarget.style.color = 'var(--hud-text-tertiary)'; }}
+                        style={{ color: 'var(--hud-text-tertiary)' }}
+                        title="Apagar modelo"
+                        onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--hud-danger)'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--hud-text-tertiary)'; }}
                       >
                         {isDeleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
                       </button>
@@ -434,21 +446,21 @@ export function CommandPalette() {
                         opacity: (isPulling || (pulling && !isPulling)) ? 0.5 : 1,
                       }}
                     >
-                      {isPulling ? <><Loader2 size={12} className="animate-spin" /> Downloading...</> :
-                       justInstalled ? <><Check size={12} /> Installed</> :
-                       <><Download size={12} /> Download</>}
+                      {isPulling ? <><Loader2 size={12} className="animate-spin" /> Baixando...</> :
+                       justInstalled ? <><Check size={12} /> Instalado</> :
+                       <><Download size={12} /> Baixar</>}
                     </button>
                   </div>
                 );
               })}
               <div className="px-4 py-3 mt-1" style={{ borderTop: '1px solid var(--hud-border)' }}>
-                <div className="text-[11px] mb-2" style={{ color: 'var(--hud-text-tertiary)' }}>Or enter any Ollama model name:</div>
+                <div className="text-[11px] mb-2" style={{ color: 'var(--hud-text-tertiary)' }}>Ou digite o nome de qualquer modelo do Ollama:</div>
                 <div className="flex gap-2">
                   <input
                     type="text" value={customModel}
                     onChange={(e) => setCustomModel(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleCustomPull(); } }}
-                    placeholder="e.g. codellama:7b"
+                    placeholder="ex.: codellama:7b"
                     className="flex-1 text-sm px-3 py-1.5 rounded-lg outline-none"
                     style={{ background: 'var(--hud-bg-secondary)', color: 'var(--hud-text)', border: '1px solid var(--hud-border)' }}
                   />
@@ -457,7 +469,7 @@ export function CommandPalette() {
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer"
                     style={{ background: 'var(--hud-accent)', color: 'var(--hud-text-inverse)', opacity: (!customModel.trim() || pulling) ? 0.5 : 1 }}
                   >
-                    <Download size={12} /> Pull
+                    <Download size={12} /> Baixar
                   </button>
                 </div>
               </div>
@@ -467,8 +479,8 @@ export function CommandPalette() {
             <div className="px-4 py-2">
               <div className="text-[11px] mb-3" style={{ color: 'var(--hud-text-tertiary)' }}>
                 {desktopKeyStorage
-                  ? 'Add your API keys to use cloud models. Keys are stored in secure desktop storage.'
-                  : 'Configure cloud provider keys in the server environment to use cloud models.'}
+                  ? 'Coloque suas chaves de API para usar modelos na nuvem. Elas ficam no cofre seguro do sistema.'
+                  : 'Configure as chaves dos provedores no ambiente do servidor para usar modelos na nuvem.'}
               </div>
 
               {CLOUD_PROVIDERS.map((provider) => {
@@ -485,7 +497,7 @@ export function CommandPalette() {
                       <span className="text-xs font-medium" style={{ color: 'var(--hud-text)' }}>{provider.name}</span>
                       {hasKey && (
                         <span className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: 'color-mix(in srgb, var(--hud-success) 10%, transparent)', color: 'var(--hud-success)' }}>
-                          Connected
+                          Conectado
                         </span>
                       )}
                     </div>
@@ -499,7 +511,7 @@ export function CommandPalette() {
                           value={key}
                           onChange={(e) => setApiKeys((prev) => ({ ...prev, [provider.envKey]: e.target.value }))}
                           onBlur={() => handleKeyBlur(provider)}
-                          placeholder={hasSavedKey ? 'Saved in secure storage' : provider.envKey}
+                          placeholder={hasSavedKey ? 'Salva no cofre seguro' : provider.envKey}
                           disabled={!desktopKeyStorage || isSaving}
                           className="flex-1 text-xs px-2 py-1.5 bg-transparent outline-none font-mono"
                           style={{ color: 'var(--hud-text)' }}
@@ -518,7 +530,7 @@ export function CommandPalette() {
                           className="px-2 py-1 rounded-lg text-[10px] cursor-pointer"
                           style={{ color: 'var(--hud-danger)', border: '1px solid var(--hud-danger)', opacity: isSaving ? 0.5 : 1 }}
                         >
-                          {isSaving ? 'Saving' : 'Remove'}
+                          {isSaving ? 'Salvando' : 'Remover'}
                         </button>
                       )}
                     </div>
@@ -548,7 +560,7 @@ export function CommandPalette() {
                               </div>
                               {isActive && (
                                 <span className="text-[9px] px-1.5 py-0.5 rounded-full shrink-0" style={{ background: 'var(--hud-accent-subtle)', color: 'var(--hud-accent)' }}>
-                                  Active
+                                  Ativo
                                 </span>
                               )}
                             </button>
@@ -570,14 +582,14 @@ export function CommandPalette() {
         >
           {tab === 'installed' ? (
             <>
-              <span><kbd className="font-mono">↑↓</kbd> Navigate</span>
-              <span><kbd className="font-mono">Enter</kbd> Select</span>
-              <span><kbd className="font-mono">Esc</kbd> Close</span>
+              <span><kbd className="font-mono">↑↓</kbd> Navegar</span>
+              <span><kbd className="font-mono">Enter</kbd> Escolher</span>
+              <span><kbd className="font-mono">Esc</kbd> Fechar</span>
             </>
           ) : tab === 'catalogue' ? (
-            <span>Models are downloaded from the Ollama registry</span>
+            <span>Os modelos são baixados do Ollama</span>
           ) : (
-            <span>API keys are stored locally and never sent to OpenJarvis servers</span>
+            <span>As chaves ficam neste computador e só vão para o provedor escolhido</span>
           )}
         </div>
       </div>

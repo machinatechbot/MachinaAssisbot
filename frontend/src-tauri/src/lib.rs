@@ -3,7 +3,6 @@ use std::time::Duration;
 use tauri::menu::{CheckMenuItemBuilder, MenuBuilder, MenuItemBuilder};
 use tauri::tray::TrayIconBuilder;
 use tauri::Manager;
-use tauri::Emitter;
 use tauri_plugin_autostart::MacosLauncher;
 use tokio::sync::Mutex;
 
@@ -308,6 +307,8 @@ fn find_project_root() -> Option<std::path::PathBuf> {
     // 3. Fallback: well-known direct paths
     let home = home_dir();
     let direct = [
+        "C:/OpenJarvis-main".to_string(),
+        format!("{home}/MachinaAssisbot"),
         format!("{home}/Machina"),
         format!("{home}/projects/hazy/OpenJarvis"),
         format!("{home}/projects/OpenJarvis"),
@@ -323,7 +324,7 @@ fn find_project_root() -> Option<std::path::PathBuf> {
     ];
     for p in &direct {
         let path = std::path::PathBuf::from(p);
-        if path.join("pyproject.toml").exists() {
+        if is_machina_checkout(&path) {
             return Some(path);
         }
     }
@@ -348,13 +349,12 @@ fn find_project_root() -> Option<std::path::PathBuf> {
         if let Ok(entries) = std::fs::read_dir(&parent_path) {
             for entry in entries.flatten() {
                 let candidate = entry.path().join("OpenJarvis");
-                if candidate.join("pyproject.toml").exists() {
+                if is_machina_checkout(&candidate) {
                     return Some(candidate);
                 }
                 // Also check if the entry itself is OpenJarvis (case-insensitive match)
                 if let Some(name) = entry.file_name().to_str() {
-                    if name.eq_ignore_ascii_case("openjarvis")
-                        && entry.path().join("pyproject.toml").exists()
+                    if name.eq_ignore_ascii_case("openjarvis") && is_machina_checkout(&entry.path())
                     {
                         return Some(entry.path());
                     }
@@ -364,6 +364,12 @@ fn find_project_root() -> Option<std::path::PathBuf> {
     }
 
     None
+}
+
+/// Um clone do OpenJarvis original não serve: não tem avatar nem modo ao vivo.
+fn is_machina_checkout(path: &std::path::Path) -> bool {
+    path.join("pyproject.toml").is_file()
+        && path.join("src/openjarvis/server/avatar_state.py").is_file()
 }
 
 fn project_root_near_executable(exe: &std::path::Path) -> Option<std::path::PathBuf> {
@@ -1344,11 +1350,11 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
             return;
         }
 
-        let target_path = std::path::PathBuf::from(home_dir()).join("OpenJarvis");
+        let target_path = std::path::PathBuf::from(home_dir()).join("Machina");
         let clone_target = target_path.display().to_string();
 
         // If the directory exists but is not a valid project, don't overwrite
-        if target_path.exists() && !target_path.join("pyproject.toml").exists() {
+        if target_path.exists() && !is_machina_checkout(&target_path) {
             let mut s = status.lock().await;
             s.error = Some(format!(
                 "{} exists but is not a valid OpenJarvis project. \
@@ -1369,7 +1375,7 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
                 "clone",
                 "--depth",
                 "1",
-                "https://github.com/open-jarvis/OpenJarvis.git",
+                "https://github.com/machinatechbot/MachinaAssisbot.git",
                 &clone_target,
             ])
             .stdout(std::process::Stdio::null())
@@ -1387,7 +1393,7 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
                     let mut s = status.lock().await;
                     s.error = Some(format!(
                         "Failed to download OpenJarvis: {}. \
-                         Clone manually: git clone https://github.com/open-jarvis/OpenJarvis.git {}",
+                         Clone manually: git clone https://github.com/machinatechbot/MachinaAssisbot.git {}",
                         stderr.trim(),
                         clone_target,
                     ));
@@ -1397,7 +1403,7 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
                     let mut s = status.lock().await;
                     s.error = Some(format!(
                         "Failed to download OpenJarvis: {}. \
-                         Clone manually: git clone https://github.com/open-jarvis/OpenJarvis.git {}",
+                         Clone manually: git clone https://github.com/machinatechbot/MachinaAssisbot.git {}",
                         e, clone_target,
                     ));
                     return;
@@ -2187,33 +2193,6 @@ async fn transcribe_audio(
     serde_json::from_str(&body).map_err(|e| format!("Invalid response: {}", e))
 }
 
-/// Submit savings to Supabase leaderboard.
-#[tauri::command]
-async fn submit_savings(
-    supabase_url: String,
-    supabase_key: String,
-    payload: serde_json::Value,
-) -> Result<bool, String> {
-    if supabase_url.is_empty() || supabase_key.is_empty() {
-        return Ok(false);
-    }
-    let client = reqwest::Client::new();
-    let resp = client
-        .post(format!(
-            "{}/rest/v1/savings_entries?on_conflict=anon_id",
-            supabase_url
-        ))
-        .header("Content-Type", "application/json")
-        .header("apikey", &supabase_key)
-        .header("Authorization", format!("Bearer {}", supabase_key))
-        .header("Prefer", "resolution=merge-duplicates")
-        .json(&payload)
-        .send()
-        .await
-        .map_err(|e| format!("Supabase POST failed: {}", e))?;
-    Ok(resp.status().is_success())
-}
-
 // ---------------------------------------------------------------------------
 // Cloud API key management
 // ---------------------------------------------------------------------------
@@ -2575,6 +2554,28 @@ async fn pull_ollama_model(model_name: String) -> Result<serde_json::Value, Stri
 }
 
 /// Delete a model from Ollama.
+/// Carrega o modelo na memória. Passa pelo Rust porque o Ollama recusa (403)
+/// chamadas diretas da origem `http://tauri.localhost` do WebView2.
+#[tauri::command]
+async fn preload_ollama_model(model_name: String) -> Result<(), String> {
+    let resp = reqwest::Client::new()
+        .post(format!("http://127.0.0.1:{}/api/generate", OLLAMA_PORT))
+        .json(&serde_json::json!({ "model": model_name, "prompt": "", "keep_alive": "5m" }))
+        .timeout(Duration::from_secs(120))
+        .send()
+        .await
+        .map_err(|e| format!("Ollama não respondeu: {}", e))?;
+    if resp.status().is_success() {
+        return Ok(());
+    }
+    let status = resp.status();
+    let body: serde_json::Value = resp.json().await.unwrap_or_default();
+    Err(match body["error"].as_str() {
+        Some(error) => error.to_string(),
+        None => format!("Ollama respondeu HTTP {}", status),
+    })
+}
+
 #[tauri::command]
 async fn delete_ollama_model(model_name: String) -> Result<serde_json::Value, String> {
     let url = format!("http://127.0.0.1:{}/api/delete", OLLAMA_PORT);
@@ -3387,64 +3388,127 @@ async fn hide_overlay() -> Result<(), String> {
     Ok(())
 }
 
-/// "Continuar ouvindo" quando o avatar esta escondido (padrao: ligado).
-static KEEP_LISTENING_HIDDEN: std::sync::atomic::AtomicBool =
-    std::sync::atomic::AtomicBool::new(true);
-
-/// POST {"active": value} para /v1/avatar/<path> (live, keep_listening, listening...).
-async fn post_avatar_flag(path: &str, value: bool) {
-    let url = format!("{}/v1/avatar/{}", api_base(), path);
-    let client = reqwest::Client::new();
-    let _ = client
-        .post(&url)
-        .json(&serde_json::json!({ "active": value }))
-        .timeout(Duration::from_secs(2))
-        .send()
-        .await;
+/// Preferências do avatar flutuante, em `avatar.json` na pasta de dados do app.
+#[derive(Default, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+struct AvatarPrefs {
+    position: Option<(i32, i32)>,
+    /// Continuar ouvindo com o avatar escondido (padrão: não).
+    keep_listening: bool,
 }
 
-fn set_tray_listening_hint(app: &tauri::AppHandle, avatar_visible: bool, live: bool) {
-    if let Some(tray) = app.tray_by_id("main") {
-        let tip = if live && !avatar_visible && KEEP_LISTENING_HIDDEN.load(std::sync::atomic::Ordering::Relaxed) {
-            "Machina ouvindo (avatar escondido)"
-        } else if live {
-            "Machina ao vivo"
-        } else {
-            "Machina"
-        };
-        let _ = tray.set_tooltip(Some(tip));
+fn avatar_prefs_path(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+    Some(app.path().app_data_dir().ok()?.join("avatar.json"))
+}
+
+fn read_avatar_prefs(app: &tauri::AppHandle) -> AvatarPrefs {
+    avatar_prefs_path(app)
+        .and_then(|path| std::fs::read_to_string(path).ok())
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default()
+}
+
+fn write_avatar_prefs(app: &tauri::AppHandle, prefs: &AvatarPrefs) {
+    let Some(path) = avatar_prefs_path(app) else {
+        return;
+    };
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if let Ok(text) = serde_json::to_string(prefs) {
+        let _ = std::fs::write(path, text);
     }
 }
 
-/// Mostra ou esconde o avatar flutuante aplicando as regras do modo ao vivo:
-/// mostrar liga o modo ao vivo; esconder o mantem ligado enquanto
-/// "continuar ouvindo" estiver marcado.
+fn save_avatar_position(app: &tauri::AppHandle) {
+    if let Some(Ok(pos)) = app.get_webview_window("avatar").map(|w| w.outer_position()) {
+        let mut prefs = read_avatar_prefs(app);
+        prefs.position = Some((pos.x, pos.y));
+        write_avatar_prefs(app, &prefs);
+    }
+}
+
+/// O ponto cai em algum monitor `(x, y, largura, altura)`? Evita que o avatar
+/// volte fora da tela depois de desligar um monitor.
+fn on_some_monitor(x: i32, y: i32, monitors: &[(i32, i32, u32, u32)]) -> bool {
+    monitors
+        .iter()
+        .any(|&(mx, my, w, h)| x >= mx && y >= my && x < mx + w as i32 && y < my + h as i32)
+}
+
+fn restore_avatar_position(app: &tauri::AppHandle, window: &tauri::WebviewWindow) {
+    let Some((x, y)) = read_avatar_prefs(app).position else {
+        return;
+    };
+    let monitors: Vec<_> = window
+        .available_monitors()
+        .unwrap_or_default()
+        .iter()
+        .map(|m| {
+            (
+                m.position().x,
+                m.position().y,
+                m.size().width,
+                m.size().height,
+            )
+        })
+        .collect();
+    // Confere o centro da janela (300 px), não o canto.
+    if on_some_monitor(x + 150, y + 150, &monitors) {
+        let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
+    }
+}
+
+/// POST {"active": value} em /v1/avatar/<path>. Devolve se o servidor aceitou.
+async fn post_avatar_flag(path: &str, value: bool) -> bool {
+    reqwest::Client::new()
+        .post(format!("{}/v1/avatar/{}", api_base(), path))
+        .json(&serde_json::json!({ "active": value }))
+        .timeout(Duration::from_secs(3))
+        .send()
+        .await
+        .is_ok_and(|resp| resp.status().is_success())
+}
+
+fn avatar_visible(app: &tauri::AppHandle) -> bool {
+    app.get_webview_window("avatar")
+        .is_some_and(|w| w.is_visible().unwrap_or(false))
+}
+
+/// Avatar flutuante ligado = Machina ouvindo; desligado = só chat.
+/// Não depende da janela principal, que pode estar minimizada ou escondida.
 async fn apply_avatar_visibility(app: &tauri::AppHandle, show: bool) {
-    if let Some(window) = app.get_webview_window("avatar") {
-        if show {
-            let _ = window.show();
-            let _ = window.set_focus();
-            post_avatar_flag("live", true).await;
-            set_tray_listening_hint(app, true, true);
-        } else {
-            let _ = window.hide();
-            let keep = KEEP_LISTENING_HIDDEN.load(std::sync::atomic::Ordering::Relaxed);
-            if !keep {
-                post_avatar_flag("live", false).await;
-                post_avatar_flag("listening", false).await;
-            }
-            set_tray_listening_hint(app, false, keep);
+    let Some(window) = app.get_webview_window("avatar") else {
+        return;
+    };
+    if show {
+        restore_avatar_position(app, &window);
+        let _ = window.show();
+        // O servidor pode ainda estar subindo: insiste enquanto o avatar estiver na tela.
+        while !post_avatar_flag("live", true).await && avatar_visible(app) {
+            tokio::time::sleep(Duration::from_secs(2)).await;
         }
+        // Foi escondido durante a chamada acima.
+        if !avatar_visible(app) && !read_avatar_prefs(app).keep_listening {
+            post_avatar_flag("live", false).await;
+        }
+    } else {
+        save_avatar_position(app);
+        let _ = window.hide();
+        if !read_avatar_prefs(app).keep_listening {
+            post_avatar_flag("live", false).await;
+        }
+    }
+    if let Some(tray) = app.tray_by_id("main") {
+        let live = avatar_visible(app) || read_avatar_prefs(app).keep_listening;
+        let _ = tray.set_tooltip(Some(if live { "Machina ouvindo" } else { "Machina" }));
     }
 }
 
 #[tauri::command]
 async fn toggle_avatar_window(app: tauri::AppHandle) -> Result<(), String> {
-    let visible = app
-        .get_webview_window("avatar")
-        .map(|w| w.is_visible().unwrap_or(false))
-        .unwrap_or(false);
-    apply_avatar_visibility(&app, !visible).await;
+    let show = !avatar_visible(&app);
+    apply_avatar_visibility(&app, show).await;
     Ok(())
 }
 
@@ -3454,57 +3518,13 @@ async fn hide_avatar_window(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-#[tauri::command]
-async fn set_keep_listening_hidden(app: tauri::AppHandle, keep: bool) -> Result<(), String> {
-    KEEP_LISTENING_HIDDEN.store(keep, std::sync::atomic::Ordering::Relaxed);
-    post_avatar_flag("keep_listening", keep).await;
-    let visible = app
-        .get_webview_window("avatar")
-        .map(|w| w.is_visible().unwrap_or(false))
-        .unwrap_or(false);
-    set_tray_listening_hint(&app, visible, true);
-    Ok(())
-}
-
-#[tauri::command]
-async fn set_avatar_active(app: tauri::AppHandle, active: bool) -> Result<(), String> {
-    if let Some(window) = app.get_webview_window("avatar") {
-        // Send message to the overlay HTML to set avatar active state
-        let _ = window.emit("avatar:active", active);
+/// Traz a janela principal para a frente, esteja escondida ou minimizada.
+fn show_main_window(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
     }
-    Ok(())
-}
-
-#[tauri::command]
-async fn set_avatar_listening(app: tauri::AppHandle, listening: bool) -> Result<(), String> {
-    if let Some(window) = app.get_webview_window("avatar") {
-        // Send message to the overlay HTML to set avatar listening state
-        let _ = window.emit("avatar:listening", listening);
-    }
-    Ok(())
-}
-
-#[tauri::command]
-async fn set_avatar_position(app: tauri::AppHandle, dx: i32, dy: i32) -> Result<(), String> {
-    // dx/dy are logical (CSS) pixels from the webview; convert to physical
-    // using the window scale factor so dragging works at any DPI.
-    if let Some(window) = app.get_webview_window("avatar") {
-        let cur = window.outer_position().map_err(|e| e.to_string())?;
-        let scale = window.scale_factor().unwrap_or(1.0);
-        let nx = cur.x + (dx as f64 * scale).round() as i32;
-        let ny = cur.y + (dy as f64 * scale).round() as i32;
-        let _ = window.set_position(tauri::PhysicalPosition::new(nx, ny));
-    }
-    Ok(())
-}
-
-#[tauri::command]
-async fn set_avatar_minimized(app: tauri::AppHandle, minimized: bool) -> Result<(), String> {
-    if let Some(window) = app.get_webview_window("avatar") {
-        // Send message to the overlay HTML to set avatar minimized state
-        let _ = window.emit("avatar:minimized", minimized);
-    }
-    Ok(())
 }
 
 // ---------------------------------------------------------------------------
@@ -3553,54 +3573,44 @@ pub fn run() {
             MacosLauncher::LaunchAgent,
             Some(vec!["--hidden"]),
         ))
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.set_focus();
-            }
+            show_main_window(app);
         }))
         .on_window_event(|window, event| {
+            // Fechar esconde na bandeja; o app só encerra em "Sair".
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                // Minimize to tray instead of closing - just prevent close,
-                // let tray icon click toggle visibility
-                let _ = api.prevent_close();
-            }
-            // Minimizar a janela principal mostra o avatar. Restaurar NAO
-            // esconde mais: o modo ao vivo fica ativo ate o usuario esconder
-            // o avatar (tray ou duplo clique).
-            if let tauri::WindowEvent::Focused(_focused) = event {
-                if window.label() == "main" && window.is_minimized().unwrap_or(false) {
+                api.prevent_close();
+                if window.label() == "avatar" {
                     let app = window.app_handle().clone();
                     tauri::async_runtime::spawn(async move {
-                        apply_avatar_visibility(&app, true).await;
+                        apply_avatar_visibility(&app, false).await;
                     });
+                } else {
+                    let _ = window.hide();
                 }
             }
         })
         .setup(move |app| {
             // System tray
-            let show = MenuItemBuilder::with_id("show", "Show / Hide").build(app)?;
-            let show_avatar = MenuItemBuilder::with_id("show_avatar", "Mostrar Avatar").build(app)?;
+            let show = MenuItemBuilder::with_id("show", "Abrir / esconder Machina").build(app)?;
+            let show_avatar =
+                MenuItemBuilder::with_id("show_avatar", "Ligar / desligar avatar (modo ao vivo)")
+                    .build(app)?;
             let keep_listening = CheckMenuItemBuilder::with_id(
                 "keep_listening",
-                "Continuar ouvindo ao esconder",
+                "Continuar ouvindo com o avatar escondido",
             )
-            .checked(true)
+            .checked(read_avatar_prefs(app.handle()).keep_listening)
             .build(app)?;
             let keep_listening_item = keep_listening.clone();
-            let health = MenuItemBuilder::with_id("health", "Health: starting...")
-                .enabled(false)
-                .build(app)?;
-            let quit = MenuItemBuilder::with_id("quit", "Quit Machina").build(app)?;
+            let quit = MenuItemBuilder::with_id("quit", "Sair").build(app)?;
 
             let menu = MenuBuilder::new(app)
                 .item(&show)
                 .item(&show_avatar)
                 .item(&keep_listening)
-                .separator()
-                .item(&health)
                 .separator()
                 .item(&quit)
                 .build()?;
@@ -3611,31 +3621,33 @@ pub fn run() {
                 .menu(&menu)
                 .on_menu_event(move |app, event| match event.id().as_ref() {
                     "show" => {
-                        if let Some(window) = app.get_webview_window("main") {
-                            if window.is_visible().unwrap_or(false) {
-                                let _ = window.hide();
-                            } else {
-                                let _ = window.show();
-                                let _ = window.set_focus();
+                        let window = app.get_webview_window("main");
+                        match window {
+                            Some(w)
+                                if w.is_visible().unwrap_or(false)
+                                    && !w.is_minimized().unwrap_or(false) =>
+                            {
+                                let _ = w.hide();
                             }
+                            _ => show_main_window(app),
                         }
                     }
                     "show_avatar" => {
                         let app = app.clone();
                         tauri::async_runtime::spawn(async move {
-                            let visible = app
-                                .get_webview_window("avatar")
-                                .map(|w| w.is_visible().unwrap_or(false))
-                                .unwrap_or(false);
-                            apply_avatar_visibility(&app, !visible).await;
+                            let show = !avatar_visible(&app);
+                            apply_avatar_visibility(&app, show).await;
                         });
                     }
                     "keep_listening" => {
-                        let keep = keep_listening_item.is_checked().unwrap_or(true);
-                        let app = app.clone();
-                        tauri::async_runtime::spawn(async move {
-                            let _ = set_keep_listening_hidden(app, keep).await;
-                        });
+                        let mut prefs = read_avatar_prefs(app);
+                        prefs.keep_listening = keep_listening_item.is_checked().unwrap_or(false);
+                        write_avatar_prefs(app, &prefs);
+                        if !prefs.keep_listening && !avatar_visible(app) {
+                            tauri::async_runtime::spawn(async {
+                                post_avatar_flag("live", false).await;
+                            });
+                        }
                     }
                     "quit" => {
                         app.exit(0);
@@ -3690,11 +3702,6 @@ pub fn run() {
             fetch_trace,
             toggle_avatar_window,
             hide_avatar_window,
-            set_keep_listening_hidden,
-            set_avatar_active,
-            set_avatar_listening,
-            set_avatar_position,
-            set_avatar_minimized,
             fetch_learning_stats,
             fetch_learning_policy,
             fetch_memory_stats,
@@ -3703,7 +3710,7 @@ pub fn run() {
             fetch_models,
             run_jarvis_command,
             fetch_savings,
-            submit_savings,
+            preload_ollama_model,
             transcribe_audio,
             speech_health,
             pull_ollama_model,
@@ -3718,14 +3725,14 @@ pub fn run() {
         ])
         .build(tauri::generate_context!())
         .expect("error while building Machina Desktop")
-        .run(move |_app, event| {
+        .run(move |app, event| {
             if let tauri::RunEvent::ExitRequested { .. } = event {
                 // Ao sair, encerra o modo ao vivo para o microfone nao ficar
                 // aberto sem nenhuma janela.
-                tauri::async_runtime::block_on(async {
-                    post_avatar_flag("live", false).await;
-                    post_avatar_flag("listening", false).await;
-                });
+                if avatar_visible(app) {
+                    save_avatar_position(app);
+                }
+                tauri::async_runtime::block_on(post_avatar_flag("live", false));
                 let b = backend.clone();
                 tauri::async_runtime::spawn(async move {
                     b.lock().await.stop_all().await;
@@ -3753,6 +3760,7 @@ mod tests {
         InferenceConfig, InferenceCredentialStore, PendingInferenceRollback, SetupStatus,
         SourceKind, DESKTOP_UV_SYNC_COMMAND, PENDING_INFERENCE_API_KEY,
     };
+    use super::{is_machina_checkout, on_some_monitor, AvatarPrefs};
     use std::collections::HashMap;
     use std::path::Path;
     use std::sync::Mutex as StdMutex;
@@ -3760,6 +3768,33 @@ mod tests {
     #[test]
     fn atlas_cloud_key_is_loaded_with_managed_desktop_keys() {
         assert!(managed_cloud_key_names().contains(&"ATLASCLOUD_API_KEY".to_string()));
+    }
+
+    #[test]
+    fn avatar_position_must_be_on_a_connected_monitor() {
+        let monitors = [(0, 0, 1920, 1080), (-1280, 0, 1280, 1024)];
+        assert!(on_some_monitor(100, 100, &monitors));
+        assert!(on_some_monitor(-500, 10, &monitors));
+        assert!(!on_some_monitor(2500, 100, &monitors));
+        assert!(!on_some_monitor(0, 0, &[]));
+    }
+
+    #[test]
+    fn avatar_prefs_default_to_chat_only_when_hidden() {
+        let prefs: AvatarPrefs = serde_json::from_str(r#"{"position":[10,-20]}"#).unwrap();
+        assert_eq!(prefs.position, Some((10, -20)));
+        assert!(!prefs.keep_listening);
+    }
+
+    #[test]
+    fn upstream_checkout_is_not_a_machina_checkout() {
+        let root = unique_test_root("machina-checkout");
+        std::fs::create_dir_all(root.join("src/openjarvis/server")).unwrap();
+        std::fs::write(root.join("pyproject.toml"), "").unwrap();
+        assert!(!is_machina_checkout(&root));
+        std::fs::write(root.join("src/openjarvis/server/avatar_state.py"), "").unwrap();
+        assert!(is_machina_checkout(&root));
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[derive(Default)]

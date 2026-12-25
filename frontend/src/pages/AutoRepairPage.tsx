@@ -28,7 +28,8 @@ export function AutoRepairPage() {
       setMessage('A recuperação nativa está disponível somente no aplicativo Tauri.');
       return;
     }
-    if (!window.confirm('Reiniciar a configuração de inferência do Machina?')) return;
+    // No app, o plugin de diálogos do Tauri torna window.confirm assíncrono.
+    if (!(await window.confirm('Reiniciar a configuração de inferência do Machina?'))) return;
 
     setRepairing(true);
     setMessage('');
@@ -54,7 +55,7 @@ export function AutoRepairPage() {
         <header className="mb-7">
           <p className="hud-label">MACHINA // RECOVERY PROTOCOL</p>
           <h1 className="mt-2 text-2xl font-semibold" style={{ color: 'var(--hud-text)' }}>
-            Auto Repair
+            Auto-reparo
           </h1>
           <p className="mt-2 text-sm" style={{ color: 'var(--hud-text-dim)' }}>
             Diagnóstico seguro do servidor e recuperação da configuração de inferência.
@@ -70,7 +71,7 @@ export function AutoRepairPage() {
                   Diagnóstico do servidor
                 </h2>
                 <p className="text-xs" style={{ color: 'var(--hud-text-dim)' }}>
-                  Verifica o endpoint de saúde usado pelo OpenJarvis.
+                  Verifica se o servidor do Machina responde.
                 </p>
               </div>
             </div>

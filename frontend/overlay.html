@@ -11,16 +11,36 @@ html,body{background:transparent !important;font-family:-apple-system,BlinkMacSy
 #avatar-container.dragging{cursor:grabbing}
 #avatar-stage{width:100%;height:100%;position:relative;background:transparent}
 #avatar-stage canvas{pointer-events:none}
-#listening-indicator{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:12px;background:rgba(81,197,253,.15);border:1px solid rgba(81,197,253,.35);font-size:11px;font-weight:500;letter-spacing:.5px;opacity:0;transition:opacity .2s ease;pointer-events:none}
-#listening-indicator.active{opacity:1}
-#listening-indicator .dot{width:8px;height:8px;border-radius:50%;background:rgba(81,197,253,.9);animation:pulse-dot 1.2s ease-in-out infinite}
+#status{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;max-width:94%;padding:6px 12px;border-radius:12px;background:rgba(3,16,30,.82);border:1px solid rgba(81,197,253,.45);font-size:11px;font-weight:500;letter-spacing:.3px;pointer-events:none}
+#status .dot{flex:none;width:8px;height:8px;border-radius:50%;background:#51c5fd}
+#status[data-kind="listening"] .dot{animation:pulse-dot 1.2s ease-in-out infinite}
+#status[data-kind="muted"]{border-color:rgba(255,178,62,.6)}
+#status[data-kind="muted"] .dot{background:#ffb23e}
+#status[data-kind="error"]{border-color:rgba(255,91,107,.7)}
+#status[data-kind="error"] .dot{background:#ff5b6b}
 @keyframes pulse-dot{0%,100%{opacity:.4;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}
+#tools{position:absolute;top:8px;right:8px;display:flex;gap:6px;opacity:0;transition:opacity .15s}
+#avatar-container:hover #tools,#tools:focus-within{opacity:1}
+#tools button{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(81,197,253,.5);background:rgba(3,16,30,.85);color:#c4ecff;cursor:pointer}
+#tools button:hover,#tools button:focus-visible{border-color:#51c5fd;color:#fff;outline:none}
+#tools button[aria-pressed="true"]{border-color:#ffb23e;color:#ffb23e}
+#tools svg{width:16px;height:16px}
+#mute .slash{display:none}
+#mute[aria-pressed="true"] .slash{display:inline}
 </style>
 </head>
 <body>
 <div id="avatar-container">
   <div id="avatar-stage"></div>
-  <div id="listening-indicator"><div class="dot"></div><span>Ouvindo...</span></div>
+  <div id="tools">
+    <button id="mute" type="button" aria-pressed="false" aria-label="Mutar microfone" title="Mutar microfone">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path class="slash" d="M4 4l16 16"/></svg>
+    </button>
+    <button id="close" type="button" aria-label="Desligar avatar" title="Desligar avatar (volta para o chat)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div id="status" role="status" data-kind="starting"><div class="dot"></div><span>Iniciando...</span></div>
 </div>
 <script type="module" src="/src/overlay.ts"></script>
 </body>

@@ -56,20 +56,29 @@ export const HUD_MARKUP = String.raw`<svg xmlns="http://www.w3.org/2000/svg" wid
 <div class="shell"><div class="hud">
  <header class="top">
   <div class="side">
-   <span>STATUS: <b id="stTxt">OPTIMAL</b> // <b id="stPct">100%</b> ONLINE</span>
-   <button class="chip" id="modeChip" type="button" title="Abrir configurações">MODO DEMO</button>
+   <span>STATUS: <b id="stTxt">OFFLINE</b> // <b id="stPct">0%</b> ONLINE</span>
+   <button class="chip" id="modeChip" type="button" title="Abrir configurações">OFFLINE</button>
    <span id="clk">--:-- --</span><span id="dt">--/--/----</span>
   </div>
   <div class="title-wrap"><div class="title"><h1>M.A.C.H.I.N.A.</h1><p>A.I. COGNITIVE ENGINE // PC SYSTEM OVERVIEW</p></div></div>
   <div class="side"><span>ENCRYPTION CODE: <b id="enc">09AXSK2S</b></span><span>LEVEL 5 CLEARANCE</span></div>
  </header>
 
+ <nav class="ctl-bar" id="pCtl" aria-label="Controles rápidos">
+  <button class="qa" type="button" data-act="live" aria-pressed="false" title="Liga o avatar flutuante: a Machina fica ouvindo"><svg aria-hidden="true"><use href="#ic-speaker"/></svg>MODO AO VIVO</button>
+  <button class="qa" type="button" data-act="voice"><svg aria-hidden="true"><use href="#ic-mic"/></svg>CHAT DE VOZ</button>
+  <button class="qa" type="button" data-act="text"><svg aria-hidden="true"><use href="#ic-chat"/></svg>CHAT</button>
+  <button class="qa" type="button" data-act="repair"><svg aria-hidden="true"><use href="#ic-wrench"/></svg>AUTO-REPARO</button>
+  <button class="qa" type="button" data-act="apps"><svg aria-hidden="true"><use href="#ic-grid"/></svg>APPS</button>
+  <button class="qa" type="button" data-act="settings"><svg aria-hidden="true"><use href="#ic-gear"/></svg>CONFIGURAÇÕES</button>
+ </nav>
+
  <div class="page">
  <div class="main">
   <div class="col">
    <section class="panel" id="pHw"><h2>PC HARDWARE - SYSTEM TELEMETRY</h2>
     <div class="pb"><div class="two">
-     <div><div class="lbl">RAM</div><div class="sub" id="ramTx">-- // DDR5</div><canvas class="cv" id="cRam"></canvas></div>
+     <div><div class="lbl">RAM</div><div class="sub" id="ramTx">--</div><canvas class="cv" id="cRam"></canvas></div>
      <div><div class="lbl">VRAM</div><div class="sub" id="vramTx">-- // GPU MEMORY</div><canvas class="cv" id="cVram"></canvas></div>
      <div><div class="lbl">PROCESSES</div><div class="sub" id="thrTx">ACTIVE THREADS: -- // CPU LOAD --</div><canvas class="cv" id="cThr"></canvas></div>
      <div class="rows">
@@ -83,8 +92,8 @@ export const HUD_MARKUP = String.raw`<svg xmlns="http://www.w3.org/2000/svg" wid
      <div class="pl" id="procL"></div>
      <div class="rows">
       <div class="lbl">RUNNING PROCESSES</div><div class="rows" id="procR"></div>
-      <canvas id="cAct" style="height:4.2rem;margin-top:.3rem"></canvas>
       <div class="lbl" style="margin-top:.3rem">GPU SYNAPTIC LOAD</div><div class="rows" id="gpuL"></div>
+      <canvas id="cAct" style="height:4.2rem;margin-top:.3rem"></canvas>
      </div>
     </div></div>
    </section>
@@ -92,15 +101,15 @@ export const HUD_MARKUP = String.raw`<svg xmlns="http://www.w3.org/2000/svg" wid
 
   <div class="col-c">
    <section class="card" id="pThink"><h3>TEMPO GASTO PENSANDO</h3><small>THINKING TIME // COGNITIVE PROCESS</small>
-    <div class="trow"><b class="big" id="tt">00:03.48s</b><canvas id="cTw"></canvas><svg width="22" height="22" style="color:var(--cyan)"><use href="#ic-list"/></svg></div>
-    <div class="kv"><span>REASONING DEPTH // <em id="rd">92%</em></span><div class="bar ok" id="rdb" style="--v:92"><i></i></div></div>
-    <div class="kv2"><span>THOUGHT CYCLES // <em id="tc">4,612</em></span><span>LATENCY: <em id="lt">558ms</em></span></div>
+    <div class="trow"><b class="big" id="tt">—</b><canvas id="cTw"></canvas><svg width="22" height="22" style="color:var(--cyan)"><use href="#ic-list"/></svg></div>
+    <div class="kv"><span>COMPLEXIDADE // <em id="rd">—</em></span><div class="bar ok" id="rdb" style="--v:0"><i></i></div></div>
+    <div class="kv2"><span>RESPOSTAS // <em id="tc">—</em></span><span>1º TOKEN: <em id="lt">—</em></span></div>
    </section>
    <div class="core" id="pCore"><canvas id="net" aria-hidden="true"></canvas><div class="mecha" id="mecha" role="img" aria-label="Avatar 3D da Machina"></div></div>
    <section class="card" id="pTok"><h3>INFORMAÇÃO DE TOKENS DE IA GASTOS</h3><small>AI TOKEN CONS. // CONSUMPTION</small>
-    <div class="kv2" style="margin-bottom:.2rem"><span>TOTAL TOKENS: <em id="tTot">15,420</em> // INPUT: <em class="c" id="tIn" style="color:var(--cyan)">12,540</em> // OUTPUT: <em id="tOut">2,880</em></span></div>
+    <div class="kv2" style="margin-bottom:.2rem"><span>TOTAL TOKENS: <em id="tTot">—</em> // INPUT: <em class="c" id="tIn" style="color:var(--cyan)">—</em> // OUTPUT: <em id="tOut">—</em></span></div>
     <div class="tk"><canvas id="cTok"></canvas><div class="ring" id="ring"><svg><use href="#ic-bolt"/></svg></div></div>
-    <div class="kv2"><span>TOKEN RATE // <em id="tRate">412 T/s</em></span><span>EFFICIENCY: <em id="tEff">97.4%</em></span></div>
+    <div class="kv2"><span>VELOCIDADE // <em id="tRate">—</em></span><span>PARTE GERADA: <em id="tEff">—</em></span></div>
    </section>
   </div>
 
@@ -123,17 +132,9 @@ export const HUD_MARKUP = String.raw`<svg xmlns="http://www.w3.org/2000/svg" wid
  </div>
 
  <div class="bottom">
-  <section class="panel" id="pVoice"><h2>MACHINA VOICE INTERACTION: SPEAKING // LISTENING<span class="chip state" id="vState">IDLE</span></h2>
+  <section class="panel" id="pVoice"><h2>MACHINA VOICE INTERACTION: SPEAKING // LISTENING<span class="chip state" id="vState">PARADA</span><button class="chip mute" id="vMute" type="button" data-act="mute" aria-pressed="false" hidden>MUTAR</button></h2>
+   <p class="verr" id="vErr" role="alert" hidden></p>
    <div class="pb" style="gap:.3rem"><canvas class="wave" id="cWave"></canvas><div class="axis" id="axis"></div></div>
-  </section>
-  <section class="panel" id="pCtl"><h2>QUICK ACCESS PROTOCOLS &amp; INTERACTIVE CONTROLS</h2>
-   <div class="pb"><div class="qa-g">
-    <button class="qa" type="button" data-act="voice" aria-pressed="false"><svg><use href="#ic-mic"/></svg>VOICE CHAT</button>
-    <button class="qa" type="button" data-act="text"><svg><use href="#ic-chat"/></svg>TEXT CHAT</button>
-    <button class="qa" type="button" data-act="repair"><svg><use href="#ic-wrench"/></svg>AUTO-REPAIR</button>
-    <button class="qa" type="button" data-act="apps"><svg><use href="#ic-grid"/></svg>INTERNAL APPS</button>
-    <button class="qa" type="button" data-act="settings"><svg><use href="#ic-gear"/></svg>SETTINGS</button>
-   </div></div>
   </section>
   <section class="panel" id="pMail"><h2>EMAIL INBOX // COMMUNICATIONS<span class="chip">DEMO</span><svg class="ico-s" style="margin-left:0"><use href="#ic-mail"/></svg></h2>
    <div class="pb"><div class="mail" id="mail"></div></div>

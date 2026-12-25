@@ -1,39 +1,27 @@
-import { useCallback, useEffect, useState } from 'react';
-import {
-  MachinaDashboard,
-  type MachinaDashboardAction,
-  type MachinaDashboardTelemetry,
-} from '../components/MachinaDashboard';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import { MachinaHud, type HudAction } from '../components/hud/MachinaHud';
+import type { HudTelemetry } from '../components/hud/hudEngine';
 import { WindowHost, type HudWindowId } from '../components/hud/WindowHost';
-import { checkHealth, fetchEnergy, fetchSystemTelemetry, fetchTelemetry, getBase } from '../lib/api';
+import {
+  checkHealth,
+  fetchAvatarState,
+  fetchSystemTelemetry,
+  setAvatarFlag,
+  setLiveMode,
+  type AvatarState,
+} from '../lib/api';
 import { useAppStore } from '../lib/store';
 
-interface EnergyData {
-  total_energy_j?: number;
-  energy_per_token_j?: number;
-  avg_power_w?: number;
-}
-
-interface TelemetryStats {
-  total_requests?: number;
-  total_tokens?: number;
-}
-
-/** Estado do assistente de voz (wake word / modo ao vivo), vindo do servidor. */
-function useAvatarListening(): boolean {
-  const [listening, setListening] = useState(false);
+/** Estado do modo ao vivo (avatar flutuante e microfone), vindo do servidor. */
+function useAvatarState() {
+  const [state, setState] = useState<AvatarState>();
   useEffect(() => {
     let cancelled = false;
-    const poll = async () => {
-      try {
-        const r = await fetch(`${getBase()}/v1/avatar/state`);
-        if (!r.ok) return;
-        const data = (await r.json()) as { listening?: boolean };
-        if (!cancelled) setListening(Boolean(data.listening));
-      } catch {
-        // servidor indisponível: mantém o último estado, sem zerar o modo ao vivo
-      }
-    };
+    const poll = () =>
+      fetchAvatarState()
+        .then((next) => !cancelled && setState(next))
+        .catch(() => {}); // servidor indisponível: mantém o último estado
     void poll();
     const timer = window.setInterval(() => void poll(), 1500);
     return () => {
@@ -41,83 +29,103 @@ function useAvatarListening(): boolean {
       window.clearInterval(timer);
     };
   }, []);
-  return listening;
+  return [state, setState] as const;
 }
 
 export function DashboardPage() {
   const savings = useAppStore((state) => state.savings);
-  const [telemetry, setTelemetry] = useState<MachinaDashboardTelemetry>();
+  const conversations = useAppStore((state) => state.conversations);
+  const [hw, setHw] = useState<HudTelemetry['hw']>();
   const [connected, setConnected] = useState(false);
   const [openWindow, setOpenWindow] = useState<HudWindowId | null>(null);
-  const listening = useAvatarListening();
-
-  const refresh = useCallback(async () => {
-    const [energyResult, statsResult, sysResult, reachable] = await Promise.all([
-      fetchEnergy().then((v) => ({ ok: true as const, v })).catch(() => ({ ok: false as const, v: null })),
-      fetchTelemetry().then((v) => ({ ok: true as const, v })).catch(() => ({ ok: false as const, v: null })),
-      fetchSystemTelemetry().then((v) => ({ ok: true as const, v })).catch(() => ({ ok: false as const, v: null })),
-      checkHealth().catch(() => false),
-    ]);
-    const energy = energyResult.ok ? (energyResult.v as EnergyData) : null;
-    const stats = statsResult.ok ? (statsResult.v as TelemetryStats) : null;
-    const sys = sysResult.ok ? sysResult.v : null;
-    const gpu0 = sys?.gpus[0];
-
-    setConnected(Boolean(reachable));
-    setTelemetry({
-      totalRequests: savings?.total_calls ?? stats?.total_requests,
-      totalTokens: savings?.total_tokens ?? stats?.total_tokens,
-      avgPowerW: energy?.avg_power_w,
-      totalEnergyJ: energy?.total_energy_j,
-      energyPerTokenJ: energy?.energy_per_token_j,
-      hw: sys
-        ? {
-            cpuPct: sys.cpu_pct,
-            ramUsedGb: sys.ram_used_gb,
-            ramTotalGb: sys.ram_total_gb,
-            gpu: gpu0
-              ? { utilPct: gpu0.util_pct, memUsedGb: gpu0.mem_used_gb, memTotalGb: gpu0.mem_total_gb, tempC: gpu0.temp_c }
-              : undefined,
-            disks: sys.disks.map((d) => ({ label: d.mount, usedGb: d.used_gb, totalGb: d.total_gb })),
-            procs: sys.top_processes.map((p) => ({ name: p.name, pct: p.cpu_pct })),
-          }
-        : undefined,
-    });
-  }, [savings]);
+  const [voice, setVoice] = useAvatarState();
 
   useEffect(() => {
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 5000);
-    return () => window.clearInterval(timer);
-  }, [refresh]);
-
-  const handleAction = useCallback((action: MachinaDashboardAction) => {
-    const windows: Record<MachinaDashboardAction, HudWindowId> = {
-      voice: 'voice',
-      text: 'chat',
-      repair: 'repair',
-      apps: 'apps',
-      settings: 'settings',
-      agents: 'agents',
-      data: 'data',
-      logs: 'logs',
+    let cancelled = false;
+    const refresh = async () => {
+      const [sys, reachable] = await Promise.all([
+        fetchSystemTelemetry().catch(() => null),
+        checkHealth().catch(() => false),
+      ]);
+      if (cancelled) return;
+      const gpu = sys?.gpus[0];
+      setConnected(Boolean(reachable));
+      setHw(
+        sys
+          ? {
+              cpuPct: sys.cpu_pct,
+              cpuTempC: sys.cpu_temp_c,
+              threads: sys.threads,
+              ramUsedGb: sys.ram_used_gb,
+              ramTotalGb: sys.ram_total_gb,
+              gpu: gpu && {
+                utilPct: gpu.util_pct,
+                memUsedGb: gpu.mem_used_gb,
+                memTotalGb: gpu.mem_total_gb,
+                tempC: gpu.temp_c,
+              },
+              disks: sys.disks.map((d) => ({ label: d.mount, usedGb: d.used_gb, totalGb: d.total_gb })),
+              procs: sys.top_processes.map((p) => ({ name: p.name, pct: p.cpu_pct })),
+            }
+          : undefined,
+      );
     };
-    setOpenWindow(windows[action]);
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 3000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
   }, []);
+
+  const replies = useMemo(
+    () =>
+      conversations
+        .flatMap((c) => c.messages)
+        .filter((m) => m.role === 'assistant' && m.telemetry)
+        .sort((a, b) => a.timestamp - b.timestamp)
+        .slice(-44)
+        .map(({ telemetry: t }) => ({
+          tokensPerSec: t?.tokens_per_sec,
+          ttftMs: t?.ttft_ms,
+          totalMs: t?.total_ms,
+          complexity: t?.complexity_score,
+        })),
+    [conversations],
+  );
+
+  const telemetry = useMemo<HudTelemetry>(
+    () => ({
+      totalRequests: savings?.total_calls,
+      totalTokens: savings?.total_tokens,
+      inputTokens: savings?.total_prompt_tokens,
+      outputTokens: savings?.total_completion_tokens,
+      replies,
+      hw,
+    }),
+    [savings, replies, hw],
+  );
+
+  const handleAction = async (action: HudAction) => {
+    if (action === 'live' || action === 'mute') {
+      try {
+        if (action === 'live') await setLiveMode(!voice?.live);
+        else await setAvatarFlag('muted', !voice?.muted);
+        setVoice(await fetchAvatarState());
+      } catch (error) {
+        toast.error(`Não consegui mudar o modo ao vivo: ${error instanceof Error ? error.message : error}`);
+      }
+      return;
+    }
+    setOpenWindow(action === 'text' ? 'chat' : action);
+  };
+
+  const closeWindow = useCallback(() => setOpenWindow(null), []);
 
   return (
     <div style={{ height: '100%', width: '100%' }}>
-      <MachinaDashboard
-        telemetry={telemetry}
-        listening={listening}
-        connected={connected}
-        onAction={handleAction}
-      />
-      <WindowHost
-        open={openWindow}
-        onSelect={setOpenWindow}
-        onClose={() => setOpenWindow(null)}
-      />
+      <MachinaHud telemetry={telemetry} voice={voice} connected={connected} onAction={handleAction} />
+      <WindowHost open={openWindow} onSelect={setOpenWindow} onClose={closeWindow} />
     </div>
   );
 }

@@ -1,26 +1,36 @@
-// Motor do HUD do Machina: desenha gráficos em canvas, simula a telemetria de
-// hardware e liga a onda de voz / o núcleo ao áudio real do TTS.
+// Motor do HUD do Machina: desenha os gráficos em canvas com leituras reais do
+// PC e dos modelos ("—" quando faltam) e liga a onda de voz / o núcleo ao áudio real do TTS.
 //
 // Portado do protótipo "machina-dashboard.html". O React renderiza o contêiner
 // (MachinaHud.tsx) e este módulo preenche a marcação, sem estado do React no
 // caminho quente (60 fps).
 import { createMachinaAvatar, type MachinaAvatarHandle } from '../../lib/machinaAvatar';
 
-export type HudAction = 'voice' | 'text' | 'repair' | 'apps' | 'settings';
+export type HudAction = 'live' | 'mute' | 'voice' | 'text' | 'repair' | 'apps' | 'settings';
 
 export interface HudState {
   speaking: boolean;
   listening: boolean;
   thinking: boolean;
   connected: boolean;
+  /** Modo ao vivo (avatar flutuante) ligado. */
+  live: boolean;
+  muted: boolean;
+  voiceError: string;
 }
 
 export interface HudTelemetry {
   totalTokens?: number;
   totalRequests?: number;
-  /** Leitura real do PC (psutil/pynvml). Ausente = continua simulado. */
+  inputTokens?: number;
+  outputTokens?: number;
+  /** Medidas das últimas respostas, da mais antiga para a mais nova. */
+  replies?: { tokensPerSec?: number; ttftMs?: number; totalMs?: number; complexity?: number }[];
+  /** Leitura real do PC (psutil/pynvml). Ausente = "—". */
   hw?: {
     cpuPct: number;
+    cpuTempC?: number | null;
+    threads?: number;
     ramUsedGb: number;
     ramTotalGb: number;
     gpu?: { utilPct: number; memUsedGb: number; memTotalGb: number; tempC: number | null };
@@ -51,18 +61,6 @@ const pad = (n: number, l = 2) => String(n).padStart(l, '0');
 const fmt = (n: number) => Math.round(n).toLocaleString('pt-BR');
 
 interface Dados {
-  ram: [number, number];
-  vram: [number, number];
-  cpu: number;
-  threads: number;
-  tCpu: number;
-  tGpu: number;
-  disks: Row<[string, [number, number]]>[];
-  procs: Row<[string, string, string, number]>[];
-  running: Row<[string, number]>[];
-  gpu: Row<[string, number]>[];
-  think: { depth: number; cycles: number; latency: number; last: number };
-  tokens: { input: number; output: number; rate: number; eff: number };
   markets: Row<[string, number, number]>[];
   news: Row<[string, string, string]>[];
   mail: Row<[string, string, string]>[];
@@ -72,38 +70,6 @@ interface Dados {
 
 function dadosIniciais(): Dados {
   return {
-    ram: [13.4, 32],
-    vram: [11.0, 16],
-    cpu: 34,
-    threads: 130,
-    tCpu: 58,
-    tGpu: 64,
-    disks: [
-      ['SSD 1 (C:)', [478, 1000]],
-      ['SSD 2 (D:)', [1190, 2000]],
-      ['HDD 3 (E:)', [1900, 2000]],
-    ],
-    procs: [
-      ['python.exe', 'ACTIVE', 'ic-script', 72],
-      ['voice_sys.exe', '', 'ic-voice', 58],
-      ['compiler.exe', '', 'ic-terminal', 64],
-      ['data_core.exe', '', 'ic-database', 38],
-      ['sys_monitor.exe', '', 'ic-monitor', 30],
-    ],
-    running: [
-      ['jarvis_core', 66],
-      ['kokoro_tts', 58],
-      ['ollama_serve', 34],
-      ['gpu_render', 22],
-      ['net_daemon', 18],
-    ],
-    gpu: [
-      ['CORE', 22],
-      ['MEM', 22],
-      ['ENC', 23],
-    ],
-    think: { depth: 92, cycles: 4612, latency: 558, last: 3480 },
-    tokens: { input: 12540, output: 2880, rate: 412, eff: 97.4 },
     markets: [
       ['IBOV', 1.58, 128456],
       ['S&P 500', 0.85, 5182],
@@ -148,6 +114,9 @@ const LAND: [number, number][][] = [
   [[114,-22],[122,-18],[136,-12],[146,-18],[153,-27],[148,-38],[137,-35],[116,-35]],
   [[-55,60],[-45,60],[-20,70],[-20,80],[-60,82],[-72,76]],
 ];
+
+const esc = (text: string) =>
+  text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
 
 function inPoly(pt: [number, number], poly: [number, number][]): boolean {
   let o = false;
@@ -212,23 +181,16 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
   const C = (name: string) => css.getPropertyValue(name).trim();
 
   const D = dadosIniciais();
-  let realTokens: number | null = null;
-  let hw: HudTelemetry['hw'] | null = null;
-  const st: HudState = { speaking: false, listening: false, thinking: false, connected: false };
-  const think = { on: false, t0: 0 };
+  let tel: HudTelemetry = {};
+  const st: HudState = { speaking: false, listening: false, thinking: false, connected: false, live: false, muted: false, voiceError: '' };
+  const think = { on: false, t0: 0, last: 0 };
   let perf = 0;
   let lvl = 0;
   let disposed = false;
 
   // séries dos gráficos
-  const series = (n: number, v: number, j: number) => Array.from({ length: n }, () => clamp(v + rnd(-j, j), 0, 1));
-  const H = {
-    ram: series(40, 0.42, 0.04),
-    vram: series(40, 0.68, 0.05),
-    thr: series(40, 0.4, 0.25),
-    act: series(36, 0.4, 0.3),
-    tok: series(44, 0.5, 0.3),
-  };
+  const zeros = (n: number) => Array.from({ length: n }, () => 0);
+  const H = { ram: zeros(40), vram: zeros(40), thr: zeros(40), act: zeros(36) };
   let px = 50;
   const cndl = Array.from({ length: 34 }, () => {
     const o = px;
@@ -355,39 +317,54 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
     txt('#stPct', (st.connected ? 100 : 0) + '%');
     const chip = $('#modeChip');
     if (chip) {
-      chip.textContent = st.connected ? 'MODO LIVE' : 'OFFLINE';
+      chip.textContent = !st.connected ? 'OFFLINE' : st.live ? 'AO VIVO' : 'ONLINE';
       chip.classList.toggle('live', st.connected);
     }
-    txt('#ramTx', `${D.ram[0].toFixed(1)} / ${D.ram[1]} GB // DDR5`);
-    txt('#vramTx', `${D.vram[0].toFixed(1)} / ${D.vram[1]} GB // GPU MEMORY`);
-    txt('#thrTx', `ACTIVE THREADS: ${D.threads} // CPU LOAD ${Math.round(D.cpu)}%`);
-    setBar($('#tCpu'), D.tCpu);
-    setBar($('#tGpu'), D.tGpu);
-    txt('#tTx', `CPU ${Math.round(D.tCpu)}°C // GPU ${Math.round(D.tGpu)}°C`);
-    $('#disks').innerHTML = D.disks
-      .map(([n, [u, t]]) => `<div class="r"><div class="sub" style="margin:0;color:var(--text)">${n}: ${u >= 1000 ? (u / 1000).toFixed(1) + ' TB' : Math.round(u) + ' GB'} / ${t >= 1000 ? t / 1000 + ' TB' : t + ' GB'}</div><div class="bar" style="--v:${(u / t) * 100}"><i></i></div></div>`)
+    const hw = tel.hw;
+    const gpu = hw?.gpu;
+    const gb = (used: number, total: number) => `${used.toFixed(1)} / ${total.toFixed(1)} GB`;
+    const deg = (c: number | null | undefined) => (c == null ? '—' : `${Math.round(c)}°C`);
+    txt('#ramTx', hw ? gb(hw.ramUsedGb, hw.ramTotalGb) : '—');
+    txt('#vramTx', gpu ? `${gb(gpu.memUsedGb, gpu.memTotalGb)} // GPU MEMORY` : 'SEM LEITURA DE GPU');
+    txt('#thrTx', `ACTIVE THREADS: ${hw?.threads ?? '—'} // CPU LOAD ${hw ? Math.round(hw.cpuPct) + '%' : '—'}`);
+    setBar($('#tCpu'), hw?.cpuTempC ?? 0);
+    setBar($('#tGpu'), gpu?.tempC ?? 0);
+    txt('#tTx', `CPU ${deg(hw?.cpuTempC)} // GPU ${deg(gpu?.tempC)}`);
+    const size = (v: number) => (v >= 1000 ? (v / 1024).toFixed(1) + ' TB' : Math.round(v) + ' GB');
+    $('#disks').innerHTML = (hw?.disks ?? [])
+      .map((d) => `<div class="r"><div class="sub" style="margin:0;color:var(--text)">${esc(d.label)} ${size(d.usedGb)} / ${size(d.totalGb)}</div><div class="bar" style="--v:${(d.usedGb / d.totalGb) * 100}"><i></i></div></div>`)
       .join('');
-    $('#procL').innerHTML = D.procs
-      .map(([n, s, ic, v]) => `<div class="pi"><div class="ico"><svg><use href="#${ic}"/></svg></div><div><div class="n">${n.toUpperCase()}${s ? ` // <em>${s}</em>` : ''}</div><div class="bar ${v > 60 ? 'ok' : ''}" style="--v:${v}"><i></i></div></div></div>`)
+    const procs = hw?.procs ?? [];
+    const icons = ['ic-script', 'ic-voice', 'ic-terminal', 'ic-database', 'ic-monitor'];
+    $('#procL').innerHTML = procs
+      .slice(0, 5)
+      .map((p, i) => `<div class="pi"><div class="ico"><svg><use href="#${icons[i]}"/></svg></div><div><div class="n">${esc(p.name.toUpperCase())} // <em>${p.pct.toFixed(1)}%</em></div><div class="bar ${p.pct > 60 ? 'ok' : ''}" style="--v:${p.pct}"><i></i></div></div></div>`)
       .join('');
-    $('#procR').innerHTML = D.running
-      .map(([n, v]) => `<div class="mini"><span>${n}</span><div class="bar" style="--v:${v}"><i></i></div></div>`)
+    $('#procR').innerHTML = procs
+      .slice(5, 10)
+      .map((p) => `<div class="mini"><span>${esc(p.name)}</span><div class="bar" style="--v:${p.pct}"><i></i></div></div>`)
       .join('');
-    $('#gpuL').innerHTML = D.gpu
-      .map(([n, v]) => `<div class="mini" style="grid-template-columns:3em 1fr 2.6em"><span>${n}</span><div class="bar" style="--v:${v}"><i></i></div><span>${Math.round(v)}%</span></div>`)
+    const gpuRows: [string, number | undefined][] = [
+      ['CORE', gpu?.utilPct],
+      ['MEM', gpu && (gpu.memUsedGb / gpu.memTotalGb) * 100],
+    ];
+    $('#gpuL').innerHTML = gpuRows
+      .map(([n, v]) => `<div class="mini" style="grid-template-columns:3em 1fr 2.6em"><span>${n}</span><div class="bar" style="--v:${v ?? 0}"><i></i></div><span>${v == null ? '—' : Math.round(v) + '%'}</span></div>`)
       .join('');
-    txt('#rd', D.think.depth + '%');
-    setBar($('#rdb'), D.think.depth);
-    txt('#tc', fmt(D.think.cycles));
-    txt('#lt', Math.round(D.think.latency) + 'ms');
-    const t = D.tokens;
-    const tot = realTokens ?? t.input + t.output;
-    txt('#tTot', fmt(tot));
-    txt('#tIn', realTokens == null ? fmt(t.input) : '—');
-    txt('#tOut', realTokens == null ? fmt(t.output) : '—');
-    txt('#tRate', Math.round(t.rate) + ' T/s');
-    txt('#tEff', t.eff.toFixed(1) + '%');
-    $('#ring')?.style.setProperty('--p', String(t.eff));
+    const last = tel.replies?.[tel.replies.length - 1];
+    const num = (v: number | undefined) => (v == null ? '—' : fmt(v));
+    const cx = last?.complexity;
+    txt('#rd', cx == null ? '—' : Math.round(cx * 100) + '%');
+    setBar($('#rdb'), (cx ?? 0) * 100);
+    txt('#tc', num(tel.totalRequests));
+    txt('#lt', last?.ttftMs == null ? '—' : fmt(last.ttftMs) + ' ms');
+    txt('#tTot', num(tel.totalTokens));
+    txt('#tIn', num(tel.inputTokens));
+    txt('#tOut', num(tel.outputTokens));
+    txt('#tRate', last?.tokensPerSec == null ? '—' : last.tokensPerSec.toFixed(1) + ' T/s');
+    const share = tel.totalTokens && tel.outputTokens != null ? (tel.outputTokens / tel.totalTokens) * 100 : null;
+    txt('#tEff', share == null ? '—' : Math.round(share) + '%');
+    $('#ring')?.style.setProperty('--p', String(share ?? 0));
     $('#mkRows').innerHTML = D.markets
       .map(([n, p, v]) => `<div class="row"><span>${n}</span><span class="${p >= 0 ? 'up' : 'dn'}">${p >= 0 ? '+' : ''}${p.toFixed(2)}%</span><span>[${v > 1000 ? fmt(v) : v.toFixed(2)}]</span></div>`)
       .join('');
@@ -412,7 +389,7 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
   }
   function clock() {
     const n = new Date();
-    txt('#clk', n.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }));
+    txt('#clk', n.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
     txt('#dt', n.toLocaleDateString('pt-BR'));
   }
   function encCode() {
@@ -426,15 +403,31 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
     $('#axis').innerHTML = Array.from({ length: 6 }, (_, i) => `<span>${i === 5 ? 'AGORA' : '-' + (s * (1 - i / 5)).toFixed(0) + 's'}</span>`).join('');
   }
   function voiceChip() {
+    const [cls, label] = st.speaking
+      ? ['speaking', 'FALANDO']
+      : st.live && st.muted
+        ? ['muted', 'MUDO']
+        : st.listening
+          ? ['listening', 'OUVINDO']
+          : st.live && !st.voiceError
+            ? ['', 'INICIANDO']
+            : ['', 'PARADA'];
     const e = $('#vState');
-    e.className = 'chip state' + (st.speaking ? ' speaking' : st.listening ? ' listening' : '');
-    e.textContent = st.speaking ? 'SPEAKING' : st.listening ? 'LISTENING' : 'IDLE';
-    $('[data-act="voice"]')?.setAttribute('aria-pressed', String(st.listening));
+    e.className = `chip state ${cls}`;
+    e.textContent = label;
+    $('[data-act="live"]').setAttribute('aria-pressed', String(st.live));
+    const mute = $<HTMLButtonElement>('#vMute');
+    mute.hidden = !st.live;
+    mute.setAttribute('aria-pressed', String(st.muted));
+    mute.textContent = st.muted ? 'VOLTAR A OUVIR' : 'MUTAR';
+    const err = $('#vErr');
+    err.hidden = !st.voiceError;
+    if (err.textContent !== st.voiceError) err.textContent = st.voiceError;
   }
 
-  // ---------- simulação da telemetria (1 Hz) ----------
-  const walk = (a: number[], v: number, j: number) => {
-    a.push(clamp(v + rnd(-j, j), 0, 1));
+  // ---------- gráficos (1 Hz) ----------
+  const push = (a: number[], v: number) => {
+    a.push(clamp(v || 0, 0, 1));
     a.shift();
   };
   function drawCharts() {
@@ -442,54 +435,19 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
     area($<HTMLCanvasElement>('#cVram'), H.vram);
     area($<HTMLCanvasElement>('#cThr'), H.thr, C('--cyan'), false);
     bars($<HTMLCanvasElement>('#cAct'), H.act);
-    bars($<HTMLCanvasElement>('#cTok'), H.tok, 0.8);
+    const rates = (tel.replies ?? []).map((m) => m.tokensPerSec ?? 0).slice(-44);
+    const top = Math.max(1, ...rates);
+    bars($<HTMLCanvasElement>('#cTok'), [...zeros(44 - rates.length), ...rates.map((v) => v / top)], 2);
     candles($<HTMLCanvasElement>('#cMk'));
   }
   function tick() {
-    if (hw) {
-      // Leitura real (psutil/pynvml): substitui a simulação em vez de somar ruído.
-      D.ram = [hw.ramUsedGb, hw.ramTotalGb];
-      D.cpu = hw.cpuPct;
-      D.tCpu = clamp(D.tCpu + rnd(-1, 1), 30, 90);
-      if (hw.gpu) {
-        D.vram = [hw.gpu.memUsedGb, hw.gpu.memTotalGb];
-        D.tGpu = hw.gpu.tempC ?? D.tGpu;
-      } else {
-        D.vram[0] = clamp(D.vram[0] + rnd(-0.12, 0.14), 8, 14);
-        D.tGpu = clamp(D.tGpu + rnd(-2, 2), 48, 82);
-      }
-      if (hw.disks?.length) {
-        D.disks = hw.disks.map((d) => [d.label, [d.usedGb, d.totalGb]]);
-      }
-      if (hw.procs?.length) {
-        const icons = ['ic-script', 'ic-voice', 'ic-terminal', 'ic-database', 'ic-monitor'];
-        D.procs = hw.procs
-          .slice(0, 5)
-          .map((p, i) => [p.name, i === 0 ? 'ACTIVE' : '', icons[i % icons.length], p.pct]);
-      }
-    } else {
-      D.ram[0] = clamp(D.ram[0] + rnd(-0.15, 0.17), 10, 22);
-      D.vram[0] = clamp(D.vram[0] + rnd(-0.12, 0.14), 8, 14);
-      D.cpu = clamp(D.cpu + rnd(-6, 6), 12, 85);
-      D.tCpu = clamp(D.tCpu + rnd(-2, 2), 45, 78);
-      D.tGpu = clamp(D.tGpu + rnd(-2, 2), 48, 82);
-      D.procs.forEach((p) => (p[3] = clamp(p[3] + rnd(-8, 8), 15, 90)));
-    }
-    D.threads = Math.round(clamp(D.threads + rnd(-4, 4), 100, 170));
-    D.running.forEach((p) => (p[1] = clamp(p[1] + rnd(-8, 8), 8, 90)));
-    D.gpu.forEach((p) => (p[1] = clamp(p[1] + rnd(-3, 3), 8, 60)));
+    const { hw } = tel;
+    push(H.ram, hw ? hw.ramUsedGb / hw.ramTotalGb : 0);
+    push(H.vram, hw?.gpu ? hw.gpu.memUsedGb / hw.gpu.memTotalGb : 0);
+    push(H.thr, (hw?.cpuPct ?? 0) / 100);
+    push(H.act, (hw?.gpu?.utilPct ?? 0) / 100);
+    // mercado: painel marcado como DEMO
     D.markets.forEach((m) => (m[1] = clamp(m[1] + rnd(-0.12, 0.12), -3, 3)));
-    if (!think.on) {
-      D.think.depth = Math.round(clamp(D.think.depth + rnd(-2, 2), 84, 97));
-      D.think.cycles += Math.round(rnd(0, 6));
-      D.tokens.rate = clamp(D.tokens.rate + rnd(-14, 14), 300, 520);
-      D.tokens.eff = clamp(D.tokens.eff + rnd(-0.2, 0.2), 94, 99.5);
-    }
-    walk(H.ram, D.ram[0] / D.ram[1], 0.03);
-    walk(H.vram, D.vram[0] / D.vram[1], 0.03);
-    walk(H.thr, D.cpu / 100, 0.18);
-    walk(H.act, 0.4, 0.4);
-    walk(H.tok, st.speaking ? 0.8 : 0.45, 0.3);
     const last = cndl[cndl.length - 1].c;
     const c = clamp(last + rnd(-6, 7), 12, 90);
     cndl.push({ o: last, c, h: Math.max(last, c) + rnd(0, 4), l: Math.min(last, c) - rnd(0, 4) });
@@ -670,8 +628,8 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
   }
 
   function drawThink() {
-    const ms = think.on ? perf - think.t0 : D.think.last;
-    txt('#tt', `${pad(Math.floor(ms / 60000))}:${pad(Math.floor(ms / 1000) % 60)}.${pad(Math.floor(ms / 10) % 100)}s`);
+    const ms = think.on ? perf - think.t0 : (tel.replies?.[tel.replies.length - 1]?.totalMs ?? think.last);
+    txt('#tt', ms ? `${pad(Math.floor(ms / 60000))}:${pad(Math.floor(ms / 1000) % 60)}.${pad(Math.floor(ms / 10) % 100)}s` : '—');
   }
 
   // ---------- avatar 3D central ----------
@@ -744,17 +702,14 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
         think.t0 = perf;
       } else if (!st.thinking && wasThinking) {
         think.on = false;
-        D.think.last = perf - think.t0;
-        D.think.latency = D.think.last;
-        D.think.cycles += Math.round(D.think.last / 12);
+        think.last = perf - think.t0;
       }
       voiceChip();
       syncAvatar();
       render();
     },
     setTelemetry(telemetry) {
-      realTokens = telemetry.totalTokens ?? null;
-      hw = telemetry.hw ?? null;
+      tel = telemetry;
       render();
     },
     dispose() {

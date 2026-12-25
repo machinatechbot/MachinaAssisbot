@@ -39,26 +39,26 @@ export function LogsPage() {
             </h1>
             <div className="flex items-center gap-2">
               <span className="text-xs" style={{ color: 'var(--hud-text-tertiary)' }}>
-                {logEntries.length} entries
+                {logEntries.length} registros
               </span>
               <button
                 onClick={handleCopy}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer"
                 style={{ background: 'var(--hud-bg-secondary)', color: 'var(--hud-text-dim)', border: '1px solid var(--hud-border)' }}
               >
-                <Copy size={12} /> Copy All
+                <Copy size={12} /> Copiar tudo
               </button>
               <button
                 onClick={clearLogs}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer"
                 style={{ background: 'var(--hud-bg-secondary)', color: 'var(--hud-text-dim)', border: '1px solid var(--hud-border)' }}
               >
-                <Trash2 size={12} /> Clear
+                <Trash2 size={12} /> Limpar
               </button>
             </div>
           </div>
           <p className="text-sm mt-2 max-w-2xl" style={{ color: 'var(--hud-text-dim)' }}>
-            Recent activity — chat events, model switches, tool calls, and system messages from this session.
+            Atividade recente desta sessão: chat, trocas de modelo, ferramentas e mensagens do sistema.
           </p>
         </header>
 
@@ -69,7 +69,7 @@ export function LogsPage() {
         >
           {logEntries.length === 0 ? (
             <div className="text-center py-12" style={{ color: 'var(--hud-text-tertiary)' }}>
-              No log entries yet. Logs appear as you chat, switch models, and interact with the app.
+              Nenhum registro ainda. Eles aparecem conforme você usa o chat e troca de modelo.
             </div>
           ) : (
             logEntries.map((entry, i) => (

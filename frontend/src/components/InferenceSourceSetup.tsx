@@ -63,10 +63,10 @@ function SetupFrame({ children }: { children: React.ReactNode }) {
             <Cpu size={32} />
           </div>
           <h1 className="text-2xl font-bold mb-1" style={{ color: 'var(--hud-text)' }}>
-            Choose your inference source
+            Escolha onde rodar os modelos
           </h1>
           <p className="text-sm" style={{ color: 'var(--hud-text-dim)' }}>
-            Nothing is installed, started, or downloaded until you confirm a choice.
+            Nada é instalado, iniciado ou baixado antes de você confirmar.
           </p>
         </div>
         <div
@@ -97,10 +97,10 @@ export function InferenceSourceChooser({
           <Cpu size={22} className="shrink-0 mt-0.5" style={{ color: 'var(--hud-accent)' }} />
           <span>
             <span className="block text-sm font-semibold" style={{ color: 'var(--hud-text)' }}>
-              Local Ollama
+              Ollama local
             </span>
             <span className="block text-xs mt-1" style={{ color: 'var(--hud-text-dim)' }}>
-              Run models on this computer. Requires a separate confirmation before Ollama starts or a model downloads.
+              Roda os modelos neste computador. Pede confirmação antes de iniciar o Ollama ou baixar um modelo.
             </span>
           </span>
         </button>
@@ -113,10 +113,10 @@ export function InferenceSourceChooser({
           <Server size={22} className="shrink-0 mt-0.5" style={{ color: 'var(--hud-accent)' }} />
           <span>
             <span className="block text-sm font-semibold" style={{ color: 'var(--hud-text)' }}>
-              OpenAI-compatible server
+              Servidor compatível com OpenAI
             </span>
             <span className="block text-xs mt-1" style={{ color: 'var(--hud-text-dim)' }}>
-              Connect to LM Studio, vLLM, SGLang, llama.cpp, MLX, or another compatible endpoint. Ollama stays off.
+              Conecta ao LM Studio, vLLM, SGLang, llama.cpp, MLX ou outro servidor compatível. O Ollama fica desligado.
             </span>
           </span>
         </button>
@@ -125,7 +125,7 @@ export function InferenceSourceChooser({
   );
 }
 
-function BackButton({ onClick, label = 'Back', disabled = false }: { onClick: () => void; label?: string; disabled?: boolean }) {
+function BackButton({ onClick, label = 'Voltar', disabled = false }: { onClick: () => void; label?: string; disabled?: boolean }) {
   return (
     <button
       type="button"
@@ -159,7 +159,7 @@ export function InferenceRecoveryButton({
         background: 'var(--hud-surface)',
       }}
     >
-      {recovering ? 'Stopping setup...' : 'Change inference source'}
+      {recovering ? 'Parando a configuração...' : 'Mudar a origem dos modelos'}
     </button>
   );
 }
@@ -182,10 +182,10 @@ export function OllamaConsent({
         <Download size={22} className="shrink-0 mt-0.5" style={{ color: 'var(--hud-accent)' }} />
         <div>
           <h2 className="text-base font-semibold mb-1" style={{ color: 'var(--hud-text)' }}>
-            Allow local model setup?
+            Permitir a instalação do modelo local?
           </h2>
           <p className="text-sm leading-relaxed" style={{ color: 'var(--hud-text-dim)' }}>
-            OpenJarvis will start Ollama and may download one model selected for this computer. Model downloads can use several gigabytes of disk space and network data.
+            O Machina vai iniciar o Ollama e pode baixar um modelo escolhido para este computador. O download pode ocupar vários gigabytes de disco e de internet.
           </p>
         </div>
       </div>
@@ -194,7 +194,7 @@ export function OllamaConsent({
         style={{ background: 'var(--hud-accent-subtle)', color: 'var(--hud-text-dim)' }}
       >
         <ShieldCheck size={16} className="shrink-0" style={{ color: 'var(--hud-accent)' }} />
-        Going back leaves Ollama stopped and does not save this choice.
+        Voltar deixa o Ollama parado e não salva esta escolha.
       </div>
       {error && <SetupError message={error} />}
       <button
@@ -205,7 +205,7 @@ export function OllamaConsent({
         style={{ background: 'var(--hud-accent)', color: 'white' }}
       >
         {busy && <Loader2 size={16} className="animate-spin" />}
-        {busy ? 'Starting local setup...' : 'Use Ollama and continue'}
+        {busy ? 'Iniciando...' : 'Usar o Ollama e continuar'}
       </button>
     </SetupFrame>
   );
@@ -262,20 +262,20 @@ export function CustomEndpointSetup({
 
   return (
     <SetupFrame>
-      <BackButton onClick={onCancel} label="Cancel" disabled={busy} />
+      <BackButton onClick={onCancel} label="Cancelar" disabled={busy} />
       <form onSubmit={submit} className="flex flex-col gap-4">
         <div>
           <h2 className="text-base font-semibold mb-1" style={{ color: 'var(--hud-text)' }}>
-            Connect your server
+            Conecte seu servidor
           </h2>
           <p className="text-xs" style={{ color: 'var(--hud-text-dim)' }}>
-            OpenJarvis will connect only after you submit this form. Ollama will not start or download models.
+            O Machina só conecta depois que você enviar este formulário. O Ollama não inicia nem baixa modelos.
           </p>
         </div>
         <label className="text-xs font-medium" style={{ color: 'var(--hud-text-dim)' }}>
-          Server URL
+          URL do servidor
           <input
-            aria-label="Server URL"
+            aria-label="URL do servidor"
             type="url"
             required
             value={host}
@@ -285,9 +285,9 @@ export function CustomEndpointSetup({
           />
         </label>
         <label className="text-xs font-medium" style={{ color: 'var(--hud-text-dim)' }}>
-          Model ID
+          Nome do modelo
           <input
-            aria-label="Model ID"
+            aria-label="Nome do modelo"
             type="text"
             required
             value={model}
@@ -298,9 +298,9 @@ export function CustomEndpointSetup({
           />
         </label>
         <label className="text-xs font-medium" style={{ color: 'var(--hud-text-dim)' }}>
-          Server type
+          Tipo de servidor
           <select
-            aria-label="Server type"
+            aria-label="Tipo de servidor"
             value={engine}
             onChange={(event) => setEngine(event.target.value)}
             className="block w-full mt-1.5 px-3 py-2 rounded-lg text-sm outline-none"
@@ -314,9 +314,9 @@ export function CustomEndpointSetup({
           </select>
         </label>
         <label className="text-xs font-medium" style={{ color: 'var(--hud-text-dim)' }}>
-          API key (optional)
+          Chave de API (opcional)
           <input
-            aria-label="API key"
+            aria-label="Chave de API"
             type="password"
             value={apiKey}
             onChange={(event) => setApiKey(event.target.value)}
@@ -333,7 +333,7 @@ export function CustomEndpointSetup({
           style={{ background: 'var(--hud-accent)', color: 'white' }}
         >
           {busy && <Loader2 size={16} className="animate-spin" />}
-          {busy ? 'Connecting...' : 'Save and connect'}
+          {busy ? 'Conectando...' : 'Salvar e conectar'}
         </button>
       </form>
     </SetupFrame>

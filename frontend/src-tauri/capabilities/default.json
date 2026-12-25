@@ -12,7 +12,6 @@
     "autostart:allow-enable",
     "autostart:allow-disable",
     "autostart:allow-is-enabled",
-    "updater:default",
     "process:default",
     "shell:allow-execute",
     "shell:allow-spawn",
@@ -20,6 +19,7 @@
     "shell:allow-kill",
     "shell:allow-open",
     "dialog:allow-open",
+    "dialog:allow-message",
     {
       "identifier": "shell:allow-execute",
       "allow": [

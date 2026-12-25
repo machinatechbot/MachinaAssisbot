@@ -1,6 +1,6 @@
 .mwin-ov{
   --bg:#030a14; --line:#1b6794; --line-hi:#3fd6ff; --cyan:#4fe3ff; --teal:#2ff3d0; --text:#c4ecff; --dim:#6ea4c4;
-  position:fixed;inset:0;z-index:60;display:grid;place-items:center;
+  position:fixed;inset:0;z-index:45;display:grid;place-items:center;
   padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
   background:rgba(1,6,14,.72);backdrop-filter:blur(5px);
   font-family:'Rajdhani','Segoe UI',system-ui,sans-serif;color:var(--text);

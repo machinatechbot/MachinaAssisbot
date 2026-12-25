@@ -1,11 +1,6 @@
 import type { ModelInfo, SavingsData, ServerInfo } from '../types';
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from './supabase';
 import { serializeToolCallArguments } from './tool-call';
 import { timeZoneHeaders } from './timezone';
-
-// ---------------------------------------------------------------------------
-// Supabase config
-// ---------------------------------------------------------------------------
 
 declare global {
   interface Window {
@@ -277,6 +272,11 @@ export async function preloadModel(modelName: string, owner?: string): Promise<v
   if (owner === 'litellm' || _CLOUD_PREFIXES.some(p => modelName.startsWith(p))) {
     return;
   }
+  if (isTauri()) {
+    // O Ollama recusa (403) a origem http://tauri.localhost: quem chama é o Rust.
+    await tauriInvoke('preload_ollama_model', { modelName });
+    return;
+  }
   // Trigger Ollama to load the model into memory (empty prompt, no generation).
   const ollamaUrl = 'http://127.0.0.1:11434';
   try {
@@ -370,6 +370,8 @@ export interface SystemTelemetry {
   ram_used_gb: number;
   ram_total_gb: number;
   ram_pct: number;
+  cpu_temp_c: number | null;
+  threads: number;
   disks: { mount: string; used_gb: number; total_gb: number; pct: number }[];
   top_processes: { pid: number; name: string; cpu_pct: number }[];
   gpus: { name: string; util_pct: number; mem_used_gb: number; mem_total_gb: number; temp_c: number | null }[];
@@ -379,6 +381,37 @@ export async function fetchSystemTelemetry(): Promise<SystemTelemetry> {
   const res = await apiFetch(`/v1/system/telemetry`);
   if (!res.ok) throw new Error(`Failed: ${res.status}`);
   return res.json();
+}
+
+/** Estado do avatar e do modo ao vivo (`/v1/avatar/state`). */
+export interface AvatarState {
+  active: boolean;
+  listening: boolean;
+  live: boolean;
+  muted: boolean;
+  voice_error: string;
+}
+
+export async function fetchAvatarState(): Promise<AvatarState> {
+  const res = await apiFetch('/v1/avatar/state');
+  if (!res.ok) throw new Error(`Failed: ${res.status}`);
+  return res.json();
+}
+
+export async function setAvatarFlag(flag: 'live' | 'muted', active: boolean): Promise<AvatarState> {
+  const res = await apiFetch(`/v1/avatar/${flag}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ active }),
+  });
+  if (!res.ok) throw new Error(`Failed: ${res.status}`);
+  return res.json();
+}
+
+/** No app, o modo ao vivo é o avatar flutuante; no navegador, só a voz. */
+export async function setLiveMode(on: boolean): Promise<void> {
+  if (isTauri()) await tauriInvoke('toggle_avatar_window', {});
+  else await setAvatarFlag('live', on);
 }
 
 export async function fetchTraces(limit: number = 50): Promise<unknown> {
@@ -1069,44 +1102,6 @@ export async function fetchAgentTrace(agentId: string, traceId: string): Promise
 }
 
 // ---------------------------------------------------------------------------
-// Leaderboard savings submission (Supabase)
-// ---------------------------------------------------------------------------
-
-export interface SavingsSubmission {
-  anon_id: string;
-  display_name: string;
-  email: string;
-  total_calls: number;
-  total_tokens: number;
-  dollar_savings: number;
-  energy_wh_saved: number;
-  flops_saved: number;
-  token_counting_version?: number;
-}
-
-export async function submitSavings(data: SavingsSubmission): Promise<boolean> {
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return false;
-  try {
-    const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/savings_entries?on_conflict=anon_id`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-          Prefer: 'resolution=merge-duplicates',
-        },
-        body: JSON.stringify(data),
-      },
-    );
-    return res.ok || res.status === 201 || res.status === 200;
-  } catch {
-    return false;
-  }
-}
-
-// ---------------------------------------------------------------------------
 // Memory
 // ---------------------------------------------------------------------------
 
@@ -1154,7 +1149,7 @@ export async function getMemoryStats(): Promise<MemoryStats> {
   try {
     res = await apiFetch(`/v1/memory/stats`);
   } catch {
-    throw new Error('Could not reach the OpenJarvis API. Check the server status and API URL, then retry.');
+    throw new Error('Não consegui falar com o servidor do Machina. Confira se ele está rodando e a URL da API.');
   }
   if (!res.ok) {
     const detail = await memoryErrorDetail(res, 'Memory status request failed');

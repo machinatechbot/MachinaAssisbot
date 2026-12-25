@@ -32,12 +32,12 @@ export function SpeakMessageButton({ messageId, content }: Props) {
         title={
           messageError ||
           (isMine && state === 'loading'
-            ? 'Synthesizing...'
+            ? 'Gerando voz...'
             : isMine && state === 'speaking'
-              ? 'Stop'
-              : 'Read aloud')
+              ? 'Parar'
+              : 'Ouvir')
         }
-        aria-label={busy ? 'Stop reading message' : 'Read message aloud'}
+        aria-label={busy ? 'Parar de ler a mensagem' : 'Ler a mensagem em voz alta'}
       >
         {busy ? <Square size={14} /> : <Volume2 size={14} />}
       </button>

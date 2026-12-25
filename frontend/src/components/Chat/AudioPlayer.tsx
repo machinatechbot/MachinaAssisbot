@@ -76,7 +76,7 @@ export function AudioPlayer({ src }: AudioPlayerProps) {
     };
     const onError = () => {
       setPlaying(false);
-      setError('Playback failed');
+      setError('Não consegui tocar o áudio');
     };
 
     el.addEventListener('timeupdate', onTime);
@@ -115,7 +115,7 @@ export function AudioPlayer({ src }: AudioPlayerProps) {
       <button
         onClick={toggle}
         disabled={loading || !!error}
-        aria-label={playing ? 'Pause' : 'Play'}
+        aria-label={playing ? 'Pausar' : 'Tocar'}
         className="flex items-center justify-center w-9 h-9 rounded-full transition-colors shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
         style={{
           background: 'var(--hud-cyan)',
@@ -141,14 +141,14 @@ export function AudioPlayer({ src }: AudioPlayerProps) {
             className="text-xs font-medium"
             style={{ color: 'var(--hud-text-dim)' }}
           >
-            Morning Digest
+            Resumo da manhã
           </span>
           {error && (
             <span
               className="text-xs text-red-500 truncate"
               title={error}
             >
-              (Playback unavailable)
+              (Áudio indisponível)
             </span>
           )}
         </div>

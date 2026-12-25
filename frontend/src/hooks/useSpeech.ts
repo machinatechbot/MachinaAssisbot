@@ -16,7 +16,7 @@ function deferIdle(fn: () => void): void {
 export function useSpeech() {
   const [state, setState] = useState<SpeechState>('idle');
   const [error, setError] = useState<string | null>(null);
-  const [available, setAvailable] = useState(false);
+  const [available, setAvailable] = useState<boolean | null>(null); // null = ainda verificando
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
@@ -42,7 +42,7 @@ export function useSpeech() {
     setError(null);
 
     if (!navigator.mediaDevices?.getUserMedia) {
-      setError('Microphone not supported in this browser');
+      setError('Este navegador não dá acesso ao microfone');
       return;
     }
 
@@ -63,7 +63,7 @@ export function useSpeech() {
       mediaRecorderRef.current = recorder;
       setState('recording');
     } catch (err) {
-      setError('Microphone access denied');
+      setError('Acesso ao microfone negado. Libere o microfone nas configurações do Windows.');
       setState('idle');
     }
   }, []);
@@ -92,7 +92,7 @@ export function useSpeech() {
           resolve(result.text);
         } catch (err) {
           setState('idle');
-          const msg = err instanceof Error ? err.message : 'Transcription failed';
+          const msg = err instanceof Error ? err.message : 'Não consegui transcrever o áudio';
           setError(msg);
           reject(err);
         }

@@ -1,24 +1,26 @@
 // Janela do avatar flutuante (Tauri, janela "avatar"). Entrada própria do Vite:
 // os imports abaixo são empacotados, ao contrário do antigo overlay.html em
 // src-tauri, cujos imports soltos ("@tauri-apps/api/...") não resolvem no navegador.
-import { listen } from '@tauri-apps/api/event';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { fetchAvatarState, initApiBase, setAvatarFlag, type AvatarState } from './lib/api';
 import { createMachinaAvatar, type MachinaAvatarHandle } from './lib/machinaAvatar';
 
 const container = document.getElementById('avatar-container') as HTMLElement;
 const stage = document.getElementById('avatar-stage') as HTMLElement;
-const indicator = document.getElementById('listening-indicator') as HTMLElement;
+const status = document.getElementById('status') as HTMLElement;
+const muteButton = document.getElementById('mute') as HTMLButtonElement;
+const closeButton = document.getElementById('close') as HTMLButtonElement;
 
-let apiBase = 'http://127.0.0.1:5701';
 let avatar: MachinaAvatarHandle | null = null;
 let listening = false;
+let wasLive = false;
+let muted = false;
 
-const setListeningUi = (on: boolean) => {
-  listening = on;
-  indicator.classList.toggle('active', on);
-  avatar?.setListening(on);
-};
+const hide = () =>
+  void invoke('hide_avatar_window').catch((err) =>
+    console.warn('[Machina Avatar] falha ao esconder:', err),
+  );
 
 // ---- avatar 3D (com fallback simples se o modelo não carregar) -------------
 function showFallback() {
@@ -74,111 +76,88 @@ try {
 }
 
 // ---- estado vindo do servidor ----------------------------------------------
+function show(state: AvatarState) {
+  muted = state.muted;
+  listening = state.listening && !muted;
+  avatar?.setActive(state.active);
+  avatar?.setListening(listening);
+  muteButton.setAttribute('aria-pressed', String(muted));
+  const muteLabel = muted ? 'Voltar a ouvir' : 'Mutar microfone';
+  muteButton.title = muteLabel;
+  muteButton.setAttribute('aria-label', muteLabel);
+
+  const [kind, text] = state.voice_error
+    ? ['error', state.voice_error]
+    : muted
+      ? ['muted', 'Mudo']
+      : state.active
+        ? ['active', 'Respondendo...']
+        : listening
+          ? ['listening', 'Ouvindo...']
+          : ['starting', 'Iniciando...'];
+  status.dataset.kind = kind;
+  const label = status.querySelector('span') as HTMLElement;
+  if (label.textContent !== text) label.textContent = text;
+
+  // Desligado por fora (bandeja, dashboard ou servidor reiniciado): some da tela.
+  if (wasLive && !state.live) hide();
+  wasLive = state.live;
+}
+
 async function pollState() {
   try {
-    const r = await fetch(`${apiBase}/v1/avatar/state`);
-    if (!r.ok) return;
-    const data = (await r.json()) as { active?: boolean; listening?: boolean };
-    avatar?.setActive(Boolean(data.active));
-    setListeningUi(Boolean(data.listening));
+    show(await fetchAvatarState());
   } catch {
     // servidor fora do ar: não mexe no estado atual
   }
 }
 
-async function init() {
-  try {
-    const base = await invoke<string>('get_api_base');
-    if (base) apiBase = base.replace(/\/+$/, '');
-  } catch {
-    // fora do Tauri ou comando indisponível: usa o padrão
-  }
+void initApiBase().then(() => {
   void pollState();
-  window.setInterval(() => void pollState(), 1500);
-}
-void init();
-
-void listen<boolean>('avatar:active', (e) => avatar?.setActive(Boolean(e.payload)));
-void listen<boolean>('avatar:listening', (e) => setListeningUi(Boolean(e.payload)));
-void listen<boolean>('avatar:minimized', (e) => {
-  container.style.opacity = e.payload ? '0.5' : '1';
+  window.setInterval(() => void pollState(), 800);
 });
 
-// ---- arrastar pela janela inteira; clique sem mover alterna a escuta ---------
+async function toggleMute() {
+  try {
+    show(await setAvatarFlag('muted', !muted));
+  } catch (err) {
+    console.warn('[Machina Avatar] falha ao mutar:', err);
+  }
+}
+
+// ---- botões ------------------------------------------------------------------
+for (const button of [muteButton, closeButton]) {
+  // não deixa o clique no botão virar arrasto nem clique no avatar
+  button.addEventListener('pointerdown', (e) => e.stopPropagation());
+}
+muteButton.addEventListener('click', () => void toggleMute());
+closeButton.addEventListener('click', hide);
+
+// ---- arrastar pela janela inteira; clique sem mover liga/desliga o mudo --------
 const DRAG_THRESHOLD = 4;
-let down = false;
-let dragging = false;
-let manual = false;
-let startX = 0;
-let startY = 0;
-let lastX = 0;
-let lastY = 0;
+let down: { x: number; y: number } | null = null;
 
 container.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0) return;
-  down = true;
-  dragging = false;
-  startX = lastX = e.clientX;
-  startY = lastY = e.clientY;
+  if (e.button === 0) down = { x: e.clientX, y: e.clientY };
 });
 
-container.addEventListener('pointermove', async (e) => {
+container.addEventListener('pointermove', (e) => {
+  if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) < DRAG_THRESHOLD) return;
+  down = null;
+  // arrasto nativo do sistema: segue o mouse por todo o desktop e entre monitores
+  getCurrentWindow()
+    .startDragging()
+    .catch((err) => console.warn('[Machina Avatar] falha ao arrastar:', err));
+});
+
+container.addEventListener('pointerup', () => {
   if (!down) return;
-  if (!dragging && Math.hypot(e.clientX - startX, e.clientY - startY) < DRAG_THRESHOLD) return;
-  if (!dragging) {
-    dragging = true;
-    container.classList.add('dragging');
-    if (!manual) {
-      try {
-        // arrasto nativo do sistema: segue o mouse por todo o desktop e entre monitores
-        await getCurrentWindow().startDragging();
-        down = false;
-        container.classList.remove('dragging');
-        return;
-      } catch (err) {
-        console.warn('[Machina Avatar] startDragging indisponível, usando arrasto manual:', err);
-        manual = true;
-      }
-    }
-  }
-  if (manual) {
-    const dx = e.clientX - lastX;
-    const dy = e.clientY - lastY;
-    lastX = e.clientX;
-    lastY = e.clientY;
-    try {
-      await invoke('set_avatar_position', { dx, dy });
-    } catch (err) {
-      console.warn('[Machina Avatar] falha ao mover a janela:', err);
-    }
-  }
+  down = null;
+  void toggleMute();
 });
 
-window.addEventListener('pointerup', async () => {
-  if (!down) return;
-  const wasDrag = dragging;
-  down = false;
-  dragging = false;
-  container.classList.remove('dragging');
-  if (wasDrag) return;
-  try {
-    const state = (await fetch(`${apiBase}/v1/avatar/state`).then((r) => r.json())) as { listening?: boolean };
-    await fetch(`${apiBase}/v1/avatar/listening`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ active: !(state?.listening ?? false) }),
-    });
-    void pollState();
-  } catch (err) {
-    console.warn('[Machina Avatar] falha ao alternar a escuta:', err);
-  }
-});
-
-// clique direito esconde o avatar. O modo ao vivo continua ouvindo se
-// "Continuar ouvindo ao esconder" estiver marcado no menu da bandeja.
+// clique direito também desliga o avatar
 container.addEventListener('contextmenu', (e) => {
   e.preventDefault();
-  void invoke('hide_avatar_window').catch((err) =>
-    console.warn('[Machina Avatar] falha ao esconder:', err),
-  );
+  hide();
 });

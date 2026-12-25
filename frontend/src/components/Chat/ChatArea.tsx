@@ -7,7 +7,7 @@ import { MachinaAvatar } from '../MachinaAvatar';
 import { useAppStore } from '../../lib/store';
 import { shouldAutoplayFinishedReply, useTtsStore, deferHealthProbe } from '../../lib/tts';
 import { stripThinkTags } from '../../lib/message-text';
-import { PanelRightOpen, PanelRightClose, Database, MessageSquare, X } from 'lucide-react';
+import { PanelRightOpen, PanelRightClose, Database, MessageSquare, History } from 'lucide-react';
 import { listConnectors } from '../../lib/connectors-api';
 
 // Tamanho do rosto do Machina quando já existe conversa (canto superior esquerdo).
@@ -31,6 +31,8 @@ export function ChatArea({ voiceRequested = false }: ChatAreaProps) {
   const streamState = useAppStore((s) => s.streamState);
   const systemPanelOpen = useAppStore((s) => s.systemPanelOpen);
   const toggleSystemPanel = useAppStore((s) => s.toggleSystemPanel);
+  const sidebarOpen = useAppStore((s) => s.sidebarOpen);
+  const toggleSidebar = useAppStore((s) => s.toggleSidebar);
   const navigate = useNavigate();
   const listRef = useRef<HTMLDivElement>(null);
   const shouldAutoScroll = useRef(true);
@@ -118,9 +120,18 @@ export function ChatArea({ voiceRequested = false }: ChatAreaProps) {
     }
   }, [messages, currentStreamContent, isCurrentChatStreaming]);
 
+  // Rolar para cima solta a visão do fim; voltar ao fim prende de novo.
+  const handleScroll = () => {
+    const el = listRef.current;
+    if (!el) return;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 80) shouldAutoScroll.current = true;
+    else if (el.scrollTop < lastScrollTop.current) shouldAutoScroll.current = false;
+    lastScrollTop.current = el.scrollTop;
+  };
+
   const isEmpty = messages.length === 0 && !isCurrentChatStreaming;
 
-  const PanelIcon = systemPanelOpen ? PanelRightClose : PanelRightClose;
+  const PanelIcon = systemPanelOpen ? PanelRightClose : PanelRightOpen;
 
   return (
     <div className="flex flex-col h-full">
@@ -132,10 +143,18 @@ export function ChatArea({ voiceRequested = false }: ChatAreaProps) {
           {!isEmpty && <MachinaAvatar active={isCurrentChatStreaming} />}
         </div>
         <button
+          onClick={toggleSidebar}
+          className="hidden md:block p-1.5 rounded-md transition-colors cursor-pointer ml-auto"
+          style={{ color: 'var(--hud-text-dim)' }}
+          title={sidebarOpen ? 'Esconder conversas' : 'Mostrar conversas'}
+        >
+          <History size={16} />
+        </button>
+        <button
           onClick={toggleSystemPanel}
           className="p-1.5 rounded-md transition-colors cursor-pointer"
           style={{ color: 'var(--hud-text-dim)' }}
-          title={`${systemPanelOpen ? 'Hide' : 'Show'} system panel (${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'}+I)`}
+          title={`${systemPanelOpen ? 'Esconder' : 'Mostrar'} painel do sistema (${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'}+I)`}
         >
           <PanelIcon size={16} />
         </button>
@@ -222,8 +241,3 @@ export function ChatArea({ voiceRequested = false }: ChatAreaProps) {
     </div>
   );
 }
-
-// Helper para referência cruzada nos estilos
-const handleScroll = () => {
-  // ... (copiado do original, manter)
-};
