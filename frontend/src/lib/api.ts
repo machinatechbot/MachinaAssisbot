@@ -1256,6 +1256,8 @@ export type InferenceSource = {
   model?: string;
   host?: string;
   engine?: string;
+  /** Pasta de modelos do Ollama; ausente = a padrão do Ollama. */
+  models_dir?: string;
 };
 
 export async function getInferenceSource(): Promise<InferenceSource> {
@@ -1282,6 +1284,7 @@ export async function setInferenceSource(
       model: src.model ?? null,
       host: src.host ?? null,
       engine: src.engine ?? null,
+      modelsDir: src.models_dir ?? null,
       apiKey: src.apiKey ?? null,
       pending: options.pending ?? null,
     });

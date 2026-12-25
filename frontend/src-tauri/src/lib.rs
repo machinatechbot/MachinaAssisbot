@@ -1137,6 +1137,16 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
             s.detail = "Starting inference engine...".into();
         }
 
+        if let Some(err) = missing_models_dir(&cfg) {
+            status.lock().await.error = Some(err);
+            return;
+        }
+
+        // Another Ollama (its tray app) may use a different models folder and
+        // answer on this port until ours takes over 127.0.0.1.
+        let ollama_url = format!("http://127.0.0.1:{}/api/tags", OLLAMA_PORT);
+        let other_ollama = wait_for_url(&ollama_url, Duration::from_millis(100)).await;
+
         // Try the bundled sidecar first, fall back to system ollama
         let ollama_child = {
             let ollama_bin = resolve_bin("ollama");
@@ -1144,8 +1154,13 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
             sidecar_cmd
                 .arg("serve")
                 .env("OLLAMA_HOST", format!("127.0.0.1:{}", OLLAMA_PORT))
+                // The default 5 min restarts the load forever on a USB drive.
+                .env("OLLAMA_LOAD_TIMEOUT", "20m")
                 .stdout(std::process::Stdio::null())
                 .stderr(std::process::Stdio::null());
+            if let Some(dir) = &cfg.models_dir {
+                sidecar_cmd.env("OLLAMA_MODELS", dir);
+            }
             // Avoid LD_LIBRARY_PATH leak when running inside an AppImage (#455).
             prepare_subprocess_for_appimage(&mut sidecar_cmd);
             match spawn_owned_child(&mut sidecar_cmd) {
@@ -1158,7 +1173,6 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
             backend.lock().await.ollama = Some(ChildHandle { child });
         }
 
-        let ollama_url = format!("http://127.0.0.1:{}/api/tags", OLLAMA_PORT);
         if !wait_for_url(&ollama_url, Duration::from_secs(30)).await {
             let mut s = status.lock().await;
             s.error = Some("Could not start Ollama. Install it from https://ollama.com".into());
@@ -1183,7 +1197,16 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
             s.detail = format!("Checking for {}...", model);
         }
 
-        let installed_models = ollama_model_names().await;
+        let mut installed_models = ollama_model_names().await;
+        if other_ollama {
+            for _ in 0..30 {
+                if matching_installed_model(&installed_models, &model).is_some() {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(500)).await;
+                installed_models = ollama_model_names().await;
+            }
+        }
         let resolved_model = if let Some(installed) =
             startup_installed_model(&model, &installed_models)
         {
@@ -1234,6 +1257,8 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
         }
 
         serve_model_override = Some(resolved_model.clone());
+        // Load it now, so the first message does not wait for the disk.
+        tokio::spawn(preload_ollama_model(resolved_model.clone()));
 
         // Persist only first-run/default resolution. If the user explicitly
         // configured a model, do not overwrite that choice with a temporary
@@ -2510,6 +2535,7 @@ async fn set_inference_source(
     host: Option<String>,
     engine: Option<String>,
     api_key: Option<String>,
+    models_dir: Option<String>,
     pending: Option<bool>,
 ) -> Result<(), String> {
     let kind = match kind.as_str() {
@@ -2523,7 +2549,13 @@ async fn set_inference_source(
         model: model.filter(|m| !m.is_empty()),
         host: host.map(|h| normalize_host(&h)).filter(|h| !h.is_empty()),
         engine: engine.filter(|e| !e.is_empty()),
+        models_dir: models_dir
+            .map(|dir| dir.trim().to_string())
+            .filter(|dir| !dir.is_empty()),
     };
+    if let Some(err) = missing_models_dir(&cfg) {
+        return Err(err);
+    }
     let api_key = api_key
         .map(|key| key.trim().to_string())
         .filter(|key| !key.is_empty());
@@ -2558,10 +2590,20 @@ async fn pull_ollama_model(model_name: String) -> Result<serde_json::Value, Stri
 /// chamadas diretas da origem `http://tauri.localhost` do WebView2.
 #[tauri::command]
 async fn preload_ollama_model(model_name: String) -> Result<(), String> {
+    let num_ctx = std::env::var("JARVIS_NUM_CTX")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(16384);
     let resp = reqwest::Client::new()
         .post(format!("http://127.0.0.1:{}/api/generate", OLLAMA_PORT))
-        .json(&serde_json::json!({ "model": model_name, "prompt": "", "keep_alive": "5m" }))
-        .timeout(Duration::from_secs(120))
+        .json(&serde_json::json!({
+            "model": model_name,
+            "prompt": "",
+            // Same as the server's _default_num_ctx(): another size makes
+            // Ollama load the whole model again on the first message.
+            "options": { "num_ctx": num_ctx },
+        }))
+        .timeout(Duration::from_secs(1200))
         .send()
         .await
         .map_err(|e| format!("Ollama não respondeu: {}", e))?;
@@ -2628,10 +2670,22 @@ struct InferenceConfig {
     /// OpenAI-compatible engine key (e.g. "lmstudio"), custom only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     engine: Option<String>,
+    /// Folder Ollama reads models from; None keeps Ollama's own default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    models_dir: Option<String>,
 }
 
 fn legacy_config_is_confirmed() -> bool {
     true
+}
+
+/// Error when the chosen models folder is gone (e.g. an unplugged drive), so
+/// boot stops there instead of downloading the models again somewhere else.
+fn missing_models_dir(cfg: &InferenceConfig) -> Option<String> {
+    let dir = cfg.models_dir.as_deref()?;
+    (!std::path::Path::new(dir).is_dir()).then(|| {
+        format!("Não encontrei a pasta de modelos {dir}. Conecte o disco ou corrija a pasta em Configurações.")
+    })
 }
 
 /// Path to the inference-source config (~/.openjarvis/inference.json).
@@ -4132,6 +4186,7 @@ mod tests {
             model: Some("m".into()),
             host: Some("http://localhost:1234".into()),
             engine: Some("lmstudio".into()),
+            models_dir: None,
         };
         let status = SetupStatus::starting(&cfg);
         assert!(!status.requires_source);
@@ -4193,6 +4248,21 @@ mod tests {
     }
 
     #[test]
+    fn missing_models_dir_blocks_only_a_chosen_folder_that_is_gone() {
+        let with_dir = |dir: Option<String>| InferenceConfig {
+            models_dir: dir,
+            ..Default::default()
+        };
+        let here = std::env::temp_dir().to_string_lossy().into_owned();
+        assert!(super::missing_models_dir(&with_dir(None)).is_none());
+        assert!(super::missing_models_dir(&with_dir(Some(here.clone()))).is_none());
+        assert!(
+            super::missing_models_dir(&with_dir(Some(format!("{here}/nao-existe-machina"))))
+                .is_some()
+        );
+    }
+
+    #[test]
     fn boot_plan_ollama_respects_pinned_model() {
         let cfg = InferenceConfig {
             kind: SourceKind::Ollama,
@@ -4211,6 +4281,7 @@ mod tests {
             model: Some("qwen2.5-7b".into()),
             host: Some("http://localhost:1234".into()),
             engine: Some("lmstudio".into()),
+            models_dir: None,
         };
         let plan = boot_plan(&cfg, 16.0);
         assert!(!plan.launch_ollama);
@@ -4241,6 +4312,7 @@ mod tests {
             model: Some("m".into()),
             host: Some("http://h:1".into()),
             engine: None,
+            models_dir: None,
         };
         let plan = boot_plan(&cfg, 16.0);
         assert_eq!(plan.engine_host.as_ref().unwrap().0, "lmstudio");
@@ -4259,6 +4331,7 @@ mod tests {
             model: Some("m".into()),
             host: None,
             engine: Some("lmstudio".into()),
+            models_dir: None,
         };
         let plan = boot_plan(&cfg, 16.0);
         assert!(plan.engine_host.is_none());
@@ -4279,6 +4352,7 @@ mod tests {
             model: Some("m".into()),
             host: Some("http://localhost:1".into()),
             engine: Some("lmstudio".into()),
+            models_dir: None,
         };
 
         {
@@ -4303,6 +4377,7 @@ mod tests {
             model: Some("qwen3.5:4b".into()),
             host: None,
             engine: None,
+            models_dir: None,
         };
         {
             let mut rollback = PendingInferenceRollback::at_path(&staged, committed_path.clone());
@@ -4329,6 +4404,7 @@ mod tests {
             model: Some("m".into()),
             host: Some("http://localhost:1234".into()),
             engine: Some("lmstudio".into()),
+            models_dir: None,
         };
 
         stage_pending_inference_config_at(&cfg, Some("new-key"), &store, &path).unwrap();
@@ -4360,6 +4436,7 @@ mod tests {
             model: Some("m".into()),
             host: Some("http://localhost:1234".into()),
             engine: Some("lmstudio".into()),
+            models_dir: None,
         };
         stage_pending_inference_config_at(&cfg, Some("new-key"), store.as_ref(), &path).unwrap();
 
@@ -4390,6 +4467,7 @@ mod tests {
             model: Some("m".into()),
             host: Some("http://localhost:1234".into()),
             engine: Some("lmstudio".into()),
+            models_dir: None,
         };
         stage_pending_inference_config_at(&cfg, Some("new-key"), store.as_ref(), &path).unwrap();
 
@@ -4422,6 +4500,7 @@ mod tests {
             model: Some("m".into()),
             host: Some("http://localhost:1234".into()),
             engine: Some("lmstudio".into()),
+            models_dir: None,
         };
 
         let result = {
@@ -4453,6 +4532,7 @@ mod tests {
             model: Some("m".into()),
             host: Some("http://localhost:1234".into()),
             engine: Some("lmstudio".into()),
+            models_dir: None,
         };
 
         let result = stage_pending_inference_config_at(&cfg, Some("new-key"), &store, &path);
@@ -4479,6 +4559,7 @@ mod tests {
             model: Some("m".into()),
             host: Some("http://localhost:1234".into()),
             engine: Some("lmstudio".into()),
+            models_dir: None,
         };
 
         let result = persist_confirmed_inference_config_at(&cfg, Some("new-key"), &store, &path);

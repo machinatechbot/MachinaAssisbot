@@ -379,13 +379,17 @@ export function SettingsPage() {
   const [customModel, setCustomModel] = useState('');
   const [customEngine, setCustomEngine] = useState('lmstudio');
   const [customKey, setCustomKey] = useState('');
+  const [ollamaModel, setOllamaModel] = useState<string>();
+  const [modelsDir, setModelsDir] = useState('');
   const [srcMsg, setSrcMsg] = useState('');
 
   useEffect(() => {
     getInferenceSource().then((s) => {
       setSrcKind(s.kind);
       if (s.host) setCustomHost(s.host);
-      if (s.model) setCustomModel(s.model);
+      if (s.kind === 'ollama') setOllamaModel(s.model);
+      else if (s.model) setCustomModel(s.model);
+      if (s.models_dir) setModelsDir(s.models_dir);
       if (s.engine) setCustomEngine(s.engine);
     }).catch(() => {});
   }, []);
@@ -403,15 +407,15 @@ export function SettingsPage() {
   const saveSource = useCallback(async () => {
     try {
       if (srcKind === 'custom') {
-        await setInferenceSource({ kind: 'custom', host: customHost, model: customModel, engine: customEngine, apiKey: customKey || undefined });
+        await setInferenceSource({ kind: 'custom', host: customHost, model: customModel, engine: customEngine, apiKey: customKey || undefined, models_dir: modelsDir });
       } else {
-        await setInferenceSource({ kind: 'ollama' });
+        await setInferenceSource({ kind: 'ollama', model: ollamaModel, models_dir: modelsDir });
       }
       setSrcMsg('Salvo. Reinicie o app para aplicar.');
     } catch (e: any) {
       setSrcMsg(e?.message ?? 'Não consegui salvar.');
     }
-  }, [srcKind, customHost, customModel, customEngine, customKey]);
+  }, [srcKind, customHost, customModel, customEngine, customKey, ollamaModel, modelsDir]);
 
   const refreshMemoryStatus = useCallback(async () => {
     const requestId = ++memoryRequestId.current;
@@ -653,6 +657,13 @@ export function SettingsPage() {
                 <option value="custom">Servidor compatível com OpenAI</option>
               </select>
             </SettingRow>
+            {srcKind === 'ollama' && (
+              <SettingRow label="Pasta dos modelos" description="Deixe vazio para usar a pasta padrão do Ollama">
+                <input type="text" aria-label="Pasta dos modelos" value={modelsDir} onChange={(e) => { setModelsDir(e.target.value); setSrcMsg(''); }} placeholder="ex.: D:\ollama\models"
+                  className="text-sm px-3 py-1.5 rounded-lg outline-none w-56"
+                  style={{ background: 'var(--hud-bg-secondary)', color: 'var(--hud-text)', border: '1px solid var(--hud-border)' }} />
+              </SettingRow>
+            )}
             {srcKind === 'custom' && (
               <>
                 <SettingRow label="URL do servidor" description="ex.: LM Studio: http://localhost:1234/v1">

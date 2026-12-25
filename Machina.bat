@@ -65,6 +65,8 @@ if errorlevel 1 (
 )
 
 rem ---------- 1) Ollama, o motor do modelo ----------
+rem usa a pasta de modelos escolhida em Configuracoes, se houver
+for /f "usebackq delims=" %%D in (`powershell -NoProfile -Command "(Get-Content -Raw '%CONFIG_DIR%\inference.json' | ConvertFrom-Json).models_dir" 2^>nul`) do set "OLLAMA_MODELS=%%D"
 curl.exe --max-time 2 -s http://127.0.0.1:11434 >nul 2>&1
 if errorlevel 1 (
   echo Iniciando o Ollama...

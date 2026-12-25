@@ -168,7 +168,8 @@ async def test_non_gateway_status_is_preserved(respx_mock, status, method) -> No
         engine.close()
 
 
-def test_health_falls_back_to_models(respx_mock) -> None:
+def test_health_falls_back_to_models(respx_mock, monkeypatch) -> None:
+    monkeypatch.setenv("NIM_API_KEY", "test-key")
     respx_mock.get(f"{_HOST}/v1/health/ready").mock(return_value=httpx.Response(404))
     models = respx_mock.get(f"{_HOST}/v1/models").mock(
         return_value=httpx.Response(200, json={"data": []})
@@ -177,6 +178,15 @@ def test_health_falls_back_to_models(respx_mock) -> None:
 
     assert engine.health() is True
     assert models.called
+    engine.close()
+
+
+def test_hosted_nim_without_a_key_is_not_available(monkeypatch) -> None:
+    monkeypatch.delenv("NIM_API_KEY", raising=False)
+    monkeypatch.delenv("NIM_HOST", raising=False)
+    engine = NIMEngine()
+    monkeypatch.setattr(engine._client, "get", lambda *a, **k: httpx.Response(200))
+    assert engine.health() is False
     engine.close()
 
 
