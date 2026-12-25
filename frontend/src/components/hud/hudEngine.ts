@@ -6,7 +6,18 @@
 // caminho quente (60 fps).
 import { createMachinaAvatar, type MachinaAvatarHandle } from '../../lib/machinaAvatar';
 
-export type HudAction = 'live' | 'mute' | 'voice' | 'text' | 'repair' | 'apps' | 'settings';
+import type { Candle, NewsItem, Quote } from '../../lib/world';
+
+export type HudAction = 'live' | 'mute' | 'voice' | 'text' | 'repair' | 'apps' | 'settings' | 'news' | 'topics';
+
+/** Notícias do globo e painel de mercado. */
+export interface HudWorld {
+  news: NewsItem[];
+  quotes: Quote[];
+  /** Ativo do gráfico. */
+  asset: string;
+  candles: Candle[];
+}
 
 export interface HudState {
   speaking: boolean;
@@ -42,6 +53,10 @@ export interface HudTelemetry {
 
 export interface HudOptions {
   onAction: (action: HudAction) => void;
+  /** Clique numa luz do globo ou numa manchete. */
+  onNews: (id: string) => void;
+  /** Clique num ativo do painel de mercado. */
+  onAsset: (id: string) => void;
   /** Amplitude (0..1) do áudio do TTS em reprodução; null se não houver analisador. */
   getLevel: () => number | null;
 }
@@ -49,6 +64,7 @@ export interface HudOptions {
 export interface HudHandle {
   setState: (patch: Partial<HudState>) => void;
   setTelemetry: (telemetry: HudTelemetry) => void;
+  setWorld: (world: HudWorld) => void;
   dispose: () => void;
 }
 
@@ -62,8 +78,6 @@ const pad = (n: number, l = 2) => String(n).padStart(l, '0');
 const fmt = (n: number) => Math.round(n).toLocaleString('pt-BR');
 
 interface Dados {
-  markets: Row<[string, number, number]>[];
-  news: Row<[string, string, string]>[];
   mail: Row<[string, string, string]>[];
   events: Row<[string, string]>[];
   evDays: number[];
@@ -71,21 +85,6 @@ interface Dados {
 
 function dadosIniciais(): Dados {
   return {
-    markets: [
-      ['IBOV', 1.58, 128456],
-      ['S&P 500', 0.85, 5182],
-      ['NASDAQ', -0.44, 18230],
-      ['BTC/USD', 1.7, 98650],
-      ['USD/BRL', -0.25, 5.42],
-    ],
-    news: [
-      ['ny', 'NEW YORK', 'AI Summit opens'],
-      ['ld', 'LONDON', 'Global Digital Accord'],
-      ['cai', 'CAIRO', 'Fiber infrastructure upgrade'],
-      ['tk', 'TOKYO', 'Quantum computing milestone'],
-      ['sp', 'SÃO PAULO', 'Tech hub expansion'],
-      ['sy', 'SYDNEY', 'Regional cyber resilience'],
-    ],
     mail: [
       ['machina_command', 'Instalar patch de segurança do sistema', '01:25'],
       ['sys_monitor', 'Calibração do sistema concluída', '01:35'],
@@ -186,6 +185,7 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
 
   const D = dadosIniciais();
   let tel: HudTelemetry = {};
+  let world: HudWorld = { news: [], quotes: [], asset: '', candles: [] };
   let shownProcs: NonNullable<HudTelemetry['hw']>['procs'];
   const st: HudState = { speaking: false, listening: false, thinking: false, memorizing: false, connected: false, live: false, muted: false, voiceError: '' };
   const think = { on: false, t0: 0, last: 0 };
@@ -196,13 +196,6 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
   // séries dos gráficos
   const zeros = (n: number) => Array.from({ length: n }, () => 0);
   const H = { ram: zeros(40), vram: zeros(40), thr: zeros(40), act: zeros(36) };
-  let px = 50;
-  const cndl = Array.from({ length: 34 }, () => {
-    const o = px;
-    const c = clamp(o + rnd(-6, 7), 12, 90);
-    px = c;
-    return { o, c, h: Math.max(o, c) + rnd(0, 4), l: Math.min(o, c) - rnd(0, 4) };
-  });
   const hist: number[] = Array.from({ length: 500 }, () => 0.012 + Math.random() * 0.02);
 
   // ---------- canvas ----------
@@ -278,12 +271,14 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
   function candles(c: HTMLCanvasElement) {
     const [x, w, h, d] = fit(c);
     grid(x, w, h, d, 6, 3);
-    const n = cndl.length;
+    const n = world.candles.length;
+    if (!n) return;
+    const lo = Math.min(...world.candles.map((k) => k.l));
+    const hi = Math.max(...world.candles.map((k) => k.h));
     const bw = w / n;
-    const Y = (v: number) => h - (v / 100) * h;
-    cndl.forEach((k, i) => {
-      const up = k.c >= k.o;
-      const col = up ? C('--green') : C('--red');
+    const Y = (v: number) => h * (0.95 - (0.9 * (v - lo)) / (hi - lo || 1));
+    world.candles.forEach((k, i) => {
+      const col = k.c >= k.o ? C('--green') : C('--red');
       x.strokeStyle = col;
       x.fillStyle = col;
       const cx = i * bw + bw / 2;
@@ -367,10 +362,6 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
     const share = tel.totalTokens && tel.outputTokens != null ? (tel.outputTokens / tel.totalTokens) * 100 : null;
     txt('#tEff', share == null ? '—' : Math.round(share) + '%');
     $('#ring')?.style.setProperty('--p', String(share ?? 0));
-    $('#mkRows').innerHTML = D.markets
-      .map(([n, p, v]) => `<div class="row"><span>${n}</span><span class="${p >= 0 ? 'up' : 'dn'}">${p >= 0 ? '+' : ''}${p.toFixed(2)}%</span><span>[${v > 1000 ? fmt(v) : v.toFixed(2)}]</span></div>`)
-      .join('');
-    $('#tags').innerHTML = D.news.map(([k, c, t2]) => `<div class="tag ${k}"><b>${c}:</b>${t2}</div>`).join('');
     $('#mail').innerHTML = D.mail
       .map(([f, s, t2]) => `<div class="m"><svg><use href="#ic-mail"/></svg><span class="f">${f.toUpperCase()}</span><span class="s">${s}</span><span class="t">${t2}</span></div>`)
       .join('');
@@ -448,12 +439,6 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
     push(H.vram, hw?.gpu ? hw.gpu.memUsedGb / hw.gpu.memTotalGb : 0);
     push(H.thr, (hw?.cpuPct ?? 0) / 100);
     push(H.act, (hw?.gpu?.utilPct ?? 0) / 100);
-    // mercado: painel marcado como DEMO
-    D.markets.forEach((m) => (m[1] = clamp(m[1] + rnd(-0.12, 0.12), -3, 3)));
-    const last = cndl[cndl.length - 1].c;
-    const c = clamp(last + rnd(-6, 7), 12, 90);
-    cndl.push({ o: last, c, h: Math.max(last, c) + rnd(0, 4), l: Math.min(last, c) - rnd(0, 4) });
-    cndl.shift();
     render();
     drawCharts();
   }
@@ -582,6 +567,7 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
   // ---------- globo ----------
   const dots = buildGlobeDots();
   let gl0 = -30;
+  let lights: { id: string; x: number; y: number }[] = []; // em px da tela, para o clique
   function drawGlobe() {
     const c = $<HTMLCanvasElement>('#globe');
     const [x, w, h, d] = fit(c);
@@ -645,6 +631,62 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
       const q = pr(lo, la);
       if (q.v) x.fillRect(q.x - r / 2, q.y - r / 2, r, r);
     });
+    // notícias: luzes douradas; as 5 mais relevantes são maiores
+    lights = [];
+    x.shadowColor = '#ffb23e';
+    const spots = new Map<string, number>();
+    world.news.forEach((n, i) => {
+      const turn = spots.get(n.place) ?? 0;
+      spots.set(n.place, turn + 1);
+      const away = turn ? 5 : 0; // várias no mesmo lugar abrem em roda
+      const q = pr(n.lon + away * Math.cos(turn * 1.3), n.lat + away * Math.sin(turn * 1.3));
+      if (!q.v) return;
+      const beat = reduce ? 0.7 : 0.5 + 0.5 * Math.sin(perf * 0.005 + i * 1.7);
+      const size = (i < 5 ? 4.2 : 2.8) * d;
+      x.shadowBlur = (6 + 14 * beat) * d;
+      x.fillStyle = `rgba(255,196,84,${0.45 + 0.55 * beat})`;
+      x.beginPath();
+      x.arc(q.x, q.y, size * (0.75 + 0.35 * beat), 0, 7);
+      x.fill();
+      if (i < 5) {
+        x.strokeStyle = `rgba(255,196,84,${0.7 * (1 - beat)})`;
+        x.beginPath();
+        x.arc(q.x, q.y, size * (1.2 + 1.6 * beat), 0, 7);
+        x.stroke();
+      }
+      lights.push({ id: n.id, x: q.x / d, y: q.y / d });
+    });
+    x.shadowBlur = 0;
+  }
+
+  function lightAt(e: MouseEvent): string | undefined {
+    const c = $<HTMLCanvasElement>('#globe');
+    const box = c.getBoundingClientRect();
+    const k = c.clientWidth ? box.width / c.clientWidth : 1; // o HUD usa zoom em telas baixas
+    const near = lights
+      .map((p) => ({ id: p.id, far: Math.hypot(box.left + p.x * k - e.clientX, box.top + p.y * k - e.clientY) }))
+      .sort((a, b) => a.far - b.far)[0];
+    return near && near.far < 16 ? near.id : undefined;
+  }
+  function worldPanels() {
+    const spots = ['tl', 'tr', 'bl', 'br'];
+    $('#tags').innerHTML = world.news
+      .slice(0, spots.length)
+      .map((n, i) => `<button type="button" class="tag ${spots[i]}" data-news="${esc(n.id)}" title="${esc(n.title)}"><b>${esc(n.place.toUpperCase())}</b><span>${esc(n.title)}</span></button>`)
+      .join('');
+    $('#newsEmpty').hidden = world.news.length > 0;
+    const old = Date.now() / 1000 - 1800;
+    $('#mkRows').innerHTML = world.quotes
+      .map((q) => {
+        const digits = q.price >= 10000 ? 0 : q.price >= 10 ? 2 : 4;
+        const price = q.price.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+        const when = new Date(q.time * 1000).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        return `<button type="button" class="row${q.time < old ? ' old' : ''}" data-asset="${esc(q.id)}" aria-pressed="${q.id === world.asset}" title="Última cotação: ${when}"><span>${esc(q.name)}</span><span class="${q.change >= 0 ? 'up' : 'dn'}">${q.change >= 0 ? '+' : ''}${q.change.toFixed(2)}%</span><span>${price}</span></button>`;
+      })
+      .join('');
+    const shown = world.quotes.find((q) => q.id === world.asset);
+    txt('#mkName', shown ? `${shown.name}${shown.unit ? ` (${shown.unit})` : ''} // ${world.asset === 'WDO' ? 'VELAS DE 15 MIN' : 'VELAS DE 1 H'}` : 'SEM COTAÇÕES AGORA');
+    candles($<HTMLCanvasElement>('#cMk'));
   }
 
   function drawThink() {
@@ -692,9 +734,21 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
       opts.onAction(btn.dataset.act as HudAction);
       return;
     }
+    const pick = target?.closest<HTMLElement>('[data-news],[data-asset]');
+    if (pick?.dataset.news) opts.onNews(pick.dataset.news);
+    if (pick?.dataset.asset) opts.onAsset(pick.dataset.asset);
+    if (target?.id === 'globe') {
+      const id = lightAt(e as MouseEvent);
+      if (id) opts.onNews(id);
+    }
     if (target?.closest('#modeChip')) opts.onAction('settings');
   };
   root.addEventListener('click', onClick);
+  const onMove = (e: MouseEvent) => {
+    const c = e.target as HTMLElement;
+    if (c.id === 'globe') c.style.cursor = lightAt(e) ? 'pointer' : '';
+  };
+  root.addEventListener('mousemove', onMove);
 
   const resizeObs = new ResizeObserver(() => {
     drawCharts();
@@ -733,12 +787,17 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
       tel = telemetry;
       render();
     },
+    setWorld(next) {
+      world = next;
+      worldPanels();
+    },
     dispose() {
       disposed = true;
       cancelAnimationFrame(raf);
       timers.forEach((t) => window.clearInterval(t));
       resizeObs.disconnect();
       root.removeEventListener('click', onClick);
+      root.removeEventListener('mousemove', onMove);
       avatar?.dispose();
       avatar = null;
     },

@@ -393,6 +393,8 @@ export interface AvatarState {
   voice_error: string;
   /** Fala do modo ao vivo tocando agora. */
   speech?: ServerSpeech | null;
+  /** Pedido por voz ou chat para mostrar notícias; `seq` muda a cada um (count 0 fecha). */
+  news?: { seq: number; count: number; topic: string };
   /** Guardando algo na memória agora. */
   memorizing?: boolean;
 }
@@ -413,6 +415,16 @@ export async function setAvatarFlag(flag: 'live' | 'muted', active: boolean): Pr
   });
   if (!res.ok) throw new Error(`Failed: ${res.status}`);
   return res.json();
+}
+
+/** Traz a janela do app para a frente (pedido feito por voz com ela minimizada). */
+export async function focusWindow(): Promise<void> {
+  if (!isTauri()) return;
+  const { getCurrentWindow } = await import('@tauri-apps/api/window');
+  const win = getCurrentWindow();
+  await win.show();
+  await win.unminimize();
+  await win.setFocus();
 }
 
 /** No app, o modo ao vivo é o avatar flutuante; no navegador, só a voz. */

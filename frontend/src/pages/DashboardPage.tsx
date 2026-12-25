@@ -1,17 +1,30 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { MachinaHud, type HudAction } from '../components/hud/MachinaHud';
 import type { HudTelemetry } from '../components/hud/hudEngine';
 import { WindowHost, type HudWindowId } from '../components/hud/WindowHost';
+import { NewsLayer } from '../components/hud/NewsLayer';
+import { TopicsDialog } from '../components/hud/TopicsDialog';
 import {
   checkHealth,
   fetchAvatarState,
   fetchSystemTelemetry,
+  focusWindow,
   setAvatarFlag,
   setLiveMode,
   type AvatarState,
 } from '../lib/api';
 import { useAppStore } from '../lib/store';
+import {
+  fetchCandles,
+  fetchNews,
+  fetchQuotes,
+  saveTopics,
+  type Candle,
+  type NewsFeed,
+  type NewsItem,
+  type Quote,
+} from '../lib/world';
 
 /** Estado do modo ao vivo (avatar flutuante e microfone), vindo do servidor. */
 function useAvatarState() {
@@ -32,6 +45,29 @@ function useAvatarState() {
   return [state, setState] as const;
 }
 
+/** Repete `load` a cada `ms`; se falhar, mantém o último resultado. */
+function usePolled<T>(load: () => Promise<T>, ms: number, initial: T) {
+  const [value, setValue] = useState(initial);
+  useEffect(() => {
+    let cancelled = false;
+    const run = () =>
+      load()
+        .then((next) => !cancelled && setValue(next))
+        .catch(() => {});
+    void run();
+    const timer = window.setInterval(() => void run(), ms);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [load, ms]);
+  return [value, setValue] as const;
+}
+
+const NO_NEWS: NewsFeed = { topics: [], trending: [], items: [] };
+const NO_QUOTES: Quote[] = [];
+const loadNews = () => fetchNews();
+
 export function DashboardPage() {
   const savings = useAppStore((state) => state.savings);
   const conversations = useAppStore((state) => state.conversations);
@@ -39,6 +75,57 @@ export function DashboardPage() {
   const [connected, setConnected] = useState(false);
   const [openWindow, setOpenWindow] = useState<HudWindowId | null>(null);
   const [voice, setVoice] = useAvatarState();
+  const [feed, setFeed] = usePolled(loadNews, 60_000, NO_NEWS);
+  const [quotes] = usePolled(fetchQuotes, 30_000, NO_QUOTES);
+  const [asset, setAsset] = useState('BTC');
+  const loadChart = useCallback(async () => ({ asset, candles: await fetchCandles(asset) }), [asset]);
+  const [chart] = usePolled(loadChart, 120_000, { asset: '', candles: [] as Candle[] });
+  const [shown, setShown] = useState<{ items: NewsItem[]; request: number }>({ items: [], request: 0 });
+  const [choosing, setChoosing] = useState(false);
+
+  const world = useMemo(
+    // enquanto o gráfico novo não chega, não mostra o do ativo anterior
+    () => ({ news: feed.items, quotes, asset, candles: chart.asset === asset ? chart.candles : [] }),
+    [feed.items, quotes, asset, chart],
+  );
+  const showNews = (items: NewsItem[]) => setShown((s) => ({ items, request: s.request + 1 }));
+
+  // pedido feito por voz ou chat ("me mostra as notícias")
+  const asked = voice?.news;
+  const lastAsked = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!asked) return;
+    const first = lastAsked.current === undefined;
+    if (asked.seq === lastAsked.current) return;
+    lastAsked.current = asked.seq;
+    if (first) return; // pedido antigo, de antes de abrir esta tela
+    if (!asked.count) {
+      showNews([]);
+      return;
+    }
+    fetchNews(asked.topic)
+      .then((f) => {
+        showNews(f.items.slice(0, asked.count));
+        return focusWindow();
+      })
+      .catch((e: Error) => toast.error(e.message));
+  }, [asked]);
+
+  const openLight = (id: string) =>
+    setShown((s) => {
+      const item = feed.items.find((n) => n.id === id);
+      return !item || s.items.some((n) => n.id === id) ? s : { ...s, items: [...s.items, item] };
+    });
+
+  const changeTopics = async (topics: string[]) => {
+    setChoosing(false);
+    try {
+      await saveTopics(topics);
+      setFeed(await fetchNews());
+    } catch (error) {
+      toast.error(`Não consegui salvar os assuntos: ${error instanceof Error ? error.message : error}`);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -117,6 +204,15 @@ export function DashboardPage() {
       }
       return;
     }
+    if (action === 'news') {
+      if (feed.items.length) showNews(feed.items);
+      else toast.error('As notícias ainda não chegaram.');
+      return;
+    }
+    if (action === 'topics') {
+      setChoosing(true);
+      return;
+    }
     setOpenWindow(action === 'text' ? 'chat' : action);
   };
 
@@ -124,7 +220,19 @@ export function DashboardPage() {
 
   return (
     <div style={{ height: '100%', width: '100%' }}>
-      <MachinaHud telemetry={telemetry} voice={voice} connected={connected} onAction={handleAction} />
+      <MachinaHud
+        telemetry={telemetry}
+        world={world}
+        voice={voice}
+        connected={connected}
+        onAction={handleAction}
+        onNews={openLight}
+        onAsset={setAsset}
+      />
+      <NewsLayer {...shown} onChange={(items) => setShown((s) => ({ ...s, items }))} />
+      {choosing && (
+        <TopicsDialog topics={feed.topics} trending={feed.trending} onSave={changeTopics} onClose={() => setChoosing(false)} />
+      )}
       <WindowHost open={openWindow} onSelect={setOpenWindow} onClose={closeWindow} />
     </div>
   );

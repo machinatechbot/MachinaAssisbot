@@ -19,11 +19,18 @@ _state: dict[str, bool | str] = {
     "muted": False,
     "voice_error": "",
 }
+# pedido de mostrar notícias; ``seq`` muda a cada pedido (count 0 fecha)
+_news = {"seq": 0, "count": 0, "topic": ""}
 
 
 def get_state() -> dict:
     with _lock:
-        return {**_state, "speech": _speech_now(), "status": "ok"}
+        return {
+            **_state,
+            "speech": _speech_now(),
+            "news": dict(_news),
+            "status": "ok",
+        }
 
 
 def _speech_now() -> dict | None:
@@ -41,6 +48,11 @@ def set_speech(step_ms: int, levels: list[float]) -> None:
     global _speech
     with _lock:
         _speech = (time.monotonic(), step_ms, levels)
+
+
+def show_news(count: int, topic: str = "") -> None:
+    with _lock:
+        _news.update(seq=_news["seq"] + 1, count=count, topic=topic)
 
 
 def set_active(active: bool) -> None:

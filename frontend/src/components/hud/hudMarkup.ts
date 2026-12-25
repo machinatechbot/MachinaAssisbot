@@ -90,16 +90,15 @@ export const HUD_MARKUP = String.raw`<svg xmlns="http://www.w3.org/2000/svg" wid
   </div>
 
   <div class="col">
-   <section class="panel" id="pNews"><h2>GLOBAL NEWS TELEMETRY &amp; WORLD MATRIX<span class="chip">DEMO</span></h2>
+   <section class="panel" id="pNews"><h2>NOTÍCIAS DO MUNDO<span class="acts"><button class="chip" type="button" data-act="topics">ASSUNTOS</button><button class="chip gold" type="button" data-act="news">ABRIR NOTÍCIAS</button></span></h2>
     <div class="pb"><div class="globe-box" id="gbox">
-     <svg class="links" viewBox="0 0 100 100" preserveAspectRatio="none"><g stroke="rgba(79,227,255,.55)" stroke-width=".35" fill="none" vector-effect="non-scaling-stroke">
-      <path d="M22 33 L33 40"/><path d="M44 13 L47 28"/><path d="M80 15 L66 32"/><path d="M82 45 L70 45"/><path d="M26 80 L36 68"/><path d="M80 82 L68 68"/></g></svg>
-     <canvas id="globe" aria-label="Globo holográfico"></canvas>
+     <canvas id="globe" aria-label="Globo com as notícias em luzes douradas"></canvas>
      <div class="tags" id="tags" style="display:contents"></div>
+     <p class="sub empty" id="newsEmpty">BUSCANDO NOTÍCIAS…</p>
     </div></div>
    </section>
-   <section class="panel" id="pMkt"><h2>GLOBAL FINANCIAL MARKETS // STOCK EXCHANGE<span class="chip">DEMO</span></h2>
-    <div class="pb"><div class="mk"><div id="mkRows"></div><canvas id="cMk" style="height:7rem"></canvas></div></div>
+   <section class="panel" id="pMkt"><h2>MERCADO // BOLSA, MOEDAS E CRIPTO</h2>
+    <div class="pb"><div class="mk"><div id="mkRows"></div><div><div class="sub" id="mkName">BUSCANDO COTAÇÕES…</div><canvas id="cMk"></canvas></div></div></div>
    </section>
   </div>
  </div>
