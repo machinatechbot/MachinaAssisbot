@@ -1,22 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAppStore } from '../lib/store';
 import { fetchTtsHealth, synthesizeSpeech } from '../lib/api';
-
-interface Voice {
-  id: string;
-  name: string;
-}
-
-// Kokoro voice IDs use a "{lang}{gender}_name" prefix; "p" is Brazilian
-// Portuguese, so pm_* are male and pf_* female pt-BR voices.
-const PT_BR_VOICES: Voice[] = [
-  { id: 'pm_alex', name: 'Alex (masculino)' },
-  { id: 'pm_fable', name: 'Fable (masculino)' },
-  { id: 'pm_santa', name: 'Santa (masculino)' },
-  { id: 'pf_amelia', name: 'Amélia (feminino)' },
-  { id: 'pf_dora', name: 'Dora (feminino)' },
-  { id: 'pf_sky', name: 'Sky (feminino)' },
-];
+import { PT_BR_VOICES, savedVoice } from '../lib/voices';
 
 const DEFAULT_PT_BR_VOICE = PT_BR_VOICES[0].id;
 
@@ -27,7 +12,7 @@ export function VoiceSelectionPanel() {
   const [testing, setTesting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const selected = voiceId || DEFAULT_PT_BR_VOICE;
+  const selected = savedVoice(voiceId) ?? DEFAULT_PT_BR_VOICE;
 
   useEffect(() => {
     let cancelled = false;

@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
 """System tray icon for Machina - shows module status and allows quick actions."""
 
-import os
-import signal
+import subprocess
 import sys
 import threading
 import time
 import webbrowser
 from pathlib import Path
 
-import psutil
 import requests
 from PIL import Image, ImageDraw
 from pystray import Icon, Menu, MenuItem
@@ -18,6 +16,8 @@ from pystray import Icon, Menu, MenuItem
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from openjarvis.core.config import load_config
+
+STOP_SCRIPT = Path(__file__).resolve().parents[2] / "Parar-Machina.bat"
 
 
 def avatar_state() -> dict:
@@ -133,26 +133,14 @@ def get_tooltip(status):
     return " | ".join(parts)
 
 
-def _kill_machina_processes() -> None:
-    """Encerra todos os processos do Machina (servidor, backend, desktop)."""
-    targets = ("machina-desktop", "uv", "python", "ollama")
-    for proc in psutil.process_iter(["pid", "name", "cmdline"]):
-        try:
-            name = (proc.info.get("name") or "").lower()
-            cmdline = " ".join(proc.info.get("cmdline") or []).lower()
-            if any(t in name or t in cmdline for t in targets):
-                proc.kill()
-        except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
-            continue
-
-
 def on_quit(icon, _item=None):
-    """Clean up and quit all processes."""
+    """Encerra só o que é do Machina, pelo mesmo script do Parar-Machina.bat."""
     try:
         set_live(False)
     except Exception:
         pass
-    _kill_machina_processes()
+    # "start" desliga o script desta árvore: ele também encerra este processo
+    subprocess.run(["cmd", "/c", "start", "", "/min", "cmd", "/c", str(STOP_SCRIPT)])
     icon.stop()
 
 

@@ -66,8 +66,8 @@ def _cpu_temp() -> float | None:
     return None
 
 
-def _top_processes(limit: int = 10) -> tuple[list[dict], int]:
-    """Processos que mais usam CPU (0-100% da máquina) e o total de threads."""
+def _top_processes() -> tuple[list[dict], int]:
+    """Processos abertos, do maior uso de CPU (0-100%) ao menor, e as threads."""
     cores = psutil.cpu_count() or 1
     alive = {p.pid: _procs.get(p.pid, p) for p in psutil.process_iter()}
     _procs.clear()
@@ -80,11 +80,12 @@ def _top_processes(limit: int = 10) -> tuple[list[dict], int]:
             with proc.oneshot():
                 threads += proc.num_threads()
                 pct = proc.cpu_percent() / cores
-                out.append({"pid": pid, "name": proc.name(), "cpu_pct": round(pct, 1)})
+                name = proc.name() or f"PID {pid}"
+                out.append({"pid": pid, "name": name, "cpu_pct": round(pct, 1)})
         except psutil.Error:
             continue
     out.sort(key=lambda d: d["cpu_pct"], reverse=True)
-    return out[:limit], threads
+    return out, threads
 
 
 @system_router.get("/telemetry")

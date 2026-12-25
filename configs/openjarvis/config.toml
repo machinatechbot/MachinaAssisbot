@@ -126,7 +126,7 @@ db_path = "~/.openjarvis/traces.db"
 [speech]
 language = "pt"                           # reconhecimento de fala em português
 tts_backend = "kokoro"
-voice_id = "pf_dora"                      # voz em português; masculinas: pm_alex, pm_santa
+voice_id = "pm_santa"                     # voz em português; outras: pm_alex, pf_dora
 
 [server]
 # Bind to loopback by default so the API is not exposed to the local network.

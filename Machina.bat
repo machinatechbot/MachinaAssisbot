@@ -14,8 +14,8 @@ set "RAIZ=%~dp0"
 set "RAIZ=%RAIZ:~0,-1%"
 if not exist "%RAIZ%\src\openjarvis\server\avatar_state.py" set "RAIZ=C:\OpenJarvis-main"
 set "PORTA=5701"
-set "TAURI_EXE=%RAIZ%\frontend\src-tauri\target\x86_64-pc-windows-gnu\release\machina-desktop.exe"
-set "TAURI_MSI=%RAIZ%\frontend\src-tauri\target\x86_64-pc-windows-gnu\release\bundle\msi\Machina_1.0.1_x64_en-US.msi"
+set "TAURI_EXE=%RAIZ%\frontend\src-tauri\target\x86_64-pc-windows-msvc\release\machina-desktop.exe"
+set "TAURI_MSI=%RAIZ%\frontend\src-tauri\target\x86_64-pc-windows-msvc\release\bundle\msi\Machina_1.0.1_x64_en-US.msi"
 rem ================================================
 
 rem Uso:  Machina.bat        inicia tudo agora (recompila o app se o codigo mudou)
@@ -23,8 +23,8 @@ rem       Machina.bat auto   espera 20s antes (para inicializacao do Windows)
 rem       Machina.bat build  atualiza as dependencias e recompila antes de iniciar
 rem       Machina.bat config aplica o config.toml do projeto (guarda o anterior em .bak)
 
-rem o uv costuma ficar em %USERPROFILE%\.local\bin
-set "PATH=%PATH%;%USERPROFILE%\.local\bin"
+rem o uv costuma ficar em .local\bin; o Rust do rustup vem antes de um Rust avulso (so gnu)
+set "PATH=%USERPROFILE%\.cargo\bin;%PATH%;%USERPROFILE%\.local\bin"
 
 rem O app le %CONFIG_DIR%\config.toml, nao o arquivo do projeto.
 if /i "%~1"=="config" if exist "%CONFIG_DIR%\config.toml" move /y "%CONFIG_DIR%\config.toml" "%CONFIG_DIR%\config.toml.bak" >nul
@@ -75,10 +75,10 @@ if errorlevel 1 (
 )
 
 rem ---------- 2) Servidor do Machina (Python FastAPI) ----------
-rem Checa se a porta ja esta ocupada por um processo orfao antes de iniciar
-call :verificar_porta %PORTA%
 curl.exe --max-time 2 -s http://127.0.0.1:%PORTA%/health >nul 2>&1
 if errorlevel 1 (
+  rem um servidor travado seguraria a porta; o saudavel nem chega aqui
+  call "%RAIZ%\Parar-Machina.bat"
   echo Iniciando o servidor do Machina...
   powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -WindowStyle Hidden -FilePath cmd -ArgumentList '/c cd /d %RAIZ% && uv run jarvis serve --port %PORTA%'"
   call :esperar http://127.0.0.1:%PORTA%/health 90 Servidor
@@ -144,7 +144,7 @@ powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -WindowStyle H
 
 rem ---------- 5) System Tray Icon (Machina Assistant) ----------
 echo Iniciando icone na bandeja (Machina Assistant)...
-powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -WindowStyle Hidden -FilePath '%RAIZ%\.venv\Scripts\python.exe' -ArgumentList 'src\openjarvis\tray_icon.py' -WorkingDirectory '%RAIZ%'"
+powershell -NoProfile -WindowStyle Hidden -Command "if (-not (Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'python.exe' -and $_.CommandLine -match 'tray_icon\.py' })) { Start-Process -WindowStyle Hidden -FilePath '%RAIZ%\.venv\Scripts\python.exe' -ArgumentList 'src\openjarvis\tray_icon.py' -WorkingDirectory '%RAIZ%' }"
 
 echo.
 echo ==========================================
@@ -196,26 +196,6 @@ if errorlevel 1 (
 rem marca o .exe como mais novo que o codigo, mesmo se o cargo nao precisou religar
 powershell -NoProfile -Command "(Get-Item '%TAURI_EXE%').LastWriteTime = Get-Date"
 echo Build concluido.
-exit /b 0
-
-rem ---------- sub-rotina: verifica e libera a porta se ocupada por processo orfao ----------
-:verificar_porta
-set "PORTA_CHECK=%~1"
-for /f "tokens=5" %%A in ('netstat -ano ^| findstr ":%PORTA_CHECK%" ^| findstr LISTENING') do (
-  set "PID_CHECK=%%A"
-  if defined PID_CHECK (
-    for /f "usebackq tokens=2" %%B in (`tasklist /FI "PID eq %%A" /FO CSV ^| findstr /C:"%%A"`) do set "PROC_CHECK=%%B"
-    echo Porta %PORTA_CHECK% ocupada pelo PID %%A (%%PROC_CHECK%%).
-    if /i "%%PROC_CHECK%%"=="machina-desktop.exe" (
-      echo O proprio machina-desktop ja esta na porta. Nada a fazer.
-      exit /b 0
-    )
-    echo Encerrando processo orfao na porta %PORTA_CHECK%...
-    taskkill /PID %%A /F >nul 2>&1
-    timeout /t 2 /nobreak >nul
-    echo Processo encerrado.
-  )
-)
 exit /b 0
 
 rem ---------- sub-rotina: espera um endereco responder ----------

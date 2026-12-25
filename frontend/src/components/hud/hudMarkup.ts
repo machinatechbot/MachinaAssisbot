@@ -32,25 +32,6 @@ export const HUD_MARKUP = String.raw`<svg xmlns="http://www.w3.org/2000/svg" wid
     <path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>
   </symbol>
   <symbol id="ic-stop" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
-
-  <!-- process icons -->
-  <symbol id="ic-script" viewBox="0 0 24 24">
-    <rect x="3" y="3" width="12.5" height="10.5" rx="4" fill="#3d8fd1"/>
-    <rect x="8.5" y="10.5" width="12.5" height="10.5" rx="4" fill="#f2c94c"/>
-    <circle cx="7.2" cy="6.6" r="1.1" fill="#0a2238"/><circle cx="16.8" cy="17.4" r="1.1" fill="#0a2238"/>
-  </symbol>
-  <symbol id="ic-voice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-    <path d="M3 11v2M6.5 8v8M10 5v14M13.5 8v8M17 10v4M20.5 11v2"/>
-  </symbol>
-  <symbol id="ic-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 10l3 3-3 3M12 16h5"/>
-  </symbol>
-  <symbol id="ic-database" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-    <ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3 3 7 3s7-1.3 7-3v-6"/>
-  </symbol>
-  <symbol id="ic-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M6 12l3-3 2 3 3-4 4 3"/>
-  </symbol>
 </svg>
 
 <div class="shell"><div class="hud">
@@ -80,22 +61,17 @@ export const HUD_MARKUP = String.raw`<svg xmlns="http://www.w3.org/2000/svg" wid
     <div class="pb"><div class="two">
      <div><div class="lbl">RAM</div><div class="sub" id="ramTx">--</div><canvas class="cv" id="cRam"></canvas></div>
      <div><div class="lbl">VRAM</div><div class="sub" id="vramTx">-- // GPU MEMORY</div><canvas class="cv" id="cVram"></canvas></div>
-     <div><div class="lbl">PROCESSES</div><div class="sub" id="thrTx">ACTIVE THREADS: -- // CPU LOAD --</div><canvas class="cv" id="cThr"></canvas></div>
+     <div><div class="lbl">PROCESSES</div><div class="sub" id="thrTx">ACTIVE THREADS: -- // CPU LOAD --</div><canvas class="cv" id="cThr"></canvas>
+      <div class="lbl" style="margin:.5rem 0 .3rem">GPU SYNAPTIC LOAD</div><div class="rows" id="gpuL"></div>
+      <canvas id="cAct" style="height:2rem;margin-top:.4rem"></canvas></div>
      <div class="rows">
       <div class="r"><div class="lbl">TEMPERATURE</div><div class="bar warn" id="tCpu"><i></i></div><div class="bar warn" id="tGpu"><i></i></div><div class="sub" id="tTx">CPU -- // GPU --</div></div>
       <div class="r" style="margin-top:.5rem"><div class="lbl">DISK / STORAGE</div><div id="disks" class="rows"></div></div>
      </div>
     </div></div>
    </section>
-   <section class="panel" id="pProc" style="flex:1"><h2>ACTIVE PROCESSES &amp; MECHA FRAME</h2>
-    <div class="pb"><div class="proc">
-     <div class="pl" id="procL"></div>
-     <div class="rows">
-      <div class="lbl">RUNNING PROCESSES</div><div class="rows" id="procR"></div>
-      <div class="lbl" style="margin-top:.3rem">GPU SYNAPTIC LOAD</div><div class="rows" id="gpuL"></div>
-      <canvas id="cAct" style="height:4.2rem;margin-top:.3rem"></canvas>
-     </div>
-    </div></div>
+   <section class="panel" id="pProc" style="flex:1"><h2>ACTIVE PROCESSES &amp; MECHA FRAME<span class="chip" id="procN">—</span></h2>
+    <div class="pb"><div class="pl" id="procL" role="region" aria-label="Processos abertos" tabindex="0"></div></div>
    </section>
   </div>
 
@@ -125,9 +101,6 @@ export const HUD_MARKUP = String.raw`<svg xmlns="http://www.w3.org/2000/svg" wid
    <section class="panel" id="pMkt"><h2>GLOBAL FINANCIAL MARKETS // STOCK EXCHANGE<span class="chip">DEMO</span></h2>
     <div class="pb"><div class="mk"><div id="mkRows"></div><canvas id="cMk" style="height:7rem"></canvas></div></div>
    </section>
-   <section class="panel" id="pCal"><h2>CALENDAR &amp; SCHEDULE // IMPORTANT EVENTS<span class="chip">DEMO</span></h2>
-    <div class="pb"><div class="cal"><div class="g" id="calG"></div><div class="ev-l" id="evL"></div></div></div>
-   </section>
   </div>
  </div>
 
@@ -135,6 +108,9 @@ export const HUD_MARKUP = String.raw`<svg xmlns="http://www.w3.org/2000/svg" wid
   <section class="panel" id="pVoice"><h2>MACHINA VOICE INTERACTION: SPEAKING // LISTENING<span class="chip state" id="vState">PARADA</span><button class="chip mute" id="vMute" type="button" data-act="mute" aria-pressed="false" hidden>MUTAR</button></h2>
    <p class="verr" id="vErr" role="alert" hidden></p>
    <div class="pb" style="gap:.3rem"><canvas class="wave" id="cWave"></canvas><div class="axis" id="axis"></div></div>
+  </section>
+  <section class="panel" id="pCal"><h2>CALENDAR &amp; SCHEDULE // IMPORTANT EVENTS<span class="chip">DEMO</span></h2>
+   <div class="pb"><div class="cal"><div class="g" id="calG"></div><div class="ev-l" id="evL"></div></div></div>
   </section>
   <section class="panel" id="pMail"><h2>EMAIL INBOX // COMMUNICATIONS<span class="chip">DEMO</span><svg class="ico-s" style="margin-left:0"><use href="#ic-mail"/></svg></h2>
    <div class="pb"><div class="mail" id="mail"></div></div>

@@ -30,13 +30,10 @@
   border:1px solid var(--line);border-radius:.8rem;padding:1.1rem;
   background:linear-gradient(180deg,rgba(4,16,32,.55),rgba(3,10,20,.2));
   box-shadow:0 0 0 1px rgba(63,214,255,.08) inset,0 0 2.2rem rgba(31,140,210,.18);
-  /* ocupa a tela inteira sem forçar rolagem da página */
-  height:100%;display:flex;flex-direction:column;overflow:hidden;min-height:0;
 }
 .mhud .hud::before,.mhud .hud::after{content:"";position:absolute;width:3.2rem;height:3.2rem;border:2px solid var(--line-hi);pointer-events:none;filter:drop-shadow(0 0 .35rem var(--cyan))}
 .mhud .hud::before{left:-1px;top:-1px;border-right:0;border-bottom:0;border-top-left-radius:.8rem}
 .mhud .hud::after{right:-1px;bottom:-1px;border-left:0;border-top:0;border-bottom-right-radius:.8rem}
-.mhud .page{display:flex;flex-direction:column;gap:1rem;flex:1;min-height:0;overflow:auto}
 
 /* header */
 .mhud .top{display:grid;grid-template-columns:1fr auto 1fr;gap:1rem;align-items:start;margin-bottom:1rem}
@@ -50,9 +47,9 @@
 .mhud .chip.live{border-color:var(--green);color:var(--green);background:rgba(56,224,123,.1)}
 
 /* panels */
-.mhud .main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);gap:1rem;align-items:stretch;flex:1;min-height:0;overflow:auto}
+.mhud .main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);gap:1rem;align-items:stretch}
 .mhud .col{display:flex;flex-direction:column;gap:1rem;min-width:0}
-.mhud .bottom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1rem}
+.mhud .bottom{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-top:1rem}
 .mhud .panel{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:.4rem;min-width:0;display:flex;flex-direction:column;backdrop-filter:blur(2px)}
 .mhud .panel>h2{margin:0;padding:.55rem .9rem;font:700 1.1em var(--ui);letter-spacing:.04em;color:#e3f6ff;
   background:linear-gradient(90deg,rgba(40,140,205,.42),rgba(40,140,205,.04));clip-path:polygon(0 0,95% 0,98% 100%,0 100%);display:flex;align-items:center;gap:.6rem;border-radius:.35rem .35rem 0 0}
@@ -69,16 +66,15 @@
 .mhud .bar.ok>i{background:linear-gradient(90deg,#1b7fb8,var(--teal),#a3ff9a)}
 .mhud .rows{display:flex;flex-direction:column;gap:.55rem}
 .mhud .rows .r{display:grid;grid-template-columns:1fr;gap:.25rem}
+.mhud .rows .disk{grid-template-columns:11.5em 1fr;align-items:center}
 .mhud .mono{font-family:var(--mono)}
 
 /* processes */
-.mhud .proc{display:grid;grid-template-columns:1fr 1fr;gap:1rem 1.2rem}
-.mhud .pl{display:flex;flex-direction:column;gap:.7rem;overflow:auto;max-height:14rem}
-.mhud .pi{display:grid;grid-template-columns:2.6rem 1fr;gap:.7rem;align-items:center}
-.mhud .pi .ico{width:2.6rem;height:2.6rem;border:1px solid var(--line);border-radius:.45rem;background:rgba(14,60,100,.5);display:grid;place-items:center;color:var(--cyan)}
-.mhud .pi .ico svg{width:1.5rem;height:1.5rem}
-.mhud .pi .n{font:700 1.05em var(--ui);margin-bottom:.25rem;letter-spacing:.03em}
-.mhud .pi .n em{font-style:normal;color:var(--green)}
+.mhud .pl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:.35rem 1.2rem;height:14rem;overflow-y:scroll;padding:.5rem;border:1px solid rgba(63,214,255,.18);background:rgba(3,16,30,.55);border-radius:.25rem;scrollbar-width:thin;scrollbar-color:var(--line-hi) rgba(79,227,255,.12)}
+.mhud .pl:focus-visible{outline:2px solid var(--teal)}
+.mhud .pl .mini{grid-template-columns:minmax(0,1fr) 3.4em 3.5rem}
+.mhud .pl .pn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mhud .pl em{font-style:normal;color:var(--green);text-align:right}
 .mhud .mini{display:grid;grid-template-columns:1fr 5.5rem;gap:.6rem;align-items:center;font:500 .98em var(--mono);color:var(--text)}
 .mhud .mini .bar{height:.45rem}
 
@@ -173,7 +169,7 @@
   .mhud .card{width:100%}
   .mhud .core{margin:-1.5rem auto;max-width:26rem}
   .mhud .ctl-bar{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .mhud .proc,.mhud .two,.mhud .cal,.mhud .mk{grid-template-columns:1fr}
+  .mhud .pl,.mhud .two,.mhud .cal,.mhud .mk{grid-template-columns:1fr}
   .mhud .globe-box{aspect-ratio:auto;display:flex;flex-direction:column;gap:.6rem}
   .mhud .globe-box canvas{position:static;transform:none;width:min(100%,18rem);margin:0 auto}
   .mhud .globe-box svg.links{display:none}
@@ -181,6 +177,32 @@
   .mhud .tags{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
   .mhud .mail .m{grid-template-columns:1.2em 6em 1fr auto}
 }
+
+/* tela larga: tudo cabe na janela, sem rolar a página; só as listas rolam por dentro */
+@media (min-width:1200px) and (min-height:680px){
+  .mhud .shell{height:100%}
+  .mhud .hud{height:100%;display:flex;flex-direction:column}
+  .mhud .top .side{font-size:1.15em;flex-wrap:nowrap;white-space:nowrap}
+  .mhud .title{padding:1rem 2rem .7rem}
+  .mhud .page{flex:1;min-height:0;display:flex;flex-direction:column}
+  .mhud .main{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+  .mhud .col,.mhud .col-c,.mhud .col .panel{min-height:0}
+  .mhud .pb{min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line-hi) transparent}
+  .mhud #pHw,.mhud #pMkt{flex:none}
+  .mhud #pNews{flex:1}
+  .mhud .cv{height:3.4rem}
+  .mhud .pl{flex:1;height:auto;min-height:0}
+  .mhud .core{flex:1;min-height:0;aspect-ratio:auto}
+  .mhud .mecha{width:auto;height:46%}
+  .mhud .globe-box{aspect-ratio:auto;flex:1;min-height:0}
+  .mhud .globe-box canvas{width:auto;height:88%}
+  .mhud .bottom>.panel{height:14.5rem}
+  .mhud .wave{height:auto;flex:1;min-height:0}
+  .mhud .mail{max-height:none}
+}
+@media (min-width:1200px) and (min-height:680px) and (max-height:1040px){.mhud .hud{zoom:0.9}}
+@media (min-width:1200px) and (min-height:680px) and (max-height:900px){.mhud .hud{zoom:0.8}}
+@media (min-width:1200px) and (min-height:680px) and (max-height:760px){.mhud .hud{zoom:0.7}}
 @media (prefers-reduced-motion:reduce){.mhud *{animation:none!important;transition:none!important}}
 
 /* ---- ajustes para rodar dentro do app ---- */

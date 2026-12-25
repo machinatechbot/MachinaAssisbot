@@ -182,6 +182,7 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
 
   const D = dadosIniciais();
   let tel: HudTelemetry = {};
+  let shownProcs: NonNullable<HudTelemetry['hw']>['procs'];
   const st: HudState = { speaking: false, listening: false, thinking: false, connected: false, live: false, muted: false, voiceError: '' };
   const think = { on: false, t0: 0, last: 0 };
   let perf = 0;
@@ -332,18 +333,15 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
     txt('#tTx', `CPU ${deg(hw?.cpuTempC)} // GPU ${deg(gpu?.tempC)}`);
     const size = (v: number) => (v >= 1000 ? (v / 1024).toFixed(1) + ' TB' : Math.round(v) + ' GB');
     $('#disks').innerHTML = (hw?.disks ?? [])
-      .map((d) => `<div class="r"><div class="sub" style="margin:0;color:var(--text)">${esc(d.label)} ${size(d.usedGb)} / ${size(d.totalGb)}</div><div class="bar" style="--v:${(d.usedGb / d.totalGb) * 100}"><i></i></div></div>`)
+      .map((d) => `<div class="r disk"><div class="sub" style="margin:0;color:var(--text)">${esc(d.label)} ${size(d.usedGb)} / ${size(d.totalGb)}</div><div class="bar" style="--v:${(d.usedGb / d.totalGb) * 100}"><i></i></div></div>`)
       .join('');
-    const procs = hw?.procs ?? [];
-    const icons = ['ic-script', 'ic-voice', 'ic-terminal', 'ic-database', 'ic-monitor'];
-    $('#procL').innerHTML = procs
-      .slice(0, 5)
-      .map((p, i) => `<div class="pi"><div class="ico"><svg><use href="#${icons[i]}"/></svg></div><div><div class="n">${esc(p.name.toUpperCase())} // <em>${p.pct.toFixed(1)}%</em></div><div class="bar ${p.pct > 60 ? 'ok' : ''}" style="--v:${p.pct}"><i></i></div></div></div>`)
-      .join('');
-    $('#procR').innerHTML = procs
-      .slice(5, 10)
-      .map((p) => `<div class="mini"><span>${esc(p.name)}</span><div class="bar" style="--v:${p.pct}"><i></i></div></div>`)
-      .join('');
+    if (hw?.procs !== shownProcs) {
+      shownProcs = hw?.procs;
+      txt('#procN', `${shownProcs?.length ?? '—'} ABERTOS`);
+      $('#procL').innerHTML = (shownProcs ?? [])
+        .map((p) => `<div class="mini"><span class="pn" title="${esc(p.name)}">${esc(p.name)}</span><em>${p.pct.toFixed(1)}%</em><div class="bar ${p.pct > 60 ? 'ok' : ''}" style="--v:${p.pct}"><i></i></div></div>`)
+        .join('');
+    }
     const gpuRows: [string, number | undefined][] = [
       ['CORE', gpu?.utilPct],
       ['MEM', gpu && (gpu.memUsedGb / gpu.memTotalGb) * 100],

@@ -22,7 +22,7 @@ C:\OpenJarvis-main\                  # RAIZ DO PROJETO (única)
 - **Caminho correto:** `C:\OpenJarvis-main\`
 - **Não usar:** `C:\OpenJarvis-main\MachinaAssisbot\` (arquivo obsoleto)
 - **Comando de build:** `cd frontend && npm run tauri build`
-- **Executável:** `frontend/src-tauri/target/x86_64-pc-windows-gnu/release/machina-desktop.exe`
+- **Executável:** `frontend/src-tauri/target/x86_64-pc-windows-msvc/release/machina-desktop.exe`
 
 ## Referências
 
@@ -70,7 +70,7 @@ cd C:\OpenJarvis-main && python -m ruff check .
 - **Pasta única ativa:** `C:\OpenJarvis-main\` — nunca criar cópias paralelas
 - **Git:** `MachinaAssisbot/` removido via `git rm --cached` + adicionado ao `.gitignore`
 - **Build:** sempre `cd frontend && npm run tauri build` a partir da raiz
-- **Executável válido:** `frontend/src-tauri/target/x86_64-pc-windows-gnu/release/machina-desktop.exe`
+- **Executável válido:** `frontend/src-tauri/target/x86_64-pc-windows-msvc/release/machina-desktop.exe`
 - **Limpeza pré-build:** `target/release/*` + matar vite (5173/5174) + `dist/` antigo se necessário
 
 ## Resolução de Problemas
@@ -88,7 +88,7 @@ cd C:\OpenJarvis-main && python -m ruff check .
 
 - **CSS Fix:** `height: calc(100vh - 24px)` → `height: 100%` em `.machina-dashboard-shell`
 - **Git Cleanup:** `MachinaAssisbot` removido do rastreamento e adicionado ao .gitignore
-- **Build Release:** Executável gerado em `frontend/src-tauri/target/x86_64-pc-windows-gnu/release/machina-desktop.exe`
+- **Build Release:** Executável gerado em `frontend/src-tauri/target/x86_64-pc-windows-msvc/release/machina-desktop.exe`
 
 ## Nota Importante
 

@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { synthesizeSpeech, fetchTtsHealth } from './api';
 import { toSpeakableText } from './message-text';
 import { attachTtsAnalyser } from './ttsLevel';
+import { useAppStore } from './store';
+import { savedVoice } from './voices';
 
 export type TtsState = 'idle' | 'loading' | 'speaking';
 
@@ -114,7 +116,10 @@ export const useTtsStore = create<TtsStore>((set, get) => ({
     controller = ac;
 
     try {
-      const blob = await synthesizeSpeech(trimmed, { signal: ac.signal });
+      const blob = await synthesizeSpeech(trimmed, {
+        voiceId: savedVoice(useAppStore.getState().settings.voiceId),
+        signal: ac.signal,
+      });
       if (mine !== token) return;
 
       const url = URL.createObjectURL(blob);
