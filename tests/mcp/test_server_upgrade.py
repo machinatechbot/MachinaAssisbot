@@ -71,16 +71,19 @@ class TestAutoDiscovery:
             patch.object(
                 ToolRegistry,
                 "keys",
-                return_value=["apply_patch", "browser_screenshot"],
+                return_value=["browser_screenshot"],
             ),
             patch.object(ToolRegistry, "create") as create_tool,
         ):
-            MCPServer._auto_discover_tools(allowed_dirs=["/sandbox"])
+            tools = MCPServer._auto_discover_tools(allowed_dirs=["/sandbox"])
 
+        # Registry-only tools receive allowed_dirs...
         assert create_tool.call_args_list == [
-            call("apply_patch", allowed_dirs=["/sandbox"]),
             call("browser_screenshot", allowed_dirs=["/sandbox"]),
         ]
+        # ...and file_write / apply_patch are now imported directly.
+        names = {t.spec.name for t in tools}
+        assert {"file_write", "apply_patch"} <= names
 
     def test_auto_discover_creates_server(self):
         """MCPServer() with no tools arg should auto-discover."""

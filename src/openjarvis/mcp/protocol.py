@@ -8,6 +8,9 @@ from typing import Any, Dict, Optional
 
 # Error codes per JSON-RPC 2.0 / MCP spec
 PARSE_ERROR = -32700
+# Versao do protocolo MCP falada pelo servidor embutido e pelo cliente.
+PROTOCOL_VERSION = "2025-11-25"
+
 INVALID_REQUEST = -32600
 METHOD_NOT_FOUND = -32601
 INVALID_PARAMS = -32602

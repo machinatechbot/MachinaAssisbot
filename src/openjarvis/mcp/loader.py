@@ -88,7 +88,11 @@ def load_mcp_tools_from_config(
     # cheaply from CLI startup paths without dragging in the heavy MCP
     # client stack until something actually wants to discover tools.
     from openjarvis.mcp.client import MCPClient
-    from openjarvis.mcp.transport import StdioTransport, StreamableHTTPTransport
+    from openjarvis.mcp.transport import (
+        StdioTransport,
+        StreamableHTTPTransport,
+        resolve_stdio_command,
+    )
     from openjarvis.tools.mcp_adapter import MCPToolProvider
 
     tools: list["BaseTool"] = []
@@ -102,11 +106,15 @@ def load_mcp_tools_from_config(
             token = cfg.get("token")
             command = cfg.get("command", "")
             args = cfg.get("args", [])
+            env = cfg.get("env") or None
 
             if url:
                 transport = StreamableHTTPTransport(url=url, token=token)
             elif command:
-                transport = StdioTransport(command=[command] + args)
+                transport = StdioTransport(
+                    command=resolve_stdio_command(command, args),
+                    env={str(k): str(v) for k, v in env.items()} if env else None,
+                )
             else:
                 logger.warning(
                     "MCP server '%s' has neither 'url' nor 'command' — skipping",
@@ -154,7 +162,9 @@ def load_mcp_tools_from_config(
                 "Discovered %d MCP tools from server '%s'", len(discovered), name
             )
         except Exception as exc:  # per-server isolation
-            logger.warning(
+            # A configured server that cannot start is a real problem for the
+            # user (the agent silently loses its tools), so log at ERROR.
+            logger.error(
                 "Failed to discover MCP tools from '%s': %s",
                 cfg.get("name", "<unnamed>") if "cfg" in locals() else "<unparsed>",
                 exc,

@@ -214,10 +214,32 @@ def speak_text(text: str, voice: str = "", speed: float = 1.0) -> None:
 # ── Avatar Control ─────────────────────────────────────────────────────────
 AVATAR_ACTIVE_URL = "/v1/avatar/active"
 AVATAR_LISTENING_URL = "/v1/avatar/listening"
+AVATAR_STATE_URL = "/v1/avatar/state"
+
+_live_cache = {"value": False, "at": 0.0}
+
+def avatar_is_live() -> bool:
+    """True when the user turned on live mode (tray / floating avatar).
+
+    Cached for 1 s so we do not hit the server on every state change.
+    """
+    now = time.monotonic()
+    if now - _live_cache["at"] < 1.0:
+        return _live_cache["value"]
+    try:
+        resp = requests.get(f"{MACHINA_API}{AVATAR_STATE_URL}", timeout=1.5)
+        _live_cache["value"] = bool(resp.json().get("live", False))
+    except Exception:
+        pass  # keep last known value
+    _live_cache["at"] = now
+    return _live_cache["value"]
 
 def set_avatar_active(active: bool) -> None:
     """Tell the frontend to set MachinaAvatar active state."""
     global avatar_active
+    if not active and avatar_is_live():
+        # Live mode: the avatar stays awake between commands.
+        return
     try:
         requests.post(
             f"{MACHINA_API}{AVATAR_ACTIVE_URL}",
@@ -231,6 +253,8 @@ def set_avatar_active(active: bool) -> None:
 
 def set_avatar_listening(active: bool) -> None:
     """Tell the frontend to set MachinaAvatar listening state."""
+    if not active and avatar_is_live():
+        return
     try:
         requests.post(
             f"{MACHINA_API}{AVATAR_LISTENING_URL}",

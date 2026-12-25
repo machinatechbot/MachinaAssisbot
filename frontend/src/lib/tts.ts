@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { synthesizeSpeech, fetchTtsHealth } from './api';
 import { toSpeakableText } from './message-text';
+import { attachTtsAnalyser } from './ttsLevel';
 
 export type TtsState = 'idle' | 'loading' | 'speaking';
 
@@ -120,6 +121,7 @@ export const useTtsStore = create<TtsStore>((set, get) => ({
       objectUrl = url;
       const el = new Audio(url);
       audio = el;
+      attachTtsAnalyser(el);
 
       el.onended = () => {
         if (mine !== token) return;

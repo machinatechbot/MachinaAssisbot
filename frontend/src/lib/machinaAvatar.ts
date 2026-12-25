@@ -187,6 +187,7 @@ export function createMachinaAvatar(
     },
     undefined,
     (error) => {
+      console.error('[Machina avatar] falha ao carregar', modelUrl, error);
       if (!disposed) onError?.(error);
     },
   );

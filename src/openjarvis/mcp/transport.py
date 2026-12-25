@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import queue
 import subprocess
 import threading
 import time
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Any, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 from openjarvis.mcp.protocol import MCPRequest, MCPResponse
 
@@ -58,6 +59,24 @@ class InProcessTransport(MCPTransport):
         """No resources to release."""
 
 
+def resolve_stdio_command(command: str, args: Optional[List[str]] = None) -> List[str]:
+    """Build the argv for a stdio MCP server.
+
+    On Windows, ``npx``/``npm``/``uvx`` are ``.cmd`` shims that ``Popen``
+    cannot start without a shell, so resolve them with ``shutil.which``
+    (honours PATHEXT) and fall back to the explicit ``.cmd`` name.
+    """
+    import shutil
+    import sys
+
+    argv0 = command
+    if sys.platform == "win32" and not os.path.splitext(command)[1]:
+        argv0 = shutil.which(command) or shutil.which(command + ".cmd") or (
+            command + ".cmd" if command in {"npx", "npm", "yarn", "pnpm"} else command
+        )
+    return [argv0] + [str(a) for a in (args or [])]
+
+
 class StdioTransport(MCPTransport):
     """JSON-RPC over stdin/stdout subprocess transport.
 
@@ -73,10 +92,14 @@ class StdioTransport(MCPTransport):
         command: List[str],
         *,
         response_timeout: float = 600.0,
+        env: Optional[Dict[str, str]] = None,
     ) -> None:
         if response_timeout <= 0:
             raise ValueError("response_timeout must be positive")
         self._command = command
+        # Extra environment variables for the server process (merged over
+        # the current environment). ``None`` keeps the old behaviour.
+        self._env = env
         self._response_timeout = response_timeout
         self._process: Optional[subprocess.Popen[str]] = None
         self._stdout_queue: queue.Queue[Any] = queue.Queue(
@@ -100,6 +123,7 @@ class StdioTransport(MCPTransport):
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
+            env=({**os.environ, **self._env} if self._env else None),
         )
         self._reader_thread = threading.Thread(
             target=self._read_stdout,

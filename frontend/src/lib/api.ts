@@ -364,6 +364,23 @@ export async function fetchTelemetry(): Promise<unknown> {
   return res.json();
 }
 
+export interface SystemTelemetry {
+  cpu_pct: number;
+  cpu_cores: number;
+  ram_used_gb: number;
+  ram_total_gb: number;
+  ram_pct: number;
+  disks: { mount: string; used_gb: number; total_gb: number; pct: number }[];
+  top_processes: { pid: number; name: string; cpu_pct: number }[];
+  gpus: { name: string; util_pct: number; mem_used_gb: number; mem_total_gb: number; temp_c: number | null }[];
+}
+
+export async function fetchSystemTelemetry(): Promise<SystemTelemetry> {
+  const res = await apiFetch(`/v1/system/telemetry`);
+  if (!res.ok) throw new Error(`Failed: ${res.status}`);
+  return res.json();
+}
+
 export async function fetchTraces(limit: number = 50): Promise<unknown> {
   if (isTauri()) {
     try {

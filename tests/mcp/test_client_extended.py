@@ -33,7 +33,7 @@ class TestInitialize:
         req = init_call[0][0]
         assert isinstance(req, MCPRequest)
         assert req.method == "initialize"
-        assert req.params["protocolVersion"] == "2025-03-26"
+        assert req.params["protocolVersion"] == "2025-11-25"
         assert req.params["capabilities"] == {}
         assert req.params["clientInfo"]["name"] == "openjarvis"
         assert req.params["clientInfo"]["version"] == "0.1.0"

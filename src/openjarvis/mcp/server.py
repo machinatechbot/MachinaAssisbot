@@ -14,6 +14,7 @@ from openjarvis.mcp.protocol import (
     MCPRequest,
     MCPResponse,
 )
+from openjarvis.mcp.protocol import PROTOCOL_VERSION as PROTOCOL_VERSION_DEFAULT
 from openjarvis.tools._stubs import BaseTool, ToolExecutor
 
 logger = logging.getLogger(__name__)
@@ -52,7 +53,7 @@ class MCPServer:
 
     SERVER_NAME = "openjarvis"
     SERVER_VERSION = "0.1.0"
-    PROTOCOL_VERSION = "2025-11-25"
+    PROTOCOL_VERSION = PROTOCOL_VERSION_DEFAULT
 
     def __init__(
         self,
@@ -135,6 +136,20 @@ class MCPServer:
             from openjarvis.tools.repl import ReplTool
 
             _tool_classes.append(ReplTool)
+        except ImportError:
+            pass
+
+        # Tools that take allowed_dirs (listed in the instantiation loop below)
+        try:
+            from openjarvis.tools.file_write import FileWriteTool
+
+            _tool_classes.append(FileWriteTool)
+        except ImportError:
+            pass
+        try:
+            from openjarvis.tools.apply_patch import ApplyPatchTool
+
+            _tool_classes.append(ApplyPatchTool)
         except ImportError:
             pass
 

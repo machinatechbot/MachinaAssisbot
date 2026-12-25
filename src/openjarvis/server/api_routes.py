@@ -469,6 +469,8 @@ async def get_trace(trace_id: str, request: Request):
 
 telemetry_router = APIRouter(prefix="/v1/telemetry", tags=["telemetry"])
 
+from openjarvis.server.system_routes import system_router  # noqa: E402
+
 
 def _telemetry_db_path(request: Request) -> Path:
     """Resolve telemetry storage from the active app configuration.
@@ -1314,7 +1316,9 @@ avatar_router = APIRouter(prefix="/v1/avatar", tags=["avatar"])
 from openjarvis.server.avatar_state import (
     get_state as get_avatar_state,
     set_active as set_avatar_state_active,
+    set_keep_listening as set_avatar_state_keep_listening,
     set_listening as set_avatar_state_listening,
+    set_live as set_avatar_state_live,
 )
 
 @avatar_router.post("/active")
@@ -1330,6 +1334,20 @@ async def set_avatar_listening(req: AvatarActiveRequest):
     """Set avatar listening state (mic open, pulsing eyes)."""
     set_avatar_state_listening(req.active)
     return get_avatar_state()
+
+@avatar_router.post("/live")
+async def set_avatar_live(req: AvatarActiveRequest):
+    """Liga/desliga o modo ao vivo (a escuta permanece ativa)."""
+    set_avatar_state_live(req.active)
+    return get_avatar_state()
+
+
+@avatar_router.post("/keep_listening")
+async def set_avatar_keep_listening(req: AvatarActiveRequest):
+    """Define se a escuta continua com o avatar escondido."""
+    set_avatar_state_keep_listening(req.active)
+    return get_avatar_state()
+
 
 @avatar_router.get("/state")
 async def get_avatar_state_endpoint():
@@ -1347,6 +1365,7 @@ def include_all_routes(app) -> None:
     app.include_router(memory_router)
     app.include_router(traces_router)
     app.include_router(telemetry_router)
+    app.include_router(system_router)
     app.include_router(skills_router)
     app.include_router(sessions_router)
     app.include_router(budget_router)

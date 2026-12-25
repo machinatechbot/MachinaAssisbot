@@ -5,6 +5,7 @@
   "windows": ["main", "avatar"],
   "permissions": [
     "core:default",
+    "core:window:allow-start-dragging",
     "notification:default",
     "global-shortcut:allow-register",
     "global-shortcut:allow-unregister",

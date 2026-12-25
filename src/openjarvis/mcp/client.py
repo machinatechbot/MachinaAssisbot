@@ -3,12 +3,22 @@
 from __future__ import annotations
 
 import itertools
+import os
 import threading
 from typing import Any, Dict, List
 
-from openjarvis.mcp.protocol import MCPError, MCPRequest, MCPResponse
+from openjarvis.mcp.protocol import PROTOCOL_VERSION, MCPError, MCPRequest, MCPResponse
 from openjarvis.mcp.transport import MCPTransport
 from openjarvis.tools._stubs import ToolSpec
+
+
+def _tool_timeout_seconds() -> float:
+    """Per-call timeout for MCP tools (env OPENJARVIS_MCP_TOOL_TIMEOUT, default 60 s)."""
+    try:
+        value = float(os.environ.get("OPENJARVIS_MCP_TOOL_TIMEOUT", "60"))
+    except ValueError:
+        return 60.0
+    return value if value > 0 else 60.0
 
 
 class MCPClient:
@@ -72,7 +82,7 @@ class MCPClient:
         Returns the server capabilities.
         """
         params = {
-            "protocolVersion": "2025-03-26",
+            "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {},
             "clientInfo": {"name": "openjarvis", "version": "0.1.0"},
         }
@@ -104,15 +114,16 @@ class MCPClient:
         """
         response = self._send("tools/list")
         tools = response.result.get("tools", [])
-        # MCP tools often wrap long-running pentest/scan commands. The default
-        # ToolSpec timeout (30s) kills them mid-scan. Bump to 600s — individual
-        # MCP servers can shorten via their own protocol if needed.
+        # Per-call timeout for MCP tools. 60 s by default (enough for npx
+        # servers such as filesystem/fetch); raise it with the environment
+        # variable OPENJARVIS_MCP_TOOL_TIMEOUT for long-running scanners.
+        tool_timeout = _tool_timeout_seconds()
         return [
             ToolSpec(
                 name=t["name"],
                 description=t.get("description", ""),
                 parameters=t.get("inputSchema", {}),
-                timeout_seconds=600.0,
+                timeout_seconds=tool_timeout,
             )
             for t in tools
         ]

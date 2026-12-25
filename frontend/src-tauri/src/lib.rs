@@ -1,6 +1,6 @@
 use std::sync::Arc;
 use std::time::Duration;
-use tauri::menu::{MenuBuilder, MenuItemBuilder};
+use tauri::menu::{CheckMenuItemBuilder, MenuBuilder, MenuItemBuilder};
 use tauri::tray::TrayIconBuilder;
 use tauri::Manager;
 use tauri::Emitter;
@@ -3387,16 +3387,82 @@ async fn hide_overlay() -> Result<(), String> {
     Ok(())
 }
 
-#[tauri::command]
-async fn toggle_avatar_window(app: tauri::AppHandle) -> Result<(), String> {
-    if let Some(window) = app.get_webview_window("avatar") {
-        if window.is_visible().unwrap_or(false) {
-            let _ = window.hide();
+/// "Continuar ouvindo" quando o avatar esta escondido (padrao: ligado).
+static KEEP_LISTENING_HIDDEN: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(true);
+
+/// POST {"active": value} para /v1/avatar/<path> (live, keep_listening, listening...).
+async fn post_avatar_flag(path: &str, value: bool) {
+    let url = format!("{}/v1/avatar/{}", api_base(), path);
+    let client = reqwest::Client::new();
+    let _ = client
+        .post(&url)
+        .json(&serde_json::json!({ "active": value }))
+        .timeout(Duration::from_secs(2))
+        .send()
+        .await;
+}
+
+fn set_tray_listening_hint(app: &tauri::AppHandle, avatar_visible: bool, live: bool) {
+    if let Some(tray) = app.tray_by_id("main") {
+        let tip = if live && !avatar_visible && KEEP_LISTENING_HIDDEN.load(std::sync::atomic::Ordering::Relaxed) {
+            "Machina ouvindo (avatar escondido)"
+        } else if live {
+            "Machina ao vivo"
         } else {
+            "Machina"
+        };
+        let _ = tray.set_tooltip(Some(tip));
+    }
+}
+
+/// Mostra ou esconde o avatar flutuante aplicando as regras do modo ao vivo:
+/// mostrar liga o modo ao vivo; esconder o mantem ligado enquanto
+/// "continuar ouvindo" estiver marcado.
+async fn apply_avatar_visibility(app: &tauri::AppHandle, show: bool) {
+    if let Some(window) = app.get_webview_window("avatar") {
+        if show {
             let _ = window.show();
             let _ = window.set_focus();
+            post_avatar_flag("live", true).await;
+            set_tray_listening_hint(app, true, true);
+        } else {
+            let _ = window.hide();
+            let keep = KEEP_LISTENING_HIDDEN.load(std::sync::atomic::Ordering::Relaxed);
+            if !keep {
+                post_avatar_flag("live", false).await;
+                post_avatar_flag("listening", false).await;
+            }
+            set_tray_listening_hint(app, false, keep);
         }
     }
+}
+
+#[tauri::command]
+async fn toggle_avatar_window(app: tauri::AppHandle) -> Result<(), String> {
+    let visible = app
+        .get_webview_window("avatar")
+        .map(|w| w.is_visible().unwrap_or(false))
+        .unwrap_or(false);
+    apply_avatar_visibility(&app, !visible).await;
+    Ok(())
+}
+
+#[tauri::command]
+async fn hide_avatar_window(app: tauri::AppHandle) -> Result<(), String> {
+    apply_avatar_visibility(&app, false).await;
+    Ok(())
+}
+
+#[tauri::command]
+async fn set_keep_listening_hidden(app: tauri::AppHandle, keep: bool) -> Result<(), String> {
+    KEEP_LISTENING_HIDDEN.store(keep, std::sync::atomic::Ordering::Relaxed);
+    post_avatar_flag("keep_listening", keep).await;
+    let visible = app
+        .get_webview_window("avatar")
+        .map(|w| w.is_visible().unwrap_or(false))
+        .unwrap_or(false);
+    set_tray_listening_hint(&app, visible, true);
     Ok(())
 }
 
@@ -3501,22 +3567,14 @@ pub fn run() {
                 // let tray icon click toggle visibility
                 let _ = api.prevent_close();
             }
-            // Handle minimize/restore to show/hide avatar overlay.
-            // Tauri 2.6+ does not expose WindowEvent::Minimized/Restored;
-            // use Focused(bool) and check window.is_minimized().
+            // Minimizar a janela principal mostra o avatar. Restaurar NAO
+            // esconde mais: o modo ao vivo fica ativo ate o usuario esconder
+            // o avatar (tray ou duplo clique).
             if let tauri::WindowEvent::Focused(_focused) = event {
-                if window.label() == "main" {
-                    let minimized = window.is_minimized().unwrap_or(false);
+                if window.label() == "main" && window.is_minimized().unwrap_or(false) {
                     let app = window.app_handle().clone();
                     tauri::async_runtime::spawn(async move {
-                        if let Some(avatar_window) = app.get_webview_window("avatar") {
-                            if minimized {
-                                let _ = avatar_window.show();
-                                let _ = avatar_window.set_focus();
-                            } else {
-                                let _ = avatar_window.hide();
-                            }
-                        }
+                        apply_avatar_visibility(&app, true).await;
                     });
                 }
             }
@@ -3525,6 +3583,13 @@ pub fn run() {
             // System tray
             let show = MenuItemBuilder::with_id("show", "Show / Hide").build(app)?;
             let show_avatar = MenuItemBuilder::with_id("show_avatar", "Mostrar Avatar").build(app)?;
+            let keep_listening = CheckMenuItemBuilder::with_id(
+                "keep_listening",
+                "Continuar ouvindo ao esconder",
+            )
+            .checked(true)
+            .build(app)?;
+            let keep_listening_item = keep_listening.clone();
             let health = MenuItemBuilder::with_id("health", "Health: starting...")
                 .enabled(false)
                 .build(app)?;
@@ -3533,6 +3598,7 @@ pub fn run() {
             let menu = MenuBuilder::new(app)
                 .item(&show)
                 .item(&show_avatar)
+                .item(&keep_listening)
                 .separator()
                 .item(&health)
                 .separator()
@@ -3555,14 +3621,21 @@ pub fn run() {
                         }
                     }
                     "show_avatar" => {
-                        if let Some(window) = app.get_webview_window("avatar") {
-                            if window.is_visible().unwrap_or(false) {
-                                let _ = window.hide();
-                            } else {
-                                let _ = window.show();
-                                let _ = window.set_focus();
-                            }
-                        }
+                        let app = app.clone();
+                        tauri::async_runtime::spawn(async move {
+                            let visible = app
+                                .get_webview_window("avatar")
+                                .map(|w| w.is_visible().unwrap_or(false))
+                                .unwrap_or(false);
+                            apply_avatar_visibility(&app, !visible).await;
+                        });
+                    }
+                    "keep_listening" => {
+                        let keep = keep_listening_item.is_checked().unwrap_or(true);
+                        let app = app.clone();
+                        tauri::async_runtime::spawn(async move {
+                            let _ = set_keep_listening_hidden(app, keep).await;
+                        });
                     }
                     "quit" => {
                         app.exit(0);
@@ -3616,6 +3689,8 @@ pub fn run() {
             fetch_traces,
             fetch_trace,
             toggle_avatar_window,
+            hide_avatar_window,
+            set_keep_listening_hidden,
             set_avatar_active,
             set_avatar_listening,
             set_avatar_position,
@@ -3645,6 +3720,12 @@ pub fn run() {
         .expect("error while building Machina Desktop")
         .run(move |_app, event| {
             if let tauri::RunEvent::ExitRequested { .. } = event {
+                // Ao sair, encerra o modo ao vivo para o microfone nao ficar
+                // aberto sem nenhuma janela.
+                tauri::async_runtime::block_on(async {
+                    post_avatar_flag("live", false).await;
+                    post_avatar_flag("listening", false).await;
+                });
                 let b = backend.clone();
                 tauri::async_runtime::spawn(async move {
                     b.lock().await.stop_all().await;

@@ -688,7 +688,11 @@ class SystemBuilder:
         import json
 
         from openjarvis.mcp.client import MCPClient
-        from openjarvis.mcp.transport import StdioTransport, StreamableHTTPTransport
+        from openjarvis.mcp.transport import (
+            StdioTransport,
+            StreamableHTTPTransport,
+            resolve_stdio_command,
+        )
         from openjarvis.tools.mcp_adapter import MCPToolProvider
 
         cfg = json.loads(server_cfg) if isinstance(server_cfg, str) else server_cfg
@@ -703,7 +707,11 @@ class SystemBuilder:
         if url:
             transport = StreamableHTTPTransport(url=url, token=token)
         elif command:
-            transport = StdioTransport(command=[command] + args)
+            env = cfg.get("env") or None
+            transport = StdioTransport(
+                command=resolve_stdio_command(command, args),
+                env={str(k): str(v) for k, v in env.items()} if env else None,
+            )
         else:
             logger.warning(
                 "MCP server '%s' has neither 'url' nor 'command' — skipping",
