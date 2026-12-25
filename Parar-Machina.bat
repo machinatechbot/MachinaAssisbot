@@ -6,7 +6,7 @@ echo Encerrando todos os processos do Machina...
 rem 1) Processos jarvis (serve, gui)
 powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'cmd.exe' -and $_.CommandLine -match 'jarvis (serve|gui)' } | ForEach-Object { taskkill /PID $_.ProcessId /T /F | Out-Null }"
 
-rem 2) voice_assistant.py (escuta ativa "Ei Machina")
+rem 2) voice_assistant.py (assistente de voz)
 powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'python.exe' -and $_.CommandLine -match 'voice_assistant\.py' } | ForEach-Object { taskkill /PID $_.ProcessId /T /F | Out-Null }"
 
 rem 3) tray_icon.py (icone na bandeja)

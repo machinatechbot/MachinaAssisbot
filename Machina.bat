@@ -5,41 +5,43 @@ title Machina - Assistente Pessoal (Tauri Native)
 rem ================= LIMPEZA AUTOMATICA DE PID ORFAOS =================
 rem Remove arquivos de estado antigos se o processo nao existir mais
 set "CONFIG_DIR=%USERPROFILE%\.openjarvis"
-if exist "%CONFIG_DIR%\server.pid" (
-  for /f "tokens=*" %%A in ('type "%CONFIG_DIR%\server.pid" 2^>nul') do set "OLD_PID=%%A"
-  if defined OLD_PID (
-    tasklist /FI "PID eq %OLD_PID%" 2>nul | findstr /R /C:"%OLD_PID%" >nul
-    if errorlevel 1 (
-      echo [LIMPEZA] Removendo PID orfao %OLD_PID%...
-      del /f /q "%CONFIG_DIR%\server.pid" 2>nul
-      del /f /q "%CONFIG_DIR%\server.json" 2>nul
-      del /f /q "%CONFIG_DIR%\server.lock" 2>nul
-    )
-  )
-)
+if exist "%CONFIG_DIR%\server.pid" for /f "usebackq" %%A in ("%CONFIG_DIR%\server.pid") do call :limpar_pid %%A
 rem ====================================================================
 
 rem ================= CONFIGURACAO =================
-set "RAIZ=C:\OpenJarvis-main"
+rem Pasta deste arquivo; se ele foi copiado para outro lugar, a pasta padrao.
+set "RAIZ=%~dp0"
+set "RAIZ=%RAIZ:~0,-1%"
+if not exist "%RAIZ%\src\openjarvis\server\avatar_state.py" set "RAIZ=C:\OpenJarvis-main"
 set "PORTA=5701"
 set "TAURI_EXE=%RAIZ%\frontend\src-tauri\target\x86_64-pc-windows-gnu\release\machina-desktop.exe"
 set "TAURI_MSI=%RAIZ%\frontend\src-tauri\target\x86_64-pc-windows-gnu\release\bundle\msi\Machina_1.0.1_x64_en-US.msi"
 rem ================================================
 
-rem Uso:  Machina.bat        inicia tudo agora (usa .exe se existe, sen?o .msi)
+rem Uso:  Machina.bat        inicia tudo agora (recompila o app se o codigo mudou)
 rem       Machina.bat auto   espera 20s antes (para inicializacao do Windows)
-rem       Machina.bat build  compila o Tauri antes de iniciar
+rem       Machina.bat build  atualiza as dependencias e recompila antes de iniciar
+rem       Machina.bat config aplica o config.toml do projeto (guarda o anterior em .bak)
+
+rem o uv costuma ficar em %USERPROFILE%\.local\bin
+set "PATH=%PATH%;%USERPROFILE%\.local\bin"
+
+rem O app le %CONFIG_DIR%\config.toml, nao o arquivo do projeto.
+if /i "%~1"=="config" if exist "%CONFIG_DIR%\config.toml" move /y "%CONFIG_DIR%\config.toml" "%CONFIG_DIR%\config.toml.bak" >nul
+if not exist "%CONFIG_DIR%\config.toml" (
+  if not exist "%CONFIG_DIR%" mkdir "%CONFIG_DIR%"
+  copy /y "%RAIZ%\configs\openjarvis\config.toml" "%CONFIG_DIR%\config.toml" >nul
+  echo Configuracao da Machina aplicada.
+)
 
 if /i "%~1"=="build" (
-  echo Compilando Tauri app...
-  cd /d "%RAIZ%\frontend\src-tauri"
-  cargo tauri build
+  rem o .exe aberto e o servidor antigo travariam a atualizacao
+  call "%RAIZ%\Parar-Machina.bat"
+  call :compilar
   if errorlevel 1 (
-    echo [ERRO] Falha ao compilar Tauri
     pause
     exit /b 1
   )
-  echo Build concluido.
   goto :start_all
 )
 
@@ -49,11 +51,8 @@ if /i "%~1"=="auto" (
 )
 
 :start_all
-rem o uv costuma ficar em %USERPROFILE%\.local\bin
-set "PATH=%PATH%;%USERPROFILE%\.local\bin"
-
 if not exist "%RAIZ%\pyproject.toml" (
-  echo [ERRO] Nao encontrei o OpenJarvis em %RAIZ%
+  echo [ERRO] Nao encontrei o Machina em %RAIZ%
   pause
   exit /b 1
 )
@@ -93,8 +92,19 @@ if errorlevel 1 (
 
 rem ---------- 3) App Tauri Nativo (nao Chrome App!) ----------
 echo Verificando app Tauri nativo...
+call :app_desatualizado
+if errorlevel 1 (
+  if /i "%~1"=="auto" (
+    echo [AVISO] O codigo mudou depois da ultima compilacao. Rode: Machina.bat build
+  ) else (
+    echo O codigo mudou depois da ultima compilacao. Recompilando...
+    taskkill /IM machina-desktop.exe /F >nul 2>&1
+    call :compilar
+    if errorlevel 1 echo [AVISO] Abrindo a versao antiga do app.
+  )
+)
 if exist "%TAURI_EXE%" (
-  echo Iniciando Machina (Tauri nativo)...
+  echo Iniciando Machina ^(Tauri nativo^)...
   start "" "%TAURI_EXE%"
 ) else if exist "%TAURI_MSI%" (
   echo [AVISO] .exe nao encontrado, instalando MSI...
@@ -110,12 +120,9 @@ if exist "%TAURI_EXE%" (
   )
 ) else (
   echo [AVISO] App Tauri nao compilado.
-  echo Compilando agora (pode levar alguns minutos na primeira vez)...
-  cd /d "%RAIZ%\frontend\src-tauri"
-  cargo tauri build
+  echo Compilando agora ^(pode levar alguns minutos na primeira vez^)...
+  call :compilar
   if errorlevel 1 (
-    echo [ERRO] Falha ao compilar Tauri.
-    echo Verifique se Rust esta instalado: rustup --version
     pause
     exit /b 1
   )
@@ -128,8 +135,9 @@ if exist "%TAURI_EXE%" (
   )
 )
 
-rem ---------- 4) Ativar modo de escuta ativa em segundo plano ----------
-echo Ativando escuta ativa ("Ei Machina")...
+rem ---------- 4) Assistente de voz ----------
+rem O microfone so abre com o avatar flutuante ligado ou ao apertar Shift+Insert.
+echo Iniciando o assistente de voz...
 powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -WindowStyle Hidden -FilePath '%RAIZ%\.venv\Scripts\python.exe' -ArgumentList 'src\openjarvis\voice_assistant.py' -WorkingDirectory '%RAIZ%'"
 
 rem ---------- 5) System Tray Icon (Machina Assistant) ----------
@@ -143,12 +151,49 @@ echo ==========================================
 echo - Servidor API: http://127.0.0.1:%PORTA%
 echo - App Tauri:    %TAURI_EXE%
 echo - Ollama:       http://127.0.0.1:11434
-echo - Modo voz:     ouvindo "Ei Machina" (Shift+Insert)
+echo - Modo voz:     ligue o avatar flutuante, ou Shift+Insert
 echo - Bandeja:      icone Machina Assistant ativo
-echo - Hotkey global: Ctrl+Space (precisa tauri-plugin-global-shortcut)
 echo.
-echo DICA: Use "Machina.bat build" para recompilar apos mudacoes no frontend.
+echo DICA: Use "Machina.bat build" depois de atualizar o codigo.
 timeout /t 5 >nul
+exit /b 0
+
+rem ---------- sub-rotina: apaga o estado de um servidor que nao existe mais ----------
+:limpar_pid
+tasklist /FI "PID eq %~1" 2>nul | findstr /C:"%~1" >nul && exit /b 0
+echo [LIMPEZA] Removendo PID orfao %~1...
+del /f /q "%CONFIG_DIR%\server.pid" "%CONFIG_DIR%\server.json" "%CONFIG_DIR%\server.lock" 2>nul
+exit /b 0
+
+rem ---------- sub-rotina: 1 se algum fonte do app e mais novo que o .exe ----------
+:app_desatualizado
+if not exist "%TAURI_EXE%" exit /b 0
+powershell -NoProfile -Command "$exe=(Get-Item '%TAURI_EXE%').LastWriteTime; Set-Location '%RAIZ%\frontend'; $novo=Get-ChildItem -Recurse -File src,public,index.html,overlay.html,package-lock.json,src-tauri\src,src-tauri\tauri.conf.json,src-tauri\Cargo.toml -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $exe } | Select-Object -First 1; if ($novo) { exit 1 }; exit 0"
+exit /b %ERRORLEVEL%
+
+rem ---------- sub-rotina: dependencias + compilacao do app ----------
+:compilar
+echo Atualizando as dependencias do Python (inclui a voz)...
+cd /d "%RAIZ%"
+call uv sync --inexact --extra desktop --extra voice --extra gpu-metrics --group desktop-native
+if errorlevel 1 echo [AVISO] Algumas dependencias do Python falharam. A voz pode nao funcionar.
+echo Atualizando as dependencias da interface...
+cd /d "%RAIZ%\frontend"
+call npm install --no-audit --no-fund
+if errorlevel 1 (
+  echo [ERRO] Falha no npm install. Verifique se o Node esta instalado: node --version
+  exit /b 1
+)
+echo Compilando o app Tauri (pode levar varios minutos)...
+cd /d "%RAIZ%\frontend\src-tauri"
+cargo tauri build
+if errorlevel 1 (
+  echo [ERRO] Falha ao compilar. Verifique se o Rust esta instalado: rustup --version
+  exit /b 1
+)
+rem marca o .exe como mais novo que o codigo, mesmo se o cargo nao precisou religar
+powershell -NoProfile -Command "(Get-Item '%TAURI_EXE%').LastWriteTime = Get-Date"
+echo Build concluido.
 exit /b 0
 
 rem ---------- sub-rotina: espera um endereco responder ----------

@@ -1,13 +1,17 @@
-# OpenJarvis configuration — GLM-4.7-Flash eval on 8x A100-80GB
+# Configuração da Machina.
+#
+# O app lê %USERPROFILE%\.openjarvis\config.toml, não este arquivo. O Machina.bat
+# copia este modelo na primeira vez; "Machina.bat config" copia de novo (e guarda
+# o anterior em config.toml.bak).
 
 # ═══════════════════════════════════════════════════════════════
 # PILLAR 1: Intelligence — The Model
 # ═══════════════════════════════════════════════════════════════
 [intelligence]
-default_model = "qwen3.5:7b"       # Middle ground between 4B and 9B
-fallback_model = "qwen3.5:7b"      # Same for fallback
+default_model = "qwen3.5:9b"       # precisa estar instalado: ollama pull qwen3.5:9b
+fallback_model = "qwen3.5:4b"      # mais leve
 provider = "local"                 # Running locally on this machine
-quantization = "none"              # Full precision, qwen3.5:7b is light
+quantization = "none"              # Full precision
 # Generation defaults for eval
 temperature = 0.4                  # Resposta mais natural para assistente de voz
 max_tokens = 1024                # Espaço suficiente para respostas completas
@@ -34,11 +38,11 @@ db_path = "~/.openjarvis/memory.db"
 
 [tools.mcp]
 enabled = true
-# Servidores MCP via npx (Node precisa estar instalado). Ajuste os caminhos
+# Servidores MCP via npx (precisa do Node) e uvx (vem com o uv). Ajuste os caminhos
 # de filesystem para as pastas que a Machina pode ler/escrever.
 servers = '''[
-  {"name": "filesystem", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", "C:/Users/Tiago/Documents"]},
-  {"name": "fetch", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-fetch"]},
+  {"name": "filesystem", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", "~/Documents"]},
+  {"name": "fetch", "command": "uvx", "args": ["mcp-server-fetch"]},
   {"name": "memory", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-memory"]}
 ]'''
 
@@ -118,6 +122,11 @@ steady_state_threshold = 0.05            # Coefficient of variation threshold fo
 [traces]
 enabled = true                            # Record traces for analysis
 db_path = "~/.openjarvis/traces.db"
+
+[speech]
+language = "pt"                           # reconhecimento de fala em português
+tts_backend = "kokoro"
+voice_id = "pf_dora"                      # voz em português; masculinas: pm_alex, pm_santa
 
 [server]
 # Bind to loopback by default so the API is not exposed to the local network.

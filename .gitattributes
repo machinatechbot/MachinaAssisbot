@@ -1,0 +1,2 @@
+# cmd.exe erra rotulos (goto/call) em arquivos com fim de linha LF
+*.bat text eol=crlf
