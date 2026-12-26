@@ -2,7 +2,7 @@
 """Voz da Machina: modo ao vivo (avatar flutuante) e comando único por atalho.
 
 - Avatar flutuante ligado (``live``): o microfone fica aberto e a Machina responde
-  a cada fala, sem palavra de ativação.
+  a cada fala, sem palavra de ativação. Falar por cima interrompe a resposta.
 - Mudo (``muted``): o microfone é fechado, mas o modo ao vivo continua ligado.
 - Avatar desligado: microfone fechado; a Machina atende pelo chat.
 - Shift+Insert: ao vivo, alterna o mudo; fora dele, grava um único comando.
@@ -20,6 +20,7 @@ import threading
 import time
 import wave
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Optional
 
 import numpy as np
@@ -31,6 +32,8 @@ CHUNKS_PER_SECOND = SAMPLE_RATE / CHUNK
 LIVE_SILENCE_SECONDS = 1.2  # pausa que encerra uma fala no modo ao vivo
 MIN_SPEECH_CHUNKS = 4  # ~0,25 s: descarta estalos e cliques
 MAX_UTTERANCE_SECONDS = 30
+PAUSE_SECONDS = 0.35  # respiro entre as frases da resposta
+LEVEL_STEP_MS = 50
 HISTORY_MESSAGES = 40
 MACHINA_API = "http://127.0.0.1:5701"
 SINGLE_INSTANCE_PORT = 5702  # evita dois assistentes respondendo ao mesmo tempo
@@ -39,6 +42,14 @@ VOICE_PROMPT = (
     "do Brasil, em poucas frases, sem markdown, listas ou emojis. O que você "
     "recebe vem de reconhecimento de fala e pode ter palavras trocadas: entenda "
     "pelo sentido. Se não der para entender, pergunte em vez de adivinhar."
+)
+
+# interrupção que só pede silêncio: não vira pergunta
+_STOP = re.compile(
+    r"\W*(ei\W+|ok\W+|machina\W+)*"
+    r"(para|pare|parou|chega|basta|sil[êe]ncio|cala a boca|quieto|pode parar)"
+    r"(\W+(de falar|machina|por favor|a[íi]|já|agora|tá bom|obrigad[oa]))*\W*",
+    re.IGNORECASE,
 )
 
 logger = logging.getLogger("machina.voice")
@@ -125,16 +136,20 @@ def record_utterance(
     threshold: float,
     silence_seconds: float = LIVE_SILENCE_SECONDS,
     max_wait_seconds: Optional[float] = None,
+    started: Optional[list[bytes]] = None,
 ) -> Optional[bytes]:
     """Espera uma fala e devolve o PCM dela; ``None`` se cancelada ou sem fala.
+
+    ``started`` é o começo já ouvido, quando a pessoa interrompeu a resposta.
 
     O limiar acompanha o ruído do ambiente (3x o trecho mais silencioso dos
     últimos segundos), então ventilador ou ar-condicionado não contam como voz.
     """
     recent: deque[float] = deque(maxlen=int(3 * CHUNKS_PER_SECOND))
     preroll: deque[bytes] = deque(maxlen=int(0.5 * CHUNKS_PER_SECOND))
-    frames: list[bytes] = []
-    speech = silence = waited = 0
+    frames = list(started or [])
+    speech = MIN_SPEECH_CHUNKS if started else 0
+    silence = waited = 0
     while keep_going():
         data = read_chunk()
         level = _rms(data)
@@ -193,17 +208,141 @@ def stop_speaking() -> None:
         logger.debug("Não foi possível interromper a fala: %s", exc)
 
 
+class EchoGuard:
+    """Separa a voz da pessoa da voz da Machina que vaza para o microfone.
+
+    Aprende quanto da própria fala volta (quase nada no fone, muito na caixa de
+    som) e só aceita o que estiver bem acima disso.
+    """
+
+    def __init__(self) -> None:
+        self._leak: deque[float] = deque(maxlen=80)
+
+    def is_person(self, level: float, playing: float, floor: float) -> bool:
+        if len(self._leak) >= 10:
+            leak = float(np.median(self._leak))
+            if level > max(floor, 3 * leak * playing):
+                return True
+        if playing > 0.2:
+            self._leak.append(level / playing)
+        return False
+
+    def relearn(self) -> None:
+        self._leak.clear()
+
+
+_echo = EchoGuard()
+
+
+def _is_voice(pcm: bytes) -> bool:
+    """Voz humana, e não tosse, teclado ou batida na mesa."""
+    try:
+        from faster_whisper.vad import VadOptions, get_speech_timestamps
+    except ImportError:
+        return True
+    audio = np.frombuffer(pcm, dtype="int16").astype("float32") / 32768
+    return bool(get_speech_timestamps(audio, VadOptions(min_speech_duration_ms=200)))
+
+
+def hear_over(
+    mic: Any,
+    playing: Callable[[], float],
+    still_playing: Callable[[], bool],
+    threshold: float,
+) -> Optional[list[bytes]]:
+    """O começo da fala de quem interrompeu, ou ``None`` se a frase terminou."""
+    heard: deque[bytes] = deque(maxlen=int(0.9 * CHUNKS_PER_SECOND))
+    levels: deque[float] = deque(maxlen=int(3 * CHUNKS_PER_SECOND))
+    hits: deque[bool] = deque(maxlen=8)
+    while still_playing():
+        if not flags.open_mic:
+            mic.stop()  # mudo no meio da resposta: ela segue, sem ouvir
+            time.sleep(0.05)
+            continue
+        data = bytes(mic.read(CHUNK)[0])
+        level = _rms(data)
+        heard.append(data)
+        levels.append(level)
+        floor = max(threshold, 3 * min(levels))
+        hits.append(_echo.is_person(level, playing(), floor))
+        if sum(hits) >= 5 and _is_voice(b"".join(heard)):
+            return list(heard)
+    return None
+
+
 # ── Fala e transcrição ─────────────────────────────────────────────────────
-def speak_text(text: str) -> None:
-    """Fala com a voz configurada em ``[speech]``."""
+def _play(result: Any, mic: Any) -> Optional[list[bytes]]:
+    """Toca uma frase; devolve o começo da fala de quem interromper."""
+    import sounddevice as sd
+
+    from openjarvis.speech.voice_io import play_wav, speech_levels
+
+    levels: list[float] = []
+    try:
+        levels = speech_levels(result.audio, LEVEL_STEP_MS)
+        _post("speech", {"step_ms": LEVEL_STEP_MS, "levels": levels})
+    except Exception as exc:  # noqa: BLE001 — sem as luzes, a fala segue
+        logger.debug("Sem volume da fala para o avatar: %s", exc)
+    rate = result.sample_rate or 24000
+    if mic is None or not levels:
+        play_wav(result.audio, rate)
+        time.sleep(PAUSE_SECONDS)
+        return None
+    if flags.open_mic:
+        mic.start()
+    play_wav(result.audio, rate, wait=False)
+    begin = time.monotonic()
+    end = begin + len(levels) * LEVEL_STEP_MS / 1000 + PAUSE_SECONDS
+
+    def playing() -> float:
+        now = int((time.monotonic() - begin) * 1000 / LEVEL_STEP_MS)
+        # o som chega ao microfone com atraso: vale o mais alto dos últimos 0,4 s
+        return max(levels[max(0, now - 8) : now + 1], default=0.0)
+
+    heard = hear_over(
+        mic, playing, lambda: flags.live and time.monotonic() < end, _threshold()
+    )
+    if heard is None and flags.live:
+        sd.wait()
+    return heard
+
+
+def _listen_to_interruption(started: list[bytes], mic: Any) -> str:
+    stop_speaking()
+    _post("speech", {"step_ms": LEVEL_STEP_MS, "levels": []})
+    set_avatar_active(False)
+    pcm = record_utterance(
+        lambda: bytes(mic.read(CHUNK)[0]),
+        lambda: flags.open_mic,
+        threshold=_threshold(),
+        started=started,
+    )
+    mic.stop()
+    set_avatar_active(True)
+    return transcribe_audio(_to_wav(pcm)) if pcm else ""
+
+
+def _is_own_voice(said: str, sentence: str) -> bool:
+    """O microfone pegou a própria resposta em vez de uma pessoa."""
+    words = re.findall(r"\w+", said.lower())
+    own = set(re.findall(r"\w+", sentence.lower()))
+    return len(words) >= 3 and sum(w in own for w in words) >= 0.7 * len(words)
+
+
+def speak_text(text: str, mic: Any = None) -> tuple[str, str]:
+    """Fala frase por frase; com ``mic``, para se alguém falar por cima.
+
+    Devolve o que chegou a ser dito e a fala de quem interrompeu (vazia quando
+    ninguém interrompeu ou quando só pediram silêncio).
+    """
     global _tts_cache
+    from openjarvis.cli._voice_chat import _split_for_speech
     from openjarvis.core.config import load_config
     from openjarvis.speech._tts_discovery import (
         default_voice_for,
         get_tts_backend,
         voice_preferences,
     )
-    from openjarvis.speech.voice_io import play_wav, speech_levels
 
     preferred, voice, speed = voice_preferences(load_config())
     if _tts_cache is None:
@@ -213,19 +352,43 @@ def speak_text(text: str) -> None:
             "Ouvi você, mas não há voz instalada para responder. "
             "Rode: uv sync --inexact --extra voice"
         )
-        return
+        return text, ""
     backend_id = getattr(_tts_cache, "backend_id", "")
     if backend_id != preferred:
         voice = default_voice_for(backend_id)
+    sentences = _split_for_speech(text)
+    false_alarms = 0
+    pool = ThreadPoolExecutor(1)  # prepara a próxima frase enquanto fala esta
+
+    def prepare(sentence: str) -> Any:
+        return pool.submit(_tts_cache.synthesize, sentence, voice_id=voice, speed=speed)
+
     try:
-        result = _tts_cache.synthesize(text, voice_id=voice, speed=speed)
-        try:
-            _post("speech", {"step_ms": 50, "levels": speech_levels(result.audio)})
-        except Exception as exc:  # noqa: BLE001 — sem as luzes, a fala segue
-            logger.debug("Sem volume da fala para o avatar: %s", exc)
-        play_wav(result.audio, result.sample_rate or 24000)
+        upcoming = prepare(sentences[0])
+        for i, sentence in enumerate(sentences):
+            result = upcoming.result()
+            if i + 1 < len(sentences):
+                upcoming = prepare(sentences[i + 1])
+            # som alto que engana duas vezes: o resto da resposta segue sem ouvir
+            while started := _play(result, mic if false_alarms < 2 else None):
+                said = _listen_to_interruption(started, mic)
+                if said and not _is_own_voice(said, sentence):
+                    logger.info("Interrompida por: %s", said)
+                    spoken = " ".join(sentences[: i + 1])
+                    return spoken, "" if _STOP.fullmatch(said) else said
+                if not flags.live:
+                    break
+                false_alarms += 1
+                _echo.relearn()
+            if mic is not None and not flags.live:
+                return " ".join(sentences[: i + 1]), ""
     except Exception as exc:  # noqa: BLE001
         report_error(f"Não consegui falar a resposta: {exc}")
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+        if mic is not None:
+            mic.stop()
+    return text, ""
 
 
 def transcribe_audio(wav: bytes) -> str:
@@ -282,29 +445,33 @@ def ask_machina(history: list[dict[str, str]]) -> str:
     return re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL).strip()
 
 
-def handle_utterance(pcm: bytes, history: list[dict[str, str]]) -> None:
+def handle_utterance(
+    pcm: bytes, history: list[dict[str, str]], mic: Any = None
+) -> None:
     """Transcreve, responde e fala. ``history`` é atualizado no lugar."""
     set_avatar_active(True)
     try:
         text = transcribe_audio(_to_wav(pcm))
-        if not text:
-            return
-        logger.info("Você: %s", text)
-        history.append({"role": "user", "content": text})
-        answer = ask_machina(history)
-        if not answer:
-            history.pop()
-            return
-        history.append({"role": "assistant", "content": answer})
-        del history[:-HISTORY_MESSAGES]
-        logger.info("Machina: %s", answer)
-        speak_text(answer)
+        while text:
+            logger.info("Você: %s", text)
+            history.append({"role": "user", "content": text})
+            answer = ask_machina(history)
+            if not answer:
+                history.pop()
+                return
+            logger.info("Machina: %s", answer)
+            spoken, text = speak_text(answer, mic)
+            # só o que a pessoa ouviu: ela pode perguntar do ponto em que cortou
+            history.append({"role": "assistant", "content": spoken})
+            del history[:-HISTORY_MESSAGES]
     finally:
         set_avatar_active(False)
 
 
 def live_session(history: list[dict[str, str]]) -> None:
     """Mantém o microfone aberto até o mudo ou o fim do modo ao vivo."""
+    # carrega o detector de voz agora, para a primeira interrupção não atrasar
+    threading.Thread(target=_is_voice, args=(bytes(2 * CHUNK),), daemon=True).start()
     with _open_mic() as mic:
         set_avatar_listening(True)
         try:
@@ -316,9 +483,9 @@ def live_session(history: list[dict[str, str]]) -> None:
                 )
                 if pcm is None:
                     break
-                mic.stop()  # a Machina não pode ouvir a própria voz
+                mic.stop()  # enquanto pensa, não acumula som
                 set_avatar_listening(False)
-                handle_utterance(pcm, history)
+                handle_utterance(pcm, history, mic)
                 if flags.open_mic:
                     mic.start()
                     set_avatar_listening(True)

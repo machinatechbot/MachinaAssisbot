@@ -158,3 +158,82 @@ def test_voice_uses_the_server_transcription(monkeypatch, status, said):
     assert va.transcribe_audio(b"wav") == said
     assert post.call_args.args[0].endswith("/v1/speech/transcribe")
     assert bool(errors) == (status == 501)
+
+
+class _Mic:
+    """Microfone falso: devolve blocos com o volume pedido."""
+
+    def __init__(self, *levels):
+        self.levels, self.left = list(levels), len(levels)
+
+    def read(self, count):
+        self.left -= 1
+        data = np.full(count, self.levels[-self.left - 1], dtype="int16")
+        return data.tobytes(), False
+
+    def start(self):
+        pass
+
+    stop = start
+
+
+def _hear(monkeypatch, *levels, voice=True):
+    monkeypatch.setattr(va, "_echo", va.EchoGuard())
+    monkeypatch.setattr(va, "_is_voice", lambda pcm: voice)
+    monkeypatch.setattr(va.flags, "live", True)
+    monkeypatch.setattr(va.flags, "muted", False)
+    mic = _Mic(*levels)
+    return va.hear_over(mic, lambda: 1.0, lambda: mic.left > 0, 20)
+
+
+def test_talking_over_is_heard_but_own_echo_and_noises_are_not(monkeypatch):
+    echo = [900, 1100] * 20  # caixa de som: a própria voz volta alta
+    assert _hear(monkeypatch, *echo) is None
+    assert _hear(monkeypatch, *echo, *[5000] * 8)
+    assert _hear(monkeypatch, *echo, 9000, 9000, *echo) is None  # batida na mesa
+    assert _hear(monkeypatch, *[30, 40] * 20, *[600] * 8)  # fone de ouvido
+    assert _hear(monkeypatch, *echo, *[5000] * 8, voice=False) is None
+
+
+def _speak(monkeypatch, interruptions, heard):
+    """Fala três frases; ``interruptions`` diz em quais toques alguém corta."""
+    from types import SimpleNamespace
+
+    played, cuts = [], iter(interruptions)
+    synth = SimpleNamespace(backend_id="x", synthesize=lambda text, **_: text)
+    monkeypatch.setattr(va, "_tts_cache", synth)
+    monkeypatch.setattr(va, "_listen_to_interruption", lambda *_: next(heard))
+    monkeypatch.setattr(va.flags, "live", True)
+
+    def play(result, mic):
+        played.append((result, mic is not None))
+        return [b"x"] if mic and next(cuts, False) else None
+
+    monkeypatch.setattr(va, "_play", play)
+    text = "Esta é a primeira frase. Aqui vem a segunda frase. E esta é a terceira."
+    return va.speak_text(text, _Mic()), [p[0] for p in played], played
+
+
+def test_interruption_stops_and_becomes_the_next_question(monkeypatch):
+    said, played, _ = _speak(monkeypatch, [False, True], iter(["e amanhã?"]))
+    assert said == (
+        "Esta é a primeira frase. Aqui vem a segunda frase.",
+        "e amanhã?",
+    )
+    assert len(played) == 2
+
+
+def test_asking_for_silence_is_not_a_question(monkeypatch):
+    assert _speak(monkeypatch, [True], iter(["Machina, pode parar."]))[0][1] == ""
+    for text in ("Para!", "chega, por favor", "Silêncio."):
+        assert va._STOP.fullmatch(text)
+    for text in ("para a música", "pare o vídeo", "chega de verão?"):
+        assert not va._STOP.fullmatch(text)
+
+
+def test_false_alarm_repeats_the_sentence_and_then_stops_listening(monkeypatch):
+    heard = iter(["", "esta é a primeira frase"])  # ruído e a própria voz
+    (spoken, said), played, calls = _speak(monkeypatch, [True, True, True], heard)
+    assert said == "" and spoken.endswith("terceira.")
+    assert played.count("Esta é a primeira frase.") == 3
+    assert [listening for _, listening in calls] == [True, True, False, False, False]

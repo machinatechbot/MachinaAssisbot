@@ -128,7 +128,7 @@ def speech_levels(audio: bytes, step_ms: int = 50) -> list[float]:
     return [round(float(v / peak), 2) for v in rms] if peak else []
 
 
-def play_wav(audio: bytes, sample_rate: int = 24000) -> None:
+def play_wav(audio: bytes, sample_rate: int = 24000, *, wait: bool = True) -> None:
     """Play raw WAV bytes through the default output device.
 
     If the bytes are a valid WAV file, sample rate is read from the header;
@@ -158,7 +158,8 @@ def play_wav(audio: bytes, sample_rate: int = 24000) -> None:
         sr = sample_rate
 
     sd.play(data, sr)
-    sd.wait()
+    if wait:
+        sd.wait()
 
 
 __all__ = ["play_audio_file", "play_wav", "record_until_silence"]
