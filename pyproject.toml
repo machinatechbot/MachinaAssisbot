@@ -52,7 +52,6 @@ dependencies = [
     # IANA time-zone fallback for Windows and minimal container images.
     "tzdata>=2025.3",
     "websockets>=15.0.1",
-    "pystray>=0.19.5",
     "pillow>=13.0.0",
 ]
 

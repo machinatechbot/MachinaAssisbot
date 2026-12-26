@@ -9,16 +9,13 @@ powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $
 rem 2) voice_assistant.py (assistente de voz)
 powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'python.exe' -and $_.CommandLine -match 'voice_assistant\.py' } | ForEach-Object { taskkill /PID $_.ProcessId /T /F | Out-Null }"
 
-rem 3) tray_icon.py (icone na bandeja)
-powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'python.exe' -and $_.CommandLine -match 'tray_icon\.py' } | ForEach-Object { taskkill /PID $_.ProcessId /T /F | Out-Null }"
-
-rem 4) Processos uv relacionados ao Machina
+rem 3) Processos uv relacionados ao Machina
 powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'uv.exe' -and $_.CommandLine -match 'jarvis' } | ForEach-Object { taskkill /PID $_.ProcessId /T /F | Out-Null }"
 
-rem 5) Chrome App "Machina" (somente janela app --app=...5701; nao mata outras abas Chrome)
+rem 4) Chrome App "Machina" (somente janela app --app=...5701; nao mata outras abas Chrome)
 powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'chrome.exe' -and $_.CommandLine -match '--app=.*(127\.0\.0\.1|localhost):5701' } | ForEach-Object { taskkill /PID $_.ProcessId /T /F | Out-Null }"
 
-rem 6) App Tauri nativo (machina-desktop.exe)
+rem 5) App Tauri nativo (machina-desktop.exe)
 powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'machina-desktop.exe' } | ForEach-Object { taskkill /PID $_.ProcessId /T /F | Out-Null }"
 
 echo.

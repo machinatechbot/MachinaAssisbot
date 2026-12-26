@@ -17,10 +17,9 @@ the buffer fell back to RAM.
 
 ### Added
 
-**Desktop tray icon & voice assistant** — new modules `tray_icon.py`,
-`voice_assistant.py`, and `avatar_state.py` provide a system-tray status
-indicator, hot-key voice toggle, and avatar visibility control for the
-Machina desktop experience.
+**Voice assistant** — new modules `voice_assistant.py` and
+`avatar_state.py` provide a hot-key voice toggle and avatar visibility control
+for the Machina desktop experience.
 
 ### Changed
 

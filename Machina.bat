@@ -146,10 +146,6 @@ rem O microfone so abre com o avatar flutuante ligado ou ao apertar Shift+Insert
 echo Iniciando o assistente de voz...
 powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -WindowStyle Hidden -FilePath '%RAIZ%\.venv\Scripts\python.exe' -ArgumentList 'src\openjarvis\voice_assistant.py' -WorkingDirectory '%RAIZ%'"
 
-rem ---------- 5) System Tray Icon (Machina Assistant) ----------
-echo Iniciando icone na bandeja (Machina Assistant)...
-powershell -NoProfile -WindowStyle Hidden -Command "if (-not (Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'python.exe' -and $_.CommandLine -match 'tray_icon\.py' })) { Start-Process -WindowStyle Hidden -FilePath '%RAIZ%\.venv\Scripts\python.exe' -ArgumentList 'src\openjarvis\tray_icon.py' -WorkingDirectory '%RAIZ%' }"
-
 echo.
 echo ==========================================
 echo Pronto! O Machina esta rodando NATIVO (Tauri)
@@ -158,7 +154,6 @@ echo - Servidor API: http://127.0.0.1:%PORTA%
 echo - App Tauri:    %TAURI_EXE%
 echo - Ollama:       http://127.0.0.1:11434
 echo - Modo voz:     ligue o avatar flutuante, ou Shift+Insert
-echo - Bandeja:      icone Machina Assistant ativo
 echo.
 echo DICA: Use "Machina.bat build" depois de atualizar o codigo.
 timeout /t 5 >nul
