@@ -41,7 +41,8 @@ VOICE_PROMPT = (
     "Você é o Machina e está conversando por voz. Responda em português "
     "do Brasil, em poucas frases, sem markdown, listas ou emojis. O que você "
     "recebe vem de reconhecimento de fala e pode ter palavras trocadas: entenda "
-    "pelo sentido. Se não der para entender, pergunte em vez de adivinhar."
+    "pelo sentido. Se não der para entender, pergunte em vez de adivinhar. As "
+    "mensagens mais antigas podem ser de conversas de outros dias."
 )
 
 # interrupção que só pede silêncio: não vira pergunta
@@ -425,6 +426,39 @@ def _server_model() -> str:
     return load_config().intelligence.default_model
 
 
+def load_history(history: list[dict[str, str]]) -> None:
+    """Retoma as últimas mensagens salvas, inclusive de antes de desligar."""
+    try:
+        resp = requests.get(
+            f"{MACHINA_API}/v1/live-chat",
+            params={"last": HISTORY_MESSAGES},
+            headers=_headers(),
+            timeout=5,
+        )
+        resp.raise_for_status()
+        saved = resp.json()["messages"]
+        history[:] = [{"role": m["role"], "content": m["content"]} for m in saved]
+    except (requests.RequestException, ValueError, LookupError) as exc:
+        logger.warning("Sem as conversas salvas: %s", exc)
+
+
+def save_turn(question: str, answer: str) -> None:
+    now = int(time.time() * 1000)
+    turn = [
+        {"role": "user", "content": question, "timestamp": now},
+        {"role": "assistant", "content": answer, "timestamp": now + 1},
+    ]
+    try:
+        requests.post(
+            f"{MACHINA_API}/v1/live-chat",
+            json={"messages": turn},
+            headers=_headers(),
+            timeout=5,
+        ).raise_for_status()
+    except requests.RequestException as exc:
+        report_error(f"Não consegui salvar a conversa: {exc}")
+
+
 def ask_machina(history: list[dict[str, str]]) -> str:
     try:
         resp = requests.post(
@@ -452,6 +486,7 @@ def handle_utterance(
     set_avatar_active(True)
     try:
         text = transcribe_audio(_to_wav(pcm))
+        load_history(history)
         while text:
             logger.info("Você: %s", text)
             history.append({"role": "user", "content": text})
@@ -460,7 +495,9 @@ def handle_utterance(
                 history.pop()
                 return
             logger.info("Machina: %s", answer)
+            question = text
             spoken, text = speak_text(answer, mic)
+            save_turn(question, spoken)
             # só o que a pessoa ouviu: ela pode perguntar do ponto em que cortou
             history.append({"role": "assistant", "content": spoken})
             del history[:-HISTORY_MESSAGES]
@@ -536,8 +573,6 @@ def main_loop() -> None:
                 report_error(f"Não consegui abrir o microfone: {exc}")
                 time.sleep(3)
         else:
-            if not flags.live:
-                history.clear()
             time.sleep(0.2)
 
 

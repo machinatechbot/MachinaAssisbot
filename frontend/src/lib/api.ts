@@ -395,6 +395,8 @@ export interface AvatarState {
   speech?: ServerSpeech | null;
   /** Pedido por voz ou chat para mostrar notícias; `seq` muda a cada um (count 0 fecha). */
   news?: { seq: number; count: number; topic: string };
+  /** Muda a cada mensagem das conversas ao vivo. */
+  live_chat?: number;
   /** Muda quando o assistente pede para apagar e-mails. */
   mail_delete?: number;
   /** Guardando algo na memória agora. */

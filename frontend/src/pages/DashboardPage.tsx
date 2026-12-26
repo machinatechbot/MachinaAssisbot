@@ -16,6 +16,7 @@ import {
   type AvatarState,
 } from '../lib/api';
 import { fetchMail, fetchPendingDelete, type MailFeed, type MailRow } from '../lib/mail';
+import { liveMessages, syncLiveChat } from '../lib/liveChat';
 import { useAppStore } from '../lib/store';
 import {
   fetchCandles,
@@ -116,6 +117,23 @@ export function DashboardPage() {
       })
       .catch((e: Error) => toast.error(e.message));
   }, [asked]);
+
+  // conversas ao vivo: o CHAT e a voz enxergam as mesmas mensagens
+  const mergeLive = useAppStore((state) => state.mergeLiveMessages);
+  const streaming = useAppStore((state) => state.streamState.isStreaming);
+  const sent = useRef(new Set<string>());
+  const revision = voice?.live_chat;
+  const unsent = streaming ? 0 : liveMessages(conversations).filter((m) => !sent.current.has(m.id)).length;
+  useEffect(() => {
+    if (revision === undefined || streaming) return; // no meio de uma resposta, espera
+    const fresh = liveMessages(useAppStore.getState().conversations).filter((m) => !sent.current.has(m.id));
+    syncLiveChat(fresh)
+      .then((all) => {
+        for (const m of [...fresh, ...all]) sent.current.add(m.id);
+        if (!useAppStore.getState().streamState.isStreaming) mergeLive(all);
+      })
+      .catch(() => {}); // tenta de novo na próxima mudança
+  }, [revision, streaming, unsent, mergeLive]);
 
   // o assistente pediu para apagar e-mails: quem decide é a pessoa, aqui
   const deleteAsked = voice?.mail_delete;

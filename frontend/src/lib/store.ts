@@ -1,3 +1,4 @@
+import { deleteLiveChat, LIVE_PREFIX, type LiveMessage } from './liveChat';
 import { create } from 'zustand';
 import type {
   Conversation,
@@ -177,6 +178,8 @@ interface AppState {
   // Actions: conversations
   loadConversations: () => void;
   importOverlayConversation: () => Promise<void>;
+  /** Traz para o CHAT o que foi dito no modo ao vivo. */
+  mergeLiveMessages: (live: LiveMessage[]) => void;
   createConversation: (model?: string) => string;
   selectConversation: (id: string) => void;
   deleteConversation: (id: string) => void;
@@ -327,6 +330,33 @@ export const useAppStore = create<AppState>((set, get) => {
       }
     },
 
+    mergeLiveMessages: (live: LiveMessage[]) => {
+      const store = loadConversations();
+      let changed = false;
+      for (const { chat, ...message } of live) {
+        const day = chat.slice(LIVE_PREFIX.length).split('-').reverse();
+        const conv = (store.conversations[chat] ??= {
+          id: chat,
+          title: `Ao vivo · ${day[0]}/${day[1]}`,
+          createdAt: message.timestamp,
+          updatedAt: message.timestamp,
+          model: get().selectedModel || 'default',
+          messages: [],
+        });
+        if (conv.messages.some((m) => m.id === message.id)) continue;
+        conv.messages.push(message);
+        conv.messages.sort((a, b) => a.timestamp - b.timestamp);
+        conv.updatedAt = Math.max(conv.updatedAt, message.timestamp);
+        changed = true;
+      }
+      if (!changed) return;
+      saveConversations(store);
+      set({
+        conversations: Object.values(store.conversations).sort((a, b) => b.updatedAt - a.updatedAt),
+        messages: get().activeId ? [...(store.conversations[get().activeId as string]?.messages ?? [])] : [],
+      });
+    },
+
     createConversation: (model?: string) => {
       const store = loadConversations();
       const conv: Conversation = {
@@ -364,6 +394,7 @@ export const useAppStore = create<AppState>((set, get) => {
     deleteConversation: (id: string) => {
       const streamState = get().streamState;
       if (streamState.isStreaming && streamState.conversationId === id) return;
+      if (id.startsWith(LIVE_PREFIX)) void deleteLiveChat(id).catch(() => {});
 
       const store = loadConversations();
       delete store.conversations[id];

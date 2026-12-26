@@ -471,6 +471,7 @@ async def get_trace(trace_id: str, request: Request):
 
 telemetry_router = APIRouter(prefix="/v1/telemetry", tags=["telemetry"])
 
+from openjarvis.server import live_chat  # noqa: E402
 from openjarvis.server.mail import mail_router  # noqa: E402
 from openjarvis.server.system_routes import system_router  # noqa: E402
 from openjarvis.server.world import world_router  # noqa: E402
@@ -1388,6 +1389,7 @@ def get_avatar_state_endpoint(request: Request):
         state["voice_error"] = voice_process.crash_reason()
     memory = getattr(request.app.state, "memory_service", None)
     state["memorizing"] = memory is not None and memory.is_busy
+    state["live_chat"] = live_chat.revision()
     return state
 
 
@@ -1406,6 +1408,7 @@ def include_all_routes(app) -> None:
     app.include_router(system_router)
     app.include_router(world_router)
     app.include_router(mail_router)
+    app.include_router(live_chat.live_chat_router)
     app.include_router(skills_router)
     app.include_router(sessions_router)
     app.include_router(budget_router)

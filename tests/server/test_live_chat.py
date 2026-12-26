@@ -1,0 +1,71 @@
+"""Conversa ao vivo salva: desligar não apaga, e o CHAT enxerga o mesmo."""
+
+from __future__ import annotations
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from openjarvis import voice_assistant as va
+from openjarvis.server import live_chat
+
+
+@pytest.fixture
+def client(monkeypatch, tmp_path):
+    monkeypatch.setattr(live_chat, "get_config_dir", lambda: tmp_path)
+    app = FastAPI()
+    app.include_router(live_chat.live_chat_router)
+    test_client = TestClient(app, base_url="http://127.0.0.1:5701")
+    # a voz fala com este servidor de teste
+    monkeypatch.setattr(va.requests, "get", test_client.get)
+    monkeypatch.setattr(va.requests, "post", test_client.post)
+    return test_client
+
+
+def _msg(id_, content, timestamp, day="2026-12-25", role="user"):
+    chat = f"ao-vivo-{day}"
+    return dict(id=id_, content=content, timestamp=timestamp, chat=chat, role=role)
+
+
+def test_voice_remembers_after_being_turned_off(client):
+    va.save_turn("meu cachorro se chama Bento", "Que nome bonito!")
+    history = []  # processo novo, sem nada na memória
+    va.load_history(history)
+    assert history == [
+        {"role": "user", "content": "meu cachorro se chama Bento"},
+        {"role": "assistant", "content": "Que nome bonito!"},
+    ]
+
+
+def test_what_is_typed_in_chat_reaches_the_voice_once(client):
+    va.save_turn("oi", "olá")
+    before = live_chat.revision()
+    typed = {"messages": [_msg("t1", "escrevi isto", 1)]}
+    for _ in range(2):
+        body = client.post("/v1/live-chat", json=typed).json()["messages"]
+    assert [m["content"] for m in body] == ["escrevi isto", "oi", "olá"]
+    assert live_chat.revision() == before + 1
+
+
+def test_voice_gets_only_the_last_messages(client):
+    rows = [_msg(str(i), str(i), i) for i in range(60)]
+    client.post("/v1/live-chat", json={"messages": rows})
+    history = []
+    va.load_history(history)
+    assert [history[0]["content"], len(history)] == ["20", va.HISTORY_MESSAGES]
+
+
+def test_delete_forgets_only_that_day(client):
+    rows = [_msg("a", "ontem", 1), _msg("b", "hoje", 2, "2026-12-26")]
+    client.post("/v1/live-chat", json={"messages": rows})
+    client.delete("/v1/live-chat/ao-vivo-2026-12-25")
+    left = client.get("/v1/live-chat").json()["messages"]
+    assert [m["content"] for m in left] == ["hoje"]
+
+
+def test_other_sites_cannot_read_it_and_bad_file_is_kept(client, tmp_path):
+    bad = client.get("/v1/live-chat", headers={"host": "site.ruim.com"})
+    assert bad.status_code == 403
+    (tmp_path / "live_chat.json").write_text("{quebrado")
+    assert client.get("/v1/live-chat").json() == {"messages": []}
+    assert (tmp_path / "live_chat.bak").read_text() == "{quebrado"
