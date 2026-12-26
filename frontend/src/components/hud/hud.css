@@ -158,7 +158,15 @@
 
 /* mail */
 .mhud .mail{display:flex;flex-direction:column;font:500 .95em var(--mono);gap:.1rem;max-height:11rem;overflow:auto}
-.mhud .mail .m{display:grid;grid-template-columns:1.2em 9em 1fr auto;gap:.6rem;align-items:center;padding:.28rem 0;border-bottom:1px dashed rgba(63,214,255,.15)}
+.mhud .mail .m{display:grid;grid-template-columns:1.2em 9em 1fr auto;gap:.6rem;align-items:center;width:100%;padding:.28rem 0;font:inherit;text-align:left;background:none;border:0;border-bottom:1px dashed rgba(63,214,255,.15);cursor:pointer}
+.mhud .mail .m:hover{background:rgba(63,214,255,.12)}
+.mhud .mail .m:focus-visible{outline:2px solid var(--amber);outline-offset:-2px}
+.mhud .mail .m.new .s{font-weight:700}
+.mhud .mail .m.new svg{color:var(--amber)}
+.mhud .mail .mnote{margin:.3rem 0;color:var(--dim)}
+.mhud .mail .mnote.bad{color:var(--amber)}
+.mhud .mail .chip{align-self:flex-start;cursor:pointer}
+.mhud #mailN{margin-left:.8rem;color:var(--amber);font:600 .8em var(--mono)}
 .mhud .mail .m svg{width:1em;height:1em;color:var(--cyan)}
 .mhud .mail .m .s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
 .mhud .mail .m .f{color:var(--cyan);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

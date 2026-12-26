@@ -6,6 +6,7 @@ import { startHud, type HudAction, type HudHandle, type HudTelemetry, type HudWo
 import { getTtsLevel } from '../../lib/ttsLevel';
 import { getServerSpeechLevel } from '../../lib/serverSpeech';
 import type { AvatarState } from '../../lib/api';
+import type { MailFeed } from '../../lib/mail';
 import { useTtsStore } from '../../lib/tts';
 import { useAppStore } from '../../lib/store';
 
@@ -14,6 +15,7 @@ export type { HudAction } from './hudEngine';
 interface MachinaHudProps {
   telemetry?: HudTelemetry;
   world: HudWorld;
+  mail?: MailFeed;
   /** Estado do modo ao vivo, vindo do servidor. */
   voice?: AvatarState;
   /** Servidor do Machina alcançável. */
@@ -21,13 +23,14 @@ interface MachinaHudProps {
   onAction: (action: HudAction) => void;
   onNews: (id: string) => void;
   onAsset: (id: string) => void;
+  onMail: (account: string, uid: number) => void;
 }
 
 /**
  * Dashboard HUD da Machina. A marcação é estática (HUD_MARKUP) e o motor
  * (hudEngine) desenha canvas e telemetria; o avatar 3D central é o do projeto.
  */
-export function MachinaHud({ telemetry, world, voice, connected = false, ...events }: MachinaHudProps) {
+export function MachinaHud({ telemetry, world, mail, voice, connected = false, ...events }: MachinaHudProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<HudHandle | null>(null);
   const eventsRef = useRef(events);
@@ -44,6 +47,7 @@ export function MachinaHud({ telemetry, world, voice, connected = false, ...even
       onAction: (a) => eventsRef.current.onAction(a),
       onNews: (id) => eventsRef.current.onNews(id),
       onAsset: (id) => eventsRef.current.onAsset(id),
+      onMail: (account, uid) => eventsRef.current.onMail(account, uid),
       getLevel: () => getTtsLevel() ?? getServerSpeechLevel(),
     });
     handleRef.current = handle;
@@ -76,6 +80,10 @@ export function MachinaHud({ telemetry, world, voice, connected = false, ...even
   useEffect(() => {
     handleRef.current?.setWorld(world);
   }, [world]);
+
+  useEffect(() => {
+    handleRef.current?.setMail(mail);
+  }, [mail]);
 
   return <div ref={rootRef} className="mhud" />;
 }

@@ -5,6 +5,7 @@ import type { HudTelemetry } from '../components/hud/hudEngine';
 import { WindowHost, type HudWindowId } from '../components/hud/WindowHost';
 import { NewsLayer } from '../components/hud/NewsLayer';
 import { TopicsDialog } from '../components/hud/TopicsDialog';
+import { MailAccountsDialog, MailMessageDialog } from '../components/hud/MailDialogs';
 import {
   checkHealth,
   fetchAvatarState,
@@ -14,6 +15,7 @@ import {
   setLiveMode,
   type AvatarState,
 } from '../lib/api';
+import { fetchMail, type MailFeed, type MailRow } from '../lib/mail';
 import { useAppStore } from '../lib/store';
 import {
   fetchCandles,
@@ -82,6 +84,9 @@ export function DashboardPage() {
   const [chart] = usePolled(loadChart, 120_000, { asset: '', candles: [] as Candle[] });
   const [shown, setShown] = useState<{ items: NewsItem[]; request: number }>({ items: [], request: 0 });
   const [choosing, setChoosing] = useState(false);
+  const [mail, setMail] = usePolled<MailFeed | undefined>(fetchMail, 60_000, undefined);
+  const [mailAccounts, setMailAccounts] = useState(false);
+  const [reading, setReading] = useState<MailRow>();
 
   const world = useMemo(
     // enquanto o gráfico novo não chega, não mostra o do ativo anterior
@@ -209,6 +214,10 @@ export function DashboardPage() {
       else toast.error('As notícias ainda não chegaram.');
       return;
     }
+    if (action === 'mail') {
+      setMailAccounts(true);
+      return;
+    }
     if (action === 'topics') {
       setChoosing(true);
       return;
@@ -217,21 +226,39 @@ export function DashboardPage() {
   };
 
   const closeWindow = useCallback(() => setOpenWindow(null), []);
+  const closeAccounts = useCallback(() => setMailAccounts(false), []);
+  const closeMessage = useCallback(() => setReading(undefined), []);
 
   return (
     <div style={{ height: '100%', width: '100%' }}>
       <MachinaHud
         telemetry={telemetry}
         world={world}
+        mail={mail}
         voice={voice}
         connected={connected}
         onAction={handleAction}
         onNews={openLight}
         onAsset={setAsset}
+        onMail={(account, uid) => setReading(mail?.messages.find((m) => m.account === account && m.uid === uid))}
       />
       <NewsLayer {...shown} onChange={(items) => setShown((s) => ({ ...s, items }))} />
       {choosing && (
         <TopicsDialog topics={feed.topics} trending={feed.trending} onSave={changeTopics} onClose={() => setChoosing(false)} />
+      )}
+      {mailAccounts && (
+        <MailAccountsDialog
+          accounts={mail?.accounts ?? []}
+          onChange={async () => setMail(await fetchMail())}
+          onClose={closeAccounts}
+        />
+      )}
+      {reading && (
+        <MailMessageDialog
+          row={reading}
+          account={mail?.accounts.find((a) => a.id === reading.account)?.email ?? ''}
+          onClose={closeMessage}
+        />
       )}
       <WindowHost open={openWindow} onSelect={setOpenWindow} onClose={closeWindow} />
     </div>

@@ -24,7 +24,12 @@ _DEFAULT_CREDENTIALS_PATH = str(DEFAULT_CONFIG_DIR / "connectors" / "imap.json")
 _PROVIDER_HOSTS = {
     "gmail.com": "imap.gmail.com",
     "googlemail.com": "imap.gmail.com",
+    "yahoo.com.br": "imap.mail.yahoo.com",
+    "ymail.com": "imap.mail.yahoo.com",
     "outlook.com": "outlook.office365.com",
+    "outlook.com.br": "outlook.office365.com",
+    "hotmail.com.br": "outlook.office365.com",
+    "msn.com": "outlook.office365.com",
     "hotmail.com": "outlook.office365.com",
     "live.com": "outlook.office365.com",
     "icloud.com": "imap.mail.me.com",
@@ -230,7 +235,8 @@ class IMAPConnector(GmailIMAPConnector):
         normalized_host, addresses = validate_imap_endpoint(host, port)
         tls_context = ssl.create_default_context()
         last_error: Exception | None = None
-        for address in addresses:
+        # IPv4 primeiro: com IPv6 sem rota, a conexão espera antes de desistir
+        for address in sorted(addresses, key=lambda a: ":" in a):
             try:
                 if security == _SECURITY_TLS:
                     return _PinnedIMAP4SSL(

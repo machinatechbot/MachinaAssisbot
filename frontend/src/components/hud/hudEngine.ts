@@ -6,9 +6,10 @@
 // caminho quente (60 fps).
 import { createMachinaAvatar, type MachinaAvatarHandle } from '../../lib/machinaAvatar';
 
+import type { MailFeed } from '../../lib/mail';
 import type { Candle, NewsItem, Quote } from '../../lib/world';
 
-export type HudAction = 'live' | 'mute' | 'voice' | 'text' | 'repair' | 'apps' | 'settings' | 'news' | 'topics';
+export type HudAction = 'live' | 'mute' | 'voice' | 'text' | 'repair' | 'apps' | 'settings' | 'news' | 'topics' | 'mail';
 
 /** Notícias do globo e painel de mercado. */
 export interface HudWorld {
@@ -57,6 +58,8 @@ export interface HudOptions {
   onNews: (id: string) => void;
   /** Clique num ativo do painel de mercado. */
   onAsset: (id: string) => void;
+  /** Clique numa mensagem da caixa de entrada. */
+  onMail: (account: string, uid: number) => void;
   /** Amplitude (0..1) do áudio do TTS em reprodução; null se não houver analisador. */
   getLevel: () => number | null;
 }
@@ -65,6 +68,8 @@ export interface HudHandle {
   setState: (patch: Partial<HudState>) => void;
   setTelemetry: (telemetry: HudTelemetry) => void;
   setWorld: (world: HudWorld) => void;
+  /** Caixa de entrada; undefined enquanto a primeira busca não termina. */
+  setMail: (mail?: MailFeed) => void;
   dispose: () => void;
 }
 
@@ -78,21 +83,12 @@ const pad = (n: number, l = 2) => String(n).padStart(l, '0');
 const fmt = (n: number) => Math.round(n).toLocaleString('pt-BR');
 
 interface Dados {
-  mail: Row<[string, string, string]>[];
   events: Row<[string, string]>[];
   evDays: number[];
 }
 
 function dadosIniciais(): Dados {
   return {
-    mail: [
-      ['machina_command', 'Instalar patch de segurança do sistema', '01:25'],
-      ['sys_monitor', 'Calibração do sistema concluída', '01:35'],
-      ['ai_updates', 'Novo modelo local disponível', '16:45'],
-      ['security', 'Nível de acesso e segurança atualizado', '03:15'],
-      ['scheduler', 'Backup semanal agendado', '02:15'],
-      ['maintenance', 'Rotina de manutenção concluída', '07:40'],
-    ],
     events: [
       ['09:00', 'Standup do projeto'],
       ['11:30', 'Revisão de código'],
@@ -362,10 +358,31 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
     const share = tel.totalTokens && tel.outputTokens != null ? (tel.outputTokens / tel.totalTokens) * 100 : null;
     txt('#tEff', share == null ? '—' : Math.round(share) + '%');
     $('#ring')?.style.setProperty('--p', String(share ?? 0));
-    $('#mail').innerHTML = D.mail
-      .map(([f, s, t2]) => `<div class="m"><svg><use href="#ic-mail"/></svg><span class="f">${f.toUpperCase()}</span><span class="s">${s}</span><span class="t">${t2}</span></div>`)
-      .join('');
     $('#evL').innerHTML = D.events.map(([t2, s]) => `<div><b>${t2}</b><span>${s}</span></div>`).join('');
+  }
+  /** Remetente e assunto vêm de estranhos: tudo passa por esc(). */
+  function mailPanel(mail?: MailFeed) {
+    const today = new Date().toDateString();
+    const rows = (mail?.messages ?? []).map((m) => {
+      const when = new Date(m.date * 1000);
+      const time =
+        when.toDateString() === today
+          ? when.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+          : when.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+      const box = mail?.accounts.find((a) => a.id === m.account)?.email ?? '';
+      return `<button type="button" class="m${m.unread ? ' new' : ''}" data-account="${esc(m.account)}" data-uid="${m.uid}" title="${esc(`${m.unread ? 'Não lida · ' : ''}${m.address} → ${box}`)}"><svg aria-hidden="true"><use href="#ic-mail"/></svg><span class="f">${esc(m.from)}</span><span class="s">${esc(m.subject)}</span><span class="t">${time}</span></button>`;
+    });
+    const failed = (mail?.accounts ?? [])
+      .filter((a) => a.error)
+      .map((a) => `<p class="mnote bad">${esc(a.email)}: ${esc(a.error)}</p>`);
+    let empty = '';
+    if (!mail) empty = '<p class="mnote">Buscando e-mails…</p>';
+    else if (!mail.accounts.length)
+      empty = '<p class="mnote">Nenhuma conta conectada.</p><button type="button" class="chip gold" data-act="mail">CONECTAR E-MAIL</button>';
+    else if (!rows.length && !failed.length) empty = '<p class="mnote">A caixa de entrada está vazia.</p>';
+    $('#mail').innerHTML = failed.join('') + rows.join('') + empty;
+    const unread = (mail?.accounts ?? []).reduce((n, a) => n + a.unread, 0);
+    txt('#mailN', unread ? `${fmt(unread)} NÃO LIDA${unread > 1 ? 'S' : ''}` : '');
   }
   function calendar() {
     const n = new Date();
@@ -734,9 +751,10 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
       opts.onAction(btn.dataset.act as HudAction);
       return;
     }
-    const pick = target?.closest<HTMLElement>('[data-news],[data-asset]');
+    const pick = target?.closest<HTMLElement>('[data-news],[data-asset],[data-uid]');
     if (pick?.dataset.news) opts.onNews(pick.dataset.news);
     if (pick?.dataset.asset) opts.onAsset(pick.dataset.asset);
+    if (pick?.dataset.uid) opts.onMail(pick.dataset.account ?? '', Number(pick.dataset.uid));
     if (target?.id === 'globe') {
       const id = lightAt(e as MouseEvent);
       if (id) opts.onNews(id);
@@ -759,6 +777,7 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
   // ---------- init ----------
   encCode();
   calendar();
+  mailPanel();
   clock();
   render();
   axis();
@@ -791,6 +810,7 @@ export function startHud(root: HTMLElement, opts: HudOptions): HudHandle {
       world = next;
       worldPanels();
     },
+    setMail: mailPanel,
     dispose() {
       disposed = true;
       cancelAnimationFrame(raf);

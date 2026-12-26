@@ -111,7 +111,7 @@ export const HUD_MARKUP = String.raw`<svg xmlns="http://www.w3.org/2000/svg" wid
   <section class="panel" id="pCal"><h2>CALENDAR &amp; SCHEDULE // IMPORTANT EVENTS<span class="chip">DEMO</span></h2>
    <div class="pb"><div class="cal"><div class="g" id="calG"></div><div class="ev-l" id="evL"></div></div></div>
   </section>
-  <section class="panel" id="pMail"><h2>EMAIL INBOX // COMMUNICATIONS<span class="chip">DEMO</span><svg class="ico-s" style="margin-left:0"><use href="#ic-mail"/></svg></h2>
+  <section class="panel" id="pMail"><h2>EMAIL INBOX // COMMUNICATIONS<small id="mailN"></small><span class="acts"><button class="chip" type="button" data-act="mail">CONTAS</button></span></h2>
    <div class="pb"><div class="mail" id="mail"></div></div>
   </section>
  </div>
