@@ -467,6 +467,7 @@ def ask_machina(history: list[dict[str, str]]) -> str:
                 "model": _server_model(),
                 "messages": [{"role": "system", "content": VOICE_PROMPT}, *history],
                 "stream": False,
+                "ask_memory": False,  # o ao vivo memoriza sozinho (live_chat.py)
             },
             headers=_headers(),
             timeout=180,

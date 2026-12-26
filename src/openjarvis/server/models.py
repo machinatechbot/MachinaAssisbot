@@ -29,6 +29,7 @@ class ChatCompletionRequest(BaseModel):
     stream: bool = False
     tools: Optional[List[Dict[str, Any]]] = None
     think: Optional[bool] = None
+    ask_memory: bool = True  # pode encerrar pedindo licença para memorizar
 
 
 # ---------------------------------------------------------------------------

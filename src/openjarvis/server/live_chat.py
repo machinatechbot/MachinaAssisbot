@@ -2,6 +2,9 @@
 
 A voz e o CHAT leem e escrevem aqui: desligar o ao vivo não apaga nada, e o que
 for escrito no CHAT nessas conversas também é lembrado pela voz.
+
+A voz só relê as últimas mensagens; antes que saiam desse alcance, a memória
+permanente guarda os pontos importantes delas.
 """
 
 from __future__ import annotations
@@ -14,7 +17,7 @@ import uuid
 from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
 from openjarvis.core.paths import get_config_dir
@@ -24,6 +27,8 @@ from openjarvis.server.mail import _local_only
 logger = logging.getLogger(__name__)
 
 PREFIX = "ao-vivo-"
+MEMORIZE_EVERY = 40  # igual ao que a voz relê: nada se perde no intervalo
+_CHUNK_CHARS = 8000
 _KEEP = 2000  # as mais antigas saem daqui, mas ficam no CHAT
 
 _lock = threading.Lock()
@@ -82,8 +87,26 @@ def get_messages(last: int = 0):
         return {"messages": _load()[-last:]}
 
 
+def _memorize(messages: list[dict], service) -> None:
+    """Entrega à memória as mensagens novas, quando já são muitas."""
+    new = [m for m in messages if not m.get("memorized")]
+    if service is None or len(new) < MEMORIZE_EVERY:
+        return
+    # só o que a pessoa disse: a resposta pode repetir um e-mail de estranhos
+    lines = [
+        f"[{m['chat'].removeprefix(PREFIX)}] {m['content']}"
+        for m in new
+        if m["role"] == "user"
+    ]
+    text = "\n".join(lines)
+    parts = [text[i : i + _CHUNK_CHARS] for i in range(0, len(text), _CHUNK_CHARS)]
+    if all([service.submit(part) for part in parts]):
+        for m in new:
+            m["memorized"] = True
+
+
 @live_chat_router.post("")
-def add_messages(req: LiveMessages):
+def add_messages(req: LiveMessages, request: Request):
     """Junta o que falta, sem repetir, e devolve tudo."""
     with _lock:
         messages = _load()
@@ -91,6 +114,7 @@ def add_messages(req: LiveMessages):
         new = [m.model_dump() for m in req.messages if m.id not in known]
         if new:
             messages = sorted(messages + new, key=lambda m: m["timestamp"])
+            _memorize(messages, getattr(request.app.state, "memory_service", None))
             _save(messages)
         return {"messages": messages[-_KEEP:]}
 

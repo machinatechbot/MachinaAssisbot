@@ -190,7 +190,11 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
         approved = approved_text(request_body.messages)
         for text in approved:
             memorizer.submit(text)
-        ask_memory = not approved and should_ask(request_body.messages)
+        ask_memory = (
+            request_body.ask_memory
+            and not approved
+            and should_ask(request_body.messages)
+        )
     # Só com o modelo padrão: quem escolheu outro à mão continua nele.
     if config is not None and model == getattr(request.app.state, "model", None):
         model, via_gateway = await asyncio.to_thread(

@@ -69,3 +69,36 @@ def test_other_sites_cannot_read_it_and_bad_file_is_kept(client, tmp_path):
     (tmp_path / "live_chat.json").write_text("{quebrado")
     assert client.get("/v1/live-chat").json() == {"messages": []}
     assert (tmp_path / "live_chat.bak").read_text() == "{quebrado"
+
+
+def test_every_40_messages_go_to_memory_once_and_only_what_the_person_said(client):
+    class Memory:
+        jobs: list = []
+        accepts = False
+
+        def submit(self, text):
+            self.jobs.append(text)
+            return self.accepts
+
+    client.app.state.memory_service = memory = Memory()
+
+    def talk(start, count):
+        roles = ("user", "assistant")
+        rows = [
+            _msg(str(i), f"{roles[i % 2]} {i}", i, role=roles[i % 2])
+            for i in range(start, start + count)
+        ]
+        client.post("/v1/live-chat", json={"messages": rows})
+
+    talk(0, 38)
+    assert memory.jobs == []
+    talk(38, 2)  # fila cheia: não marca, e tenta de novo na próxima
+    memory.accepts = True
+    talk(40, 2)
+    assert len(memory.jobs) == 2
+    assert memory.jobs[-1].startswith("[2026-12-25] user 0\n[2026-12-25] user 2")
+    assert "assistant" not in memory.jobs[-1]
+    talk(42, 38)
+    assert len(memory.jobs) == 2
+    talk(80, 2)
+    assert memory.jobs[-1].startswith("[2026-12-25] user 42")
