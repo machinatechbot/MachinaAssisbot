@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import (
     APIRouter,
+    Depends,
     HTTPException,
     Request,
     Response,
@@ -18,6 +19,8 @@ from fastapi import (
     WebSocketDisconnect,
 )
 from pydantic import BaseModel, Field
+
+from openjarvis.server.mail import _local_only
 
 logger = logging.getLogger(__name__)
 
@@ -271,6 +274,31 @@ def memory_search(req: MemorySearchRequest, request: Request):
         return {"results": items}
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
+
+
+class FactRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+
+
+@memory_router.get("/facts", dependencies=[Depends(_local_only)])
+def list_facts(request: Request):
+    """Lembranças permanentes, das mais novas às mais antigas."""
+    service = getattr(request.app.state, "memory_service", None)
+    facts = service.list_facts() if service is not None else []
+    return {
+        "facts": [
+            {"text": f.text, "created": f.created_at, "used": f.trusted_for_recall}
+            for f in reversed(facts)
+        ]
+    }
+
+
+@memory_router.post("/facts/delete", dependencies=[Depends(_local_only)])
+def delete_fact(req: FactRequest, request: Request):
+    service = getattr(request.app.state, "memory_service", None)
+    if service is None or not service.remove_fact(req.text):
+        raise HTTPException(status_code=404, detail="Essa lembrança já não existe")
+    return {"status": "ok"}
 
 
 @memory_router.get("/stats")

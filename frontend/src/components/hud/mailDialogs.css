@@ -6,6 +6,8 @@
 .maccs span{flex:1;min-width:0}
 .maccs b{display:block;overflow:hidden;text-overflow:ellipsis}
 .maccs small{font-size:.88rem;color:var(--dim)}
+.mfacts{max-height:50vh;overflow:auto}
+.mfacts b{white-space:normal;overflow-wrap:anywhere;font-weight:600}
 .tdlg form.madd{display:block}
 .madd label{display:block;margin-top:.7rem;font-size:.92rem;color:var(--dim)}
 .madd :is(input,select){display:block;width:100%;margin-top:.15rem;font:600 1rem 'Rajdhani',sans-serif;color:var(--text);background:#03101e;border:1px solid var(--line);border-radius:.3rem;padding:.4rem .6rem}

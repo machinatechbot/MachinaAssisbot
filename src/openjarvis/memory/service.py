@@ -255,6 +255,9 @@ class MemoryService:
     def list_facts(self) -> List[Fact]:
         return self._store.list()
 
+    def remove_fact(self, text: str) -> bool:
+        return self._store.remove(text)
+
     def clear_facts(self) -> int:
         return self._store.clear()
 

@@ -403,6 +403,29 @@ export interface AvatarState {
   memorizing?: boolean;
 }
 
+export interface MemoryFact {
+  text: string;
+  /** Segundos desde 1970. */
+  created: number;
+  /** Falso quando o texto pareceu uma ordem escondida e ficou de fora. */
+  used: boolean;
+}
+
+export async function fetchFacts(): Promise<MemoryFact[]> {
+  const res = await apiFetch('/v1/memory/facts');
+  if (!res.ok) throw new Error(`Não consegui ler as memórias (${res.status})`);
+  return (await res.json()).facts;
+}
+
+export async function deleteFact(text: string): Promise<void> {
+  const res = await apiFetch('/v1/memory/facts/delete', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  });
+  if (!res.ok && res.status !== 404) throw new Error(`Não consegui apagar (${res.status})`);
+}
+
 export async function fetchAvatarState(): Promise<AvatarState> {
   const res = await apiFetch('/v1/avatar/state');
   if (!res.ok) throw new Error(`Failed: ${res.status}`);

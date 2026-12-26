@@ -16,6 +16,7 @@ import {
   type AvatarState,
 } from '../lib/api';
 import { fetchMail, fetchPendingDelete, type MailFeed, type MailRow } from '../lib/mail';
+import { MemoriesDialog } from '../components/hud/MemoriesDialog';
 import { liveMessages, syncLiveChat } from '../lib/liveChat';
 import { useAppStore } from '../lib/store';
 import {
@@ -87,6 +88,7 @@ export function DashboardPage() {
   const [choosing, setChoosing] = useState(false);
   const [mail, setMail] = usePolled<MailFeed | undefined>(fetchMail, 60_000, undefined);
   const [mailAccounts, setMailAccounts] = useState(false);
+  const [memories, setMemories] = useState(false);
   const [reading, setReading] = useState<MailRow>();
   const [deleting, setDeleting] = useState<MailRow[]>([]);
 
@@ -249,6 +251,10 @@ export function DashboardPage() {
       else toast.error('As notícias ainda não chegaram.');
       return;
     }
+    if (action === 'memories') {
+      setMemories(true);
+      return;
+    }
     if (action === 'mail') {
       setMailAccounts(true);
       return;
@@ -261,6 +267,7 @@ export function DashboardPage() {
   };
 
   const closeWindow = useCallback(() => setOpenWindow(null), []);
+  const closeMemories = useCallback(() => setMemories(false), []);
   const closeAccounts = useCallback(() => setMailAccounts(false), []);
   const closeMessage = useCallback(() => setReading(undefined), []);
   const closeDelete = useCallback(() => setDeleting([]), []);
@@ -282,6 +289,7 @@ export function DashboardPage() {
       {choosing && (
         <TopicsDialog topics={feed.topics} trending={feed.trending} onSave={changeTopics} onClose={() => setChoosing(false)} />
       )}
+      {memories && <MemoriesDialog onClose={closeMemories} />}
       {mailAccounts && (
         <MailAccountsDialog
           accounts={mail?.accounts ?? []}

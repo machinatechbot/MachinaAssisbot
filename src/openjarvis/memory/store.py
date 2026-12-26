@@ -200,6 +200,10 @@ class FactStore(ABC):
         del expected_text
         return self.set_trust(index, TRUST_TRUSTED)
 
+    def remove(self, text: str) -> bool:
+        """Forget the fact with exactly this text. Returns True if it existed."""
+        raise NotImplementedError
+
     @abstractmethod
     def list(self) -> List[Fact]:
         """Return all stored facts, oldest first."""
@@ -368,6 +372,16 @@ class LocalFactStore(FactStore):
         with self._lock:
             self._sync_from_disk_locked()
             return list(self._facts)
+
+    def remove(self, text: str) -> bool:
+        with self._lock, _cross_process_lock(self._lock_path()):
+            self._sync_from_disk_locked()
+            kept = [fact for fact in self._facts if fact.text != text]
+            if len(kept) == len(self._facts):
+                return False
+            self._facts = kept
+            self._flush()
+        return True
 
     def clear(self) -> int:
         with self._lock, _cross_process_lock(self._lock_path()):

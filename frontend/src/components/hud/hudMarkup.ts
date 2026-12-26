@@ -31,6 +31,9 @@ export const HUD_MARKUP = String.raw`<svg xmlns="http://www.w3.org/2000/svg" wid
   <symbol id="ic-speaker" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
     <path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>
   </symbol>
+  <symbol id="ic-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 5a3 3 0 0 0-5.6-1.4A3 3 0 0 0 4 8a3.4 3.4 0 0 0-.4 6A3.4 3.4 0 0 0 7 19.4 2.8 2.8 0 0 0 12 19zM12 5a3 3 0 0 1 5.6-1.4A3 3 0 0 1 20 8a3.4 3.4 0 0 1 .4 6 3.4 3.4 0 0 1-3.4 5.4A2.8 2.8 0 0 1 12 19z"/><path d="M8 10.5c1.400 0 2.300.700 2.300 2M16 10.500c-1.400 0-2.300.700-2.300 2"/>
+  </symbol>
   <symbol id="ic-stop" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
 </svg>
 
@@ -49,6 +52,7 @@ export const HUD_MARKUP = String.raw`<svg xmlns="http://www.w3.org/2000/svg" wid
   <button class="qa" type="button" data-act="live" aria-pressed="false" title="Liga o avatar flutuante: o Machina fica ouvindo"><svg aria-hidden="true"><use href="#ic-speaker"/></svg>MODO AO VIVO</button>
   <button class="qa" type="button" data-act="voice"><svg aria-hidden="true"><use href="#ic-mic"/></svg>CHAT DE VOZ</button>
   <button class="qa" type="button" data-act="text"><svg aria-hidden="true"><use href="#ic-chat"/></svg>CHAT</button>
+  <button class="qa" type="button" data-act="memories"><svg aria-hidden="true"><use href="#ic-brain"/></svg>MEMÓRIAS</button>
   <button class="qa" type="button" data-act="repair"><svg aria-hidden="true"><use href="#ic-wrench"/></svg>AUTO-REPARO</button>
   <button class="qa" type="button" data-act="apps"><svg aria-hidden="true"><use href="#ic-grid"/></svg>APPS</button>
   <button class="qa" type="button" data-act="settings"><svg aria-hidden="true"><use href="#ic-gear"/></svg>CONFIGURAÇÕES</button>

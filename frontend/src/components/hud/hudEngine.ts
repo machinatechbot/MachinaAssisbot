@@ -9,7 +9,7 @@ import { createMachinaAvatar, type MachinaAvatarHandle } from '../../lib/machina
 import type { MailFeed } from '../../lib/mail';
 import type { Candle, NewsItem, Quote } from '../../lib/world';
 
-export type HudAction = 'live' | 'mute' | 'voice' | 'text' | 'repair' | 'apps' | 'settings' | 'news' | 'topics' | 'mail';
+export type HudAction = 'live' | 'mute' | 'voice' | 'text' | 'repair' | 'apps' | 'settings' | 'news' | 'topics' | 'mail' | 'memories';
 
 /** Notícias do globo e painel de mercado. */
 export interface HudWorld {
