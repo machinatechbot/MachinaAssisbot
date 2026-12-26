@@ -5,7 +5,7 @@ import type { HudTelemetry } from '../components/hud/hudEngine';
 import { WindowHost, type HudWindowId } from '../components/hud/WindowHost';
 import { NewsLayer } from '../components/hud/NewsLayer';
 import { TopicsDialog } from '../components/hud/TopicsDialog';
-import { MailAccountsDialog, MailMessageDialog } from '../components/hud/MailDialogs';
+import { MailAccountsDialog, MailDeleteDialog, MailMessageDialog } from '../components/hud/MailDialogs';
 import {
   checkHealth,
   fetchAvatarState,
@@ -15,7 +15,7 @@ import {
   setLiveMode,
   type AvatarState,
 } from '../lib/api';
-import { fetchMail, type MailFeed, type MailRow } from '../lib/mail';
+import { fetchMail, fetchPendingDelete, type MailFeed, type MailRow } from '../lib/mail';
 import { useAppStore } from '../lib/store';
 import {
   fetchCandles,
@@ -87,6 +87,7 @@ export function DashboardPage() {
   const [mail, setMail] = usePolled<MailFeed | undefined>(fetchMail, 60_000, undefined);
   const [mailAccounts, setMailAccounts] = useState(false);
   const [reading, setReading] = useState<MailRow>();
+  const [deleting, setDeleting] = useState<MailRow[]>([]);
 
   const world = useMemo(
     // enquanto o gráfico novo não chega, não mostra o do ativo anterior
@@ -115,6 +116,22 @@ export function DashboardPage() {
       })
       .catch((e: Error) => toast.error(e.message));
   }, [asked]);
+
+  // o assistente pediu para apagar e-mails: quem decide é a pessoa, aqui
+  const deleteAsked = voice?.mail_delete;
+  const lastDelete = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (deleteAsked === undefined || deleteAsked === lastDelete.current) return;
+    const first = lastDelete.current === undefined;
+    lastDelete.current = deleteAsked;
+    if (first) return;
+    fetchPendingDelete()
+      .then((rows) => {
+        setDeleting(rows);
+        return focusWindow();
+      })
+      .catch((e: Error) => toast.error(e.message));
+  }, [deleteAsked]);
 
   const openLight = (id: string) =>
     setShown((s) => {
@@ -228,6 +245,7 @@ export function DashboardPage() {
   const closeWindow = useCallback(() => setOpenWindow(null), []);
   const closeAccounts = useCallback(() => setMailAccounts(false), []);
   const closeMessage = useCallback(() => setReading(undefined), []);
+  const closeDelete = useCallback(() => setDeleting([]), []);
 
   return (
     <div style={{ height: '100%', width: '100%' }}>
@@ -249,6 +267,7 @@ export function DashboardPage() {
       {mailAccounts && (
         <MailAccountsDialog
           accounts={mail?.accounts ?? []}
+          microsoftReady={Boolean(mail?.microsoft_ready)}
           onChange={async () => setMail(await fetchMail())}
           onClose={closeAccounts}
         />
@@ -257,7 +276,21 @@ export function DashboardPage() {
         <MailMessageDialog
           row={reading}
           account={mail?.accounts.find((a) => a.id === reading.account)?.email ?? ''}
+          onDelete={() => {
+            setDeleting([reading]);
+            closeMessage();
+          }}
           onClose={closeMessage}
+        />
+      )}
+      {deleting.length > 0 && (
+        <MailDeleteDialog
+          rows={deleting}
+          onDone={() => {
+            closeDelete();
+            fetchMail().then(setMail, (e: Error) => toast.error(e.message));
+          }}
+          onClose={closeDelete}
         />
       )}
       <WindowHost open={openWindow} onSelect={setOpenWindow} onClose={closeWindow} />

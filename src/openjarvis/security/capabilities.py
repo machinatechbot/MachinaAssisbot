@@ -302,6 +302,11 @@ DEFAULT_TOOL_CAPABILITIES: Dict[str, List[str]] = {
     "think": [],
     "user_profile_manage": [Capability.FILE_READ, Capability.FILE_WRITE],
     "web_search": [Capability.NETWORK_FETCH],
+    "mostrar_noticias": [Capability.NETWORK_FETCH],
+    "ver_cotacoes": [Capability.NETWORK_FETCH],
+    "ver_emails": [Capability.NETWORK_FETCH],
+    "ler_email": [Capability.NETWORK_FETCH],
+    "apagar_email": [Capability.NETWORK_FETCH],
 }
 
 _SAFE_BUILTIN_PROVENANCE = {

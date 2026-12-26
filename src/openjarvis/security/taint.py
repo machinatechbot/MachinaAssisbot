@@ -18,6 +18,7 @@ class TaintLabel(str, Enum):
     SECRET = "secret"
     USER_PRIVATE = "user_private"
     EXTERNAL = "external"
+    MAIL = "mail"
 
 
 @dataclass(frozen=True)
@@ -77,11 +78,20 @@ _SECRET_PATTERNS = [
 ]
 
 
+# Depois de ler um e-mail, só estas: a mensagem pode trazer ordens escondidas.
+_AFTER_MAIL = {"ver_emails", "ler_email", "apagar_email"}
+
+
 def check_taint(tool_name: str, taint: TaintSet) -> Optional[str]:
     """Check if *taint* labels violate the sink policy for *tool_name*.
 
     Returns a violation description string, or None if clean.
     """
+    if taint.has(TaintLabel.MAIL) and tool_name not in _AFTER_MAIL:
+        return (
+            f"'{tool_name}' fica bloqueada no mesmo pedido em que um e-mail foi lido. "
+            "Peça à pessoa para mandar essa ação numa nova mensagem."
+        )
     forbidden = SINK_POLICY.get(tool_name)
     if forbidden is None:
         return None

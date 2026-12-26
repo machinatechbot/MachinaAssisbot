@@ -21,6 +21,7 @@ _state: dict[str, bool | str] = {
 }
 # pedido de mostrar notícias; ``seq`` muda a cada pedido (count 0 fecha)
 _news = {"seq": 0, "count": 0, "topic": ""}
+_mail_delete = 0  # muda a cada pedido de apagar e-mails; a lista fica em server/mail.py
 
 
 def get_state() -> dict:
@@ -29,6 +30,7 @@ def get_state() -> dict:
             **_state,
             "speech": _speech_now(),
             "news": dict(_news),
+            "mail_delete": _mail_delete,
             "status": "ok",
         }
 
@@ -53,6 +55,12 @@ def set_speech(step_ms: int, levels: list[float]) -> None:
 def show_news(count: int, topic: str = "") -> None:
     with _lock:
         _news.update(seq=_news["seq"] + 1, count=count, topic=topic)
+
+
+def ask_mail_delete() -> None:
+    global _mail_delete
+    with _lock:
+        _mail_delete += 1
 
 
 def set_active(active: bool) -> None:

@@ -478,9 +478,15 @@ class ToolExecutor:
         # tools surfaced.
         if result.success:
             try:
-                from openjarvis.security.taint import TaintSet, auto_detect_taint
+                from openjarvis.security.taint import (
+                    TaintLabel,
+                    TaintSet,
+                    auto_detect_taint,
+                )
 
                 detected = auto_detect_taint(result.content)
+                if tool.spec.category == "mail":
+                    detected = detected.union(TaintSet.from_labels(TaintLabel.MAIL))
                 if detected and detected.labels:
                     result.metadata["_taint"] = detected
                     with self._taint_lock:

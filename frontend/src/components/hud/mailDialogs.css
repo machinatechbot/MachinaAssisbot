@@ -14,4 +14,8 @@
 .msrv{display:grid;grid-template-columns:1fr 6rem 8rem;gap:.6rem}
 .mdlg :is(select,summary,.mbody):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .mbody{margin-top:1rem;max-height:55vh;overflow:auto;padding:.9rem 1rem;border:1px solid var(--line);border-radius:.4rem;background:rgba(3,16,30,.8);font:400 .98rem/1.5 'Segoe UI',system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.madd label.mchk{display:flex;align-items:center;gap:.5rem;cursor:pointer}
+.madd .mchk input{flex:none;width:1.1rem;height:1.1rem;margin:0}
+.mcode{margin-top:.8rem;padding:.4rem 1rem .9rem;border:1px solid var(--gold);border-radius:.4rem}
+.mcode strong{display:block;margin-top:.5rem;font:700 2rem monospace;letter-spacing:.15em;color:var(--gold);user-select:all}
 @media (max-width:600px){.msrv{grid-template-columns:1fr}}
