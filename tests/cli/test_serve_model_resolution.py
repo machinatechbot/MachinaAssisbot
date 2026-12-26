@@ -62,3 +62,18 @@ def test_server_model_keeps_explicit_cli_model() -> None:
     )
 
     assert model == "explicit-model"
+
+
+def test_server_model_never_swaps_configured_local_model_for_cloud() -> None:
+    cfg = JarvisConfig()
+    cfg.intelligence.default_model = "qwen3.5:4b"  # Ollama ainda sem modelos
+
+    model = _resolve_server_model(
+        None,
+        config=cfg,
+        engine_name="multi",
+        engine=_FakeEngine(["claude-sonnet-4-20250514"]),
+        all_models={"ollama": []},
+    )
+
+    assert model == "qwen3.5:4b"

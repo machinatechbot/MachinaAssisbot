@@ -164,9 +164,9 @@ def _resolve_server_model(
 
     CLI ``--model`` remains authoritative. For config-driven startup, prefer the
     configured server/default model only when the active engine can actually
-    serve it; otherwise use ``intelligence.fallback_model`` or the first
-    reachable model. This prevents MLX-preferred configs from hiding a healthy
-    Ollama fallback behind an empty/incorrect model map.
+    serve it; otherwise use ``intelligence.fallback_model``. The first reachable
+    model is used only when none is configured: at boot Ollama may still list
+    nothing, and any other pick would send a local chat to a cloud provider.
     """
     if requested_model:
         return requested_model
@@ -184,7 +184,7 @@ def _resolve_server_model(
         if candidate and (not available or candidate in available):
             return candidate
 
-    return available[0] if available else ""
+    return next(filter(None, candidates), available[0] if available else "")
 
 
 @click.command()
